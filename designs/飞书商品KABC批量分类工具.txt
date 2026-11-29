@@ -1,0 +1,45 @@
+飞书固定 K/A 与销售明细 C/B 批量分类
+
+工具：galaxy-cli feishu product-classify --input JSON
+入口：galaxy-cli/src/galaxy_cli/tools/feishu/product_classify.py
+算法与文件处理：galaxy-cli/src/galaxy_cli/product_classification.py
+固定来源：
+https://mamizhiai.feishu.cn/wiki/PHOmwKbN7i31eTk0qjpcfttinIc?table=tbltEpbWXVRw2oFl&view=vewiBxa296
+
+已确认规则
+1. 只将飞书表“归类”为 K 或 A 的条码纳入固定名单；表内 C 不作固定规则。
+2. 命中 K/A 直接返回固定分类，不被毛利率覆盖。原表 A/C 重复的条码按 A 处理。
+3. 未命中 K/A：毛利率=(本行成交金额-本行总成本)/本行成交金额；严格低于10%为C，等于或高于10%为B。
+4. 精确十进制比较10%阈值，不先将毛利率四舍五入；负收入的除法比较正确反向，退款不改符号。
+5. 成本为该行库存均价×销售/退款数量得到的总成本，不是单位均价、库存金额或库存数量。
+6. 同一条码可有多条明细，必须保留顺序和行标识；不能按条码去重分类结果或先汇总金额再分类。
+7. 本行成交金额0、金额缺失或无效、空白条码、同码同时K和A等返回classification=null、needs_review及原因，不猜B/C、不把缺成本当0。
+
+调用
+少量条码：
+{"barcodes":["6978162370368",{"barcode":"0241170100001","row_id":"原表第25行","revenue":"100.00","cost":"95.00"}]}
+只有条码可确定固定K/A；其他明细需成交金额和总成本，缺少时返回待核对。
+
+整表（优先，减少模型传参）：
+{"source":{"path":"/account-cache/实际文件.csv"},"barcode_column":"规格编码","revenue_column":"成交金额","cost_column":"成本价","id_column":"原行号"}
+source支持本人工作目录、/workspace、/account-files、/account-cache中的XLSX/XLS/CSV/JSON/JSONL，可带sheet、header_row、encoding、record_path。
+条码列默认“规格编码”，成交金额默认“成交金额”，总成本默认“成本价”；id_column可省略，结果仍有从1开始的row_index。
+直接barcodes和source二选一；不支持传任意表地址、账号、token、公式或SQL。
+
+执行与权限
+- 沿用Galaxy的feishu:read，使用当前员工自己的飞书OAuth；读取source另需file:read。
+- 通过当前账号base:+record-list完整分页读取唯一指定视图；校验列、记录ID、重复分页和表版本，失败不使用空名单或其他员工缓存。
+- 每次批量调用只完整取一次名单，再由程序匹配全部输入，不按每个条码反复请求。
+- 不需要新增依赖；共享Python环境现有Decimal、pandas、openpyxl及python-calamine即可。
+- 大数组通过CLI私有stdin传入，凭证不放命令行；DSH实时/workspace文件沿用现有本人文件桥接。
+- 完整结果写当前员工cache/feishu/product-classify，JSONL一输入行对应一结果行。
+- 回执返回summary、review_reasons、规则、原表版本和指纹、文件sandbox_path；不生成或发布Excel。
+- complete=true表示所有输入行已处理；all_classified=true才表示全部有可用分类，不能忽略needs_review。
+- 业务待核对原因：invalid_barcode、conflicting_fixed_ka、missing_financials、invalid_financials、zero_revenue。
+
+验证
+- 152项相关测试通过，覆盖5000行一次读取、10%精确边界、固定类优先、退款负数、同码多行、文件隔离、CLI stdin、DSH文件桥接和授权变化。
+- 官方CLI本地二进制缺失的一项跳过；另有旧版pinned源码元数据校验因迁移后upstream.commit缺失而排除，与本工具无关。
+- 2026-11-29使用chiaki本人授权实际读取2,476行、13页，固定K/A条码781，忽略C行1,695，K/A互相冲突0。
+- 使用真实名单和明确标记的测试金额核对8个输入，分类为K、A、A、C、B、C、null、null；不代表这些商品的实际销售毛利。
+- 未写入或删除飞书原表。来源每次新读，不将固定快照冒充实时名单。

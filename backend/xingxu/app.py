@@ -45,6 +45,7 @@ from .clawbot import ClawbotService
 from .clawbot.routes import create_router as clawbot_router
 from .schedule import ScheduleService
 from .schedule.routes import create_router as schedule_router
+from .messaging.routes import create_router as messaging_router
 
 
 class LoginRequest(BaseModel):
@@ -176,8 +177,10 @@ def create_app(data_dir=None, policy=None, ai_transport=None, youzan_transport=N
             maximum = storage.settings()['quota_bytes']
         if request.method == 'PUT' and re.fullmatch(r'/api/v1/personal-prompt/uploads/[0-9a-f-]{36}/content', request.url.path):
             maximum = ai.personal_prompts.settings()['quota_bytes']
+        if request.method == 'PUT' and re.fullmatch(r'/api/v1/skills/uploads/[0-9a-f-]{36}/content', request.url.path):
+            maximum = ai.skills.settings()['quota_bytes']
         if not length.isdigit() or int(length) > maximum:
-            return JSONResponse({"error": {"code": "invalid_input", "message": "请求内容过大。"}}, status_code=413)
+            return JSONResponse({'error': {'code': 'invalid_input', 'message': '请求内容过大。'}}, status_code=413)
         response = await call_next(request)
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
@@ -215,6 +218,8 @@ def create_app(data_dir=None, policy=None, ai_transport=None, youzan_transport=N
             raise AuthFailure("forbidden", "没有访问权限。", 403)
         return value["user"]
 
+    from .execution_routes import create_router as execution_router
+    application.include_router(execution_router(ai.executions, service, chat_user, token))
 
     application.include_router(guanjia_router(guanjia, identity))
     application.include_router(jushuitan_router(jushuitan, identity))
@@ -225,12 +230,16 @@ def create_app(data_dir=None, policy=None, ai_transport=None, youzan_transport=N
     application.include_router(employees_router(identity))
     application.include_router(departments_router(identity))
     application.include_router(permissions_router(identity))
+    application.include_router(messaging_router(identity))
     application.include_router(profile_router(identity, token))
     from .file_storage_routes import create_router as file_storage_router
     application.include_router(file_storage_router(storage, identity, token, scoped_download))
     from .personal_prompt_routes import create_router as personal_prompt_router
     ai.personal_prompts.reauthorize = lambda bearer: service.identity(bearer)['user']
     application.include_router(personal_prompt_router(ai.personal_prompts, identity, token, scoped_download))
+    from .skill_routes import create_router as skills_router
+    ai.skills.reauthorize = lambda bearer: service.identity(bearer)['user']
+    application.include_router(skills_router(ai.skills, identity, token, scoped_download))
     application.include_router(schedule_router(schedules, identity))
     application.include_router(clawbot_router(clawbot, identity))
 
@@ -279,6 +288,9 @@ def create_app(data_dir=None, policy=None, ai_transport=None, youzan_transport=N
         if event["status"] != "success":
             raise AuthFailure("catalog_unavailable", "无法读取 Galaxy CLI help，请稍后重试。", 503)
         return event["result"]
+
+    from .tool_manual_routes import create_router as tool_manual_router
+    application.include_router(tool_manual_router(ai.tool_manual, identity))
 
     @application.post("/api/v1/admin/ai/providers")
     def add_provider(body: ProviderInput, _user: Annotated[dict, Depends(administrator)]):

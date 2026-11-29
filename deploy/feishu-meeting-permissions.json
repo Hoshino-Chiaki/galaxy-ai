@@ -1,0 +1,8 @@
+{
+  "scopes": {
+    "tenant": [
+      "vc:meeting.bot.join:write"
+    ],
+    "user": []
+  }
+}

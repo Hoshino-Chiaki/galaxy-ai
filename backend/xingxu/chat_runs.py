@@ -27,8 +27,11 @@ class ChatRun:
     interaction: dict | None = None
     answer_future: asyncio.Future | None = field(default=None, repr=False)
     answered: dict = field(default_factory=dict, repr=False)
+    execution: object | None = field(default=None, repr=False)
 
     def transition(self, phase):
+        if self.execution is not None:
+            self.execution.phase(phase, self.queue_position)
         if phase == self.phase:
             return
         now = time.monotonic()

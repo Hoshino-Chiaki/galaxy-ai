@@ -1,0 +1,492 @@
+{
+  "version": "1.0.4",
+  "skill": {
+    "id": "5abc7762-1184-4076-83ad-b97ef26dd630",
+    "owner": {
+      "id": "2bdea979-82bd-46f2-adf1-a0a834f8ada2",
+      "username": "chiaki",
+      "workspace_id": "default"
+    },
+    "expected_revision": "6c620c70acf93677760dc2cb03dd5fd9ef36c9c8f404e2a91d0f192380b788e8",
+    "revision": "dd6df4c6b7e3aa19a23e28766a7506a9f26dfe21838b284c4c7e883c60288dad",
+    "files_preserved": 6,
+    "uploaded_by": {
+      "user_id": "2bdea979-82bd-46f2-adf1-a0a834f8ada2",
+      "account": "chiaki",
+      "name": "姜宇"
+    },
+    "shared": true,
+    "anomaly_rows_red": true,
+    "classification_output": [
+      "KPP",
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  "files": [
+    {
+      "path": "deploy/release-notes/1.0.4.md",
+      "sha256": "aef6df5c5fb16de88fd30d1416d1bf53fb4de59130603af33badb4741a3f8d4d"
+    },
+    {
+      "path": "desktop-client/build/icon.ico",
+      "sha256": "35af4811a148c9c0aaec1fc88a812afca6efa17e296849f48fce9f0e705b82df"
+    },
+    {
+      "path": "desktop-client/build/icon.png",
+      "sha256": "cd05ec8150fbd94c8638fa02adc510ab0cb31624ad13443700bc2e642c1b7769"
+    },
+    {
+      "path": "desktop-client/build/installer.nsh",
+      "sha256": "622a7edea0e51467d4ea474761aff2805f62ab19130db59c2b46028423eb4af1"
+    },
+    {
+      "path": "desktop-client/electron/auth.cjs",
+      "sha256": "4c37ea0688e63cb559ca3eb96014f1eb6eb4f4123c857850aef8f8b51bc9bbe6"
+    },
+    {
+      "path": "desktop-client/electron/backend.json",
+      "sha256": "9d7a77b84870fc6362771baa9fd8296a09ecb12439c8dffd6c3b8afecff3c653"
+    },
+    {
+      "path": "desktop-client/electron/certs/server.crt",
+      "sha256": "72a7341611b41dd9ba3dc53e869dc420f479492c8ef2e801bb2c9270be48ded6"
+    },
+    {
+      "path": "desktop-client/electron/chat-jobs.cjs",
+      "sha256": "b9099e7a5e952df97726657bb9fa7db3c4bcfb15b93380c1a2e61ef40a848707"
+    },
+    {
+      "path": "desktop-client/electron/licenses/siriwave.txt",
+      "sha256": "2895598c988e615210dac52580a35ec00e007cf3995ab7178644cc1bc47d6a39"
+    },
+    {
+      "path": "desktop-client/electron/main.cjs",
+      "sha256": "195972e16173a27cd27c0ed141dfdb6b0728f03f16b4136af98c31694739a298"
+    },
+    {
+      "path": "desktop-client/electron/preload.cjs",
+      "sha256": "ca02e51841156360d22c35896f0c7e87fb73d6fed044fb65b66b18b603dfb865"
+    },
+    {
+      "path": "desktop-client/electron/storage-transfer.cjs",
+      "sha256": "8da460ed0d9b840a83a5f8b9a29def0d2afbc5cdc44e319c6008ed5872b099af"
+    },
+    {
+      "path": "desktop-client/electron/update-download.cjs",
+      "sha256": "1fc0842f70c6509935711db1ee0eb7ccab0b0b4cdaad90dd70c4f2b3f11b970e"
+    },
+    {
+      "path": "desktop-client/electron/updater.cjs",
+      "sha256": "89920d47b8d9d3a1aa719696937dc14104499aa6bb93331f44f0965424e5150b"
+    },
+    {
+      "path": "desktop-client/electron/upload.cjs",
+      "sha256": "daeb01b5871b8aae55f329be452b5eb6ca362c1a73705574661e746316bcc7b0"
+    },
+    {
+      "path": "desktop-client/index.html",
+      "sha256": "1b6112f7564f14059cb9d470c03f94991072e46bd3dc1f307229b5e378a332af"
+    },
+    {
+      "path": "desktop-client/package-lock.json",
+      "sha256": "5b2733b3355edb43f7262162e1e2543de59a857f3a19f60dfa663bce12ce49d8"
+    },
+    {
+      "path": "desktop-client/package.json",
+      "sha256": "b4a4a02d414b7741e89f392150763f097e432cab646867ca2d407120811a75fe"
+    },
+    {
+      "path": "desktop-client/public/brand/app-icon.png",
+      "sha256": "cd05ec8150fbd94c8638fa02adc510ab0cb31624ad13443700bc2e642c1b7769"
+    },
+    {
+      "path": "desktop-client/public/brand/assistant-avatar.png",
+      "sha256": "1d0e44d0e21a329d86ccdf9f733b2ec7ae0d6118fa1788bff9fb51252202ef85"
+    },
+    {
+      "path": "desktop-client/public/brand/brand-banner.png",
+      "sha256": "e073e138d75182d6048d735c70d4dbb7a957571e0b48607be0cbd7b1b28ddf6f"
+    },
+    {
+      "path": "desktop-client/public/brand/brand-logo-dark.png",
+      "sha256": "69f6e32a0fb37ed7f536ee8ecb9e80256fdbe731e295871538dca0c41a317f7c"
+    },
+    {
+      "path": "desktop-client/public/brand/brand-logo-light.png",
+      "sha256": "f761073383ad6c4d40fa4fcdf8d0ddce600a3969177772b097a2cec53e0cdc32"
+    },
+    {
+      "path": "desktop-client/public/brand/brand-mark-z.png",
+      "sha256": "6657e3f7f774fc0e9732873b7b4943d9fec473def91f7a51fbc61e5cbf972469"
+    },
+    {
+      "path": "desktop-client/public/licenses/magicui.txt",
+      "sha256": "43021be36471bc866fd5cb00f3ea5a50e46d1dd54d86eb4e81840a90d824d546"
+    },
+    {
+      "path": "desktop-client/src/AdminConsole.tsx",
+      "sha256": "0be465afb4d1c268b3345d771bf41489de8af3ff31ef34674176d4e76bf79e53"
+    },
+    {
+      "path": "desktop-client/src/AiWorkspace.tsx",
+      "sha256": "fc992e7bc2750d4f4260c61e7144ba0441f54bf6c4ce71242e9dbd07154d34b1"
+    },
+    {
+      "path": "desktop-client/src/App.tsx",
+      "sha256": "16474f393f1c0914895b569cf19cfef8946f0ad0d1bc814ab87f90a8e9c0f672"
+    },
+    {
+      "path": "desktop-client/src/ClawbotSettings.tsx",
+      "sha256": "86699417282dc9f29d55a7093cf5a45f969845aa2812b89d641c36d70a27cd8f"
+    },
+    {
+      "path": "desktop-client/src/FeishuSettings.tsx",
+      "sha256": "47ac581de44d953cde768b687aeded46f6a70c5d62d62902d9235e14972bce6c"
+    },
+    {
+      "path": "desktop-client/src/GuanjiaSettings.tsx",
+      "sha256": "945d1fbf1116278a732d63f3763bbef19e4d0a039e3cf03e5299d9169d2df457"
+    },
+    {
+      "path": "desktop-client/src/JushuitanSettings.tsx",
+      "sha256": "7db8729fe1b10c0f84af4927c71b3126e6f4c87668ad8bc132366662398ceb91"
+    },
+    {
+      "path": "desktop-client/src/ToolPrompts.tsx",
+      "sha256": "431f271437e1ba5df8608791f38f1f1dfd3184b3cb41df4918a79a475cd38a1d"
+    },
+    {
+      "path": "desktop-client/src/ToolsHelp.tsx",
+      "sha256": "baa50e9f7453536a1e712ffab7bb62717a11dfe55d958efc71092e66ce46feda"
+    },
+    {
+      "path": "desktop-client/src/Workspace.tsx",
+      "sha256": "91e2568759b75342d7b4c7622e00aaadfb744acaffeeb7cc01dcbb162b85576d"
+    },
+    {
+      "path": "desktop-client/src/YouzanSettings.tsx",
+      "sha256": "762a2d02b468143dc9a8f0b899f8c4307166e3d555268fce0f468b9a85a025bb"
+    },
+    {
+      "path": "desktop-client/src/clawbot.css",
+      "sha256": "70b7b26ba21420d363f795b066efe84651a7f7007b55d763bd08fa8b92acbc22"
+    },
+    {
+      "path": "desktop-client/src/clipboard.ts",
+      "sha256": "80fabe708d0a3c43b165429761ab2f54f88bb50ac699e4e045d68fbd22d4e452"
+    },
+    {
+      "path": "desktop-client/src/components/AboutGalaxy.tsx",
+      "sha256": "ae4163161af9b11836c696244923c63abb9552245a5b9d41ebfe656e935c39a9"
+    },
+    {
+      "path": "desktop-client/src/components/AdvancedSettings.tsx",
+      "sha256": "a32d8d878029243256193deb3e2ae58f50f734d7178e962a7fa059df1efe8c23"
+    },
+    {
+      "path": "desktop-client/src/components/AiUsage.tsx",
+      "sha256": "67bb5922655e7a3c272262a5b1192f89c27144c1709451a7bf44c2c170d11180"
+    },
+    {
+      "path": "desktop-client/src/components/ChatAttachment.tsx",
+      "sha256": "764b9b7a73c62ffb8f8abf3c5d617e7fc750f3f820cc9afe34d11c9939802fe2"
+    },
+    {
+      "path": "desktop-client/src/components/ClarificationPanel.tsx",
+      "sha256": "f5d0896ec574b7d9adf6b1d02bd483234bcbf14189fd728132fe824de9e994d2"
+    },
+    {
+      "path": "desktop-client/src/components/DeepseekBalance.tsx",
+      "sha256": "88e7a5db04807c0a19f0c0011dd082e127a82d7baf218509161af9f57585fa96"
+    },
+    {
+      "path": "desktop-client/src/components/ExecutionStatus.tsx",
+      "sha256": "d405494f6139a668fcbef319d281c565b8447880e6704166c12abae99dc03355"
+    },
+    {
+      "path": "desktop-client/src/components/FileManager.tsx",
+      "sha256": "2faf52b29e42dc3aea9748a08a9085adb37e5c7c886e7c0a8fe8c0b76fc16ab3"
+    },
+    {
+      "path": "desktop-client/src/components/FloatingCard.tsx",
+      "sha256": "0ad533d364de51205ba7203d5cbeb0e3e9f50ed06e7285ac8e8e9f8682e79a0b"
+    },
+    {
+      "path": "desktop-client/src/components/GalaxyCliManual.tsx",
+      "sha256": "fa66d596e0aa0cb4b0cec7bfc2e245fb22e00f96df20fde94b7e9c2a420d7a91"
+    },
+    {
+      "path": "desktop-client/src/components/MarkdownMessage.tsx",
+      "sha256": "43e373740bbf39d641a74dd70021883c727c6df9697cf0c8f27028f783b74141"
+    },
+    {
+      "path": "desktop-client/src/components/MessagesCenter.tsx",
+      "sha256": "7c2118ad0e7643e4c3383e424039eaa5249d76056dd349aa464950290a582312"
+    },
+    {
+      "path": "desktop-client/src/components/PendingReply.tsx",
+      "sha256": "4673d38e48dbf88775a6aaa3dbed76f5b0e294e92c1950fb87517d62ec3d611f"
+    },
+    {
+      "path": "desktop-client/src/components/PermissionEditor.tsx",
+      "sha256": "74c56f6721cc0c75213e7bd62c99827baf5aee11b988bb435a9925823119f76f"
+    },
+    {
+      "path": "desktop-client/src/components/PersonalCenter.tsx",
+      "sha256": "69acd4cd3545de5f69a1b363b7a107887e06c5157234f5e5257bd752ac8bbcff"
+    },
+    {
+      "path": "desktop-client/src/components/PersonalPrompt.tsx",
+      "sha256": "d842aa3df4af7d95e67c717d6eb13448467e8ad76384961a077d865801fcd108"
+    },
+    {
+      "path": "desktop-client/src/components/PersonnelManagement.tsx",
+      "sha256": "9a631dac5dee590b45fadd7c21d9b8b285be59ba777ba0d76210ea588417e596"
+    },
+    {
+      "path": "desktop-client/src/components/ReleaseNotes.tsx",
+      "sha256": "17bf6e9a592fdd422d083f864ff7cb74173ac0632bbaaad941018e1a5a974eb9"
+    },
+    {
+      "path": "desktop-client/src/components/SkillsManager.tsx",
+      "sha256": "3f532695127feb73ce4adc1f610603de0ded6567d91d5e35370a2aa2247aca43"
+    },
+    {
+      "path": "desktop-client/src/components/StorageSettings.tsx",
+      "sha256": "fc887918d50d3f359802124b1c673ae3d7c631a56b30fd1d65ee93de9cab91ce"
+    },
+    {
+      "path": "desktop-client/src/components/TaskSchedule.tsx",
+      "sha256": "b05862a21f2fc4ab99f31179d1f79ecb434c316c3269eba214908c75830f6b7e"
+    },
+    {
+      "path": "desktop-client/src/components/UpdateDialog.tsx",
+      "sha256": "e759c427fd7133612cc892bf44dbfbf8d461bfd2d399a44d2e1380f61af0238c"
+    },
+    {
+      "path": "desktop-client/src/components/UploadRequestCard.tsx",
+      "sha256": "0f0b8c7c292a8cbfd5996b213cda0cdf42eb14148c758869e8b8a128db9d4adf"
+    },
+    {
+      "path": "desktop-client/src/components/VerificationDialog.tsx",
+      "sha256": "86c7b03bd22355c36ea42385a33f27fd0af6e88f23bab3341d15cc8708c5b487"
+    },
+    {
+      "path": "desktop-client/src/components/clarification.css",
+      "sha256": "1a11d816c65d93b9d7482123de09c7629e549b835f3deaa15e4cada33ad2e6a4"
+    },
+    {
+      "path": "desktop-client/src/components/cli-manual.css",
+      "sha256": "fd2f4956e91f0f5cad930a81e37b15150aacfe8692c1186512198a48becf7f29"
+    },
+    {
+      "path": "desktop-client/src/components/execution-status.css",
+      "sha256": "78661d3062da56c6006c14a4486eae1612de1846850f91d6446ae74d9925e9a3"
+    },
+    {
+      "path": "desktop-client/src/components/file-manager.css",
+      "sha256": "760fba7c04b54bb6351c84b3132cb7fd402235c21e1e501c17c37c938fdd5683"
+    },
+    {
+      "path": "desktop-client/src/components/magicui/ShineBorder.tsx",
+      "sha256": "e80ec482244d7f2c35cea7bb7f8fdeffc72b4fd67f8ae297d2de407cb24a9b39"
+    },
+    {
+      "path": "desktop-client/src/components/magicui/shine-border.css",
+      "sha256": "04a9177bdc57adc3bc1d67c4acde0989b30b6804b4ed3866025dc21620a24107"
+    },
+    {
+      "path": "desktop-client/src/components/message-results.css",
+      "sha256": "7e025e292fd104d7b8ed4a1ca699b6ac6329b5f8f5b6e1ae8c2a78dd36997d3c"
+    },
+    {
+      "path": "desktop-client/src/components/messages.css",
+      "sha256": "e3a10c3599ab20b392368bbd0d34cb9d401d0d6169cea6b589a020e0b528e063"
+    },
+    {
+      "path": "desktop-client/src/components/permissions.css",
+      "sha256": "1f72e167af8a0de695487bb8198b4b97ea49b8b18865d07b333e34b62690bce9"
+    },
+    {
+      "path": "desktop-client/src/components/personal-prompt.css",
+      "sha256": "7e30f1316f74f6939697786687bf3361aea955ce12483e71100419415fefe12b"
+    },
+    {
+      "path": "desktop-client/src/components/personnel.css",
+      "sha256": "7fd13f2631ef11d93a32a40c7372b89daec6a7eb0d34efbc3f7371c8e26f88e4"
+    },
+    {
+      "path": "desktop-client/src/components/schedule.css",
+      "sha256": "190682cbe836c4d5c60b8ee385701f1212e22bfecd7029857290a924cc0da545"
+    },
+    {
+      "path": "desktop-client/src/components/skillMention.ts",
+      "sha256": "8bd883e82f7dd89b468a5302eda7ad3fe6c062b97e5d300417c5e23fe3d72bb5"
+    },
+    {
+      "path": "desktop-client/src/components/skills.css",
+      "sha256": "638e222b9d88e369fe7c8cdb58a34118a27de86f3ae488bf841d906617e4fabe"
+    },
+    {
+      "path": "desktop-client/src/components/taskCompletion.ts",
+      "sha256": "c3a1260efc79407602f784e5112fd3ada01e69e3ba4e8049a4bfa67a2522ea11"
+    },
+    {
+      "path": "desktop-client/src/components/updates.css",
+      "sha256": "9a5e3f8536708f7f99e9d0493b0bcbbacab6e8fa088dbb0e731f1d53885c41a0"
+    },
+    {
+      "path": "desktop-client/src/components/usage.css",
+      "sha256": "fee0eea2814996a5d7b389cce0f32846f8fef8768a3880abbd394a47a7ab5a2c"
+    },
+    {
+      "path": "desktop-client/src/components/verification.css",
+      "sha256": "0374836c8c1b1693694c27c8745f1d46f96f116c7c2783b39e555143e0e2135b"
+    },
+    {
+      "path": "desktop-client/src/console.css",
+      "sha256": "9a171d1b177cad3eaee6f3ce2e381e4d38a311193012f4fed30dd7e252244caf"
+    },
+    {
+      "path": "desktop-client/src/desktop.d.ts",
+      "sha256": "e96284b7d8ace4eec1b259eacb50c79028cc18061e6a6c88fec11804802b9e65"
+    },
+    {
+      "path": "desktop-client/src/jushuitan-settings.css",
+      "sha256": "e9dea96bc4cdfd7e923ad78ce47dd0d35d0d9bf39b6d3352ada504ebdb425571"
+    },
+    {
+      "path": "desktop-client/src/main.tsx",
+      "sha256": "b5b46ed8c7f26bca9ff96f9217d432977a1e7bc487716133a78b38f66c99ce32"
+    },
+    {
+      "path": "desktop-client/src/service.ts",
+      "sha256": "0a55e045bb98d5f454205567eed02cbd10dd30c2aad6fb182778bc021499af2c"
+    },
+    {
+      "path": "desktop-client/src/styles.css",
+      "sha256": "41a0698c5250caf893390c98462da8f2e3df1efcb694376929f66767ac549041"
+    },
+    {
+      "path": "desktop-client/src/tokens.css",
+      "sha256": "0e6f5373307262a6afa2c8ed9fc4017d9f305c36cf23a992ef65ae0df4d554ee"
+    },
+    {
+      "path": "desktop-client/src/toolCategories.ts",
+      "sha256": "50a330b03346320d62967898972e75539a24cc6684f4a096d830f140ac937d15"
+    },
+    {
+      "path": "desktop-client/src/workspace-shell.css",
+      "sha256": "cbeeb01dd09ca98bb9b2a7732f18b1cb7cef70659a259402c536f0f9db93efb3"
+    },
+    {
+      "path": "desktop-client/src/workspace.css",
+      "sha256": "418ce37715c0bd28d74f3e76cdaadb53d42b9e1987c699a2ddc9dd2a68b3483e"
+    },
+    {
+      "path": "desktop-client/tests/auth-network.test.cjs",
+      "sha256": "7612af714c3e0aba6df0c7706b4acff322c7f625c2059952a510850628f46913"
+    },
+    {
+      "path": "desktop-client/tests/cli-manual.test.cjs",
+      "sha256": "1b5a95222e09720fa51303c2c7c4da5f9947839d5543fe16c9bf616e5b9bf9bb"
+    },
+    {
+      "path": "desktop-client/tests/messages-and-completion.test.cjs",
+      "sha256": "8978fe2cae6c56fd70fd5ff04657b930690c076a9b3796adf6f92ac0c1586610"
+    },
+    {
+      "path": "desktop-client/tests/skills.test.cjs",
+      "sha256": "276324a145c286b9c3f74dc44ec67f9a5ccc1e3298158bc44381c0224df7e999"
+    },
+    {
+      "path": "desktop-client/tests/update-download.test.cjs",
+      "sha256": "a53bd81881b57bf6f12b0f0bce645ede966ec6482ad4773507a7f412edf7e1dd"
+    },
+    {
+      "path": "desktop-client/tests/updater.test.cjs",
+      "sha256": "00f6aa0c905463d109ca7da7d97b89d318c9943310d5449e9a965c4e6044ac37"
+    },
+    {
+      "path": "desktop-client/tsconfig.json",
+      "sha256": "31838979fbd29d8f5d9f7176738589af305dea225fe7fb2e3dbcc4c7496ac535"
+    },
+    {
+      "path": "desktop-client/vite.config.ts",
+      "sha256": "d0d15bc058a2b01edf285da77c4f0bc9a7f2a3b9ddb56150be975be9eefd76f2"
+    },
+    {
+      "path": "galaxy-cli/src/galaxy_cli/product_classification.py",
+      "sha256": "bf3e9ac1f1ab314a75e16ec881679791ea926ec7527a70e8d4843b11517003dc"
+    },
+    {
+      "path": "galaxy-cli/src/galaxy_cli/tools/feishu/product_classify.py",
+      "sha256": "3977978f04028cbd6273b1a6784deb19b3a38eeef52817597294c5bf2df51dcf"
+    },
+    {
+      "path": "galaxy-cli/tests/test_product_classification.py",
+      "sha256": "f3a2253f6658879bba826de7c0dd97dfc2ac277e7afcf046d51c0279e6d0e889"
+    },
+    {
+      "path": "skill-packages/weekly-finance-report/SKILL.md",
+      "sha256": "2c28aa5b013c6b838ac1d451e8bb058849ec0d6bc6735f3617cfbdc767ae1669"
+    },
+    {
+      "path": "skill-packages/weekly-finance-report/references/执行流程.md",
+      "sha256": "6dae675b740cded7bd6da5196517e2581f3adaae88ffa9faf2d069254e374662"
+    }
+  ],
+  "checks": {
+    "python_tests": 65,
+    "subtests": 5,
+    "node_tests": 10,
+    "typescript": true,
+    "vite": true,
+    "packaged_version": "1.0.4",
+    "capacity_controls_in_asar": true,
+    "live_admin_roundtrip": true,
+    "live_skill_all_resources": true,
+    "live_classification_manual": true,
+    "channel_login_code_unchanged": true
+  },
+  "installed_locally": false,
+  "filename": "galaxy-ai-Setup-1.0.4.exe",
+  "size": 131797391,
+  "sha256": "c3677265f752f95d626268f56be107f9a1a2f2a97fd015c687670bde794bfacb",
+  "release": {
+    "version": "1.0.4",
+    "filename": "galaxy-ai-Setup-1.0.4.exe",
+    "size": 131797391,
+    "sha256": "c3677265f752f95d626268f56be107f9a1a2f2a97fd015c687670bde794bfacb",
+    "notes": "## 新增\n- **执行存档容量设置**：在 AI 设置 → 高级设置中，分别配置每账号存档、单次工作区和单会话容量，默认 512 / 128 / 64 MiB。\n\n## 修复与调整\n- **存档容量提示**：存档超过上限时明确提示原因，保留已生成的文件；提高容量后新的请求使用新设置。\n- **财务周报 Skill**：异常及待核对行标红并批注原因，批量回填 KPP / A / B / C，与商品统计分类分开。\n- **订单实际成本**：按已过账销售单据匹配商品成本，由程序计算销售成本、毛利额和毛利率，不用当前库存均价代替。\n- **@ 技能识别**：发送后将已选技能明确传入本轮任务，恢复会话时同样识别。\n\n## 版本\n- **1.0.4 正式版**：覆盖安装，保留已有登录配置和用户数据。财务技能更新后请在新对话中重新 @ 选择使用。",
+    "published_at": "2026-11-29T13:26:50.582002+00:00",
+    "download_path": "/api/v1/updates/packages/galaxy-ai-Setup-1.0.4.exe"
+  },
+  "backup": "/opt/galaxy-ai/backups/desktop-1.0.4-20261129-212533",
+  "source_sync": "verified",
+  "published_at": "2026-11-29T13:26:50.582002+00:00",
+  "public_verification": {
+    "feed": "https://124.222.51.137/api/v1/updates/latest",
+    "tls_verification": true,
+    "manifest_matches_local_package": true,
+    "range_checks": [
+      {
+        "start": 0,
+        "status": 206,
+        "bytes": 1024
+      },
+      {
+        "start": 1048576,
+        "status": 206,
+        "bytes": 1024
+      },
+      {
+        "start": 131796367,
+        "status": 206,
+        "bytes": 1024
+      }
+    ]
+  }
+}

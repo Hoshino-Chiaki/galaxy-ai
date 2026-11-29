@@ -20,7 +20,11 @@ def catalog_body(arguments):
 def readonly_youzan(arguments):
     name = arguments[1]
     if name == 'product-group': return arguments[2] in ('list', 'get', 'stores')
-    if name in ('customer-search', 'customer-get', 'customer-count', 'business-report', 'material-list', 'product-get', 'product-options', 'product-search', 'order-search', 'order-export'):
+    if name == 'customer-segment':
+        return catalog_body(arguments)['action'] in ('prepare', 'validate', 'estimate')
+    if name == 'custom-report':
+        return catalog_body(arguments)['action'] in ('catalog', 'prepare', 'validate', 'preview')
+    if name in ('customer-search', 'customer-get', 'customer-count', 'customer-segment', 'business-report', 'material-list', 'product-get', 'product-options', 'product-search', 'order-search', 'incentive-export', 'order-export'):
         return True
     return name == 'material-category' and arguments[2] == 'list' or name == 'product-update' and arguments[2] == 'preview'
 
@@ -32,6 +36,14 @@ def tool_failed(command, arguments, result):
         failed = failed or result.get('success') is False
     if command == 'youzan.business-report':
         failed = not report_succeeded(arguments[2], result)
+    if command == 'youzan.custom-report':
+        data = result.get('data', {})
+        failed = failed or data.get('valid') is False or bool(data.get('error') or data.get('cleanup_error')) or data.get('status') in (
+            'invalid_conditions', 'failed', 'submission_unconfirmed')
+    if command == 'youzan.customer-segment':
+        data = result.get('data', {})
+        failed = failed or data.get('valid') is False or bool(data.get('error') or data.get('cleanup_error')) or data.get('status') in (
+            'invalid_conditions', 'failed', 'create_unconfirmed', 'export_unconfirmed')
     if command == 'youzan.material-category' and arguments[2] == 'move' and 'error' not in result:
         responses = result.get('results', [result])
         failed = any(response.get('code') != 0 or bool(response.get('data')) for response in responses)
@@ -40,6 +52,9 @@ def tool_failed(command, arguments, result):
 
 def redact_category(value, credentials):
     secrets = [credentials["sid"], credentials["csrf"], *credentials.get("cookies", {}).values()]
+    extra = credentials.get('customer_export', {})
+    secrets.extend([extra.get('csrf'), *[c.get('value') for c in extra.get('cookies', []) if isinstance(c, dict)
+                                       and c.get('name') not in ('kdt_id', '_kdt_id_', 'wa_kdt_id')]])
     if isinstance(value, dict):
         return {key: redact_category(item, credentials) for key, item in value.items()}
     if isinstance(value, list):

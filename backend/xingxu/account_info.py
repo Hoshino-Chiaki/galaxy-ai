@@ -8,19 +8,21 @@ from .tool_context import DispatchDenied, strict_json
 
 
 def arguments(args):
-    if args[0] == 'account.me':
-        args = ['account', 'me', *args[1:]]
+    if args[0] in ('account.me','account.version'):
+        args = ['account', args[0].split('.')[1], *args[1:]]
     if args[0] != 'account':
         return None
-    if args in (['account', 'me'], ['account', 'me', '--format', 'json']):
-        return ['account', 'me', '--input', '{}', '--format', 'json']
-    if len(args) not in (4, 6) or args[:3] != ['account', 'me', '--input'] or len(args) == 6 and args[4:] != ['--format', 'json']:
-        raise DispatchDenied('invalid_arguments', '请使用 account me --input {}。')
+    action=args[1] if len(args)>1 else ''
+    if action not in ('me','version'):raise DispatchDenied('invalid_arguments','请通过 help 查询真实的账号工具。')
+    if args in (['account', action], ['account', action, '--format', 'json']):
+        return ['account', action, '--input', '{}', '--format', 'json']
+    if len(args) not in (4, 6) or args[:3] != ['account', action, '--input'] or len(args) == 6 and args[4:] != ['--format', 'json']:
+        raise DispatchDenied('invalid_arguments', '请使用 account me/version --input {}。')
     try:
         normalize(strict_json(args[3]))
     except (ValueError, TypeError, ToolError):
         raise DispatchDenied('invalid_arguments', '本人信息工具不接受身份或其他参数。') from None
-    return ['account', 'me', '--input', '{}', '--format', 'json']
+    return ['account', action, '--input', '{}', '--format', 'json']
 
 
 class AccountInfo:

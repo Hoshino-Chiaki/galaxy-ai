@@ -1,0 +1,47 @@
+{
+  "status": "deployed",
+  "deployed_at": "2026-11-28T12:11:48.486187+00:00",
+  "backup": "/opt/galaxy-ai/backups/messaging-20261128-201145",
+  "files": {
+    "backend/xingxu/app.py": "c79b17de294efd1bce7f1f37346a165465b1b8adad01abb31a71401926f7f08d",
+    "backend/xingxu/auth.py": "7f793ad12156012625207d960d503e4938142a16c59378cfe0bd1e018d76faeb",
+    "backend/xingxu/permission_policy.py": "abfa9bf1f3e151aadb714b0f1b1af5c185eabcb029fcc28826e4f7e109690b06",
+    "galaxy-cli/src/galaxy_cli/tool_categories.py": "a7919328721e3d677cd7a9b14deae75cef9f94617c491358c754588b301b8839",
+    "backend/migrations/015_messaging.sql": "5ea2773ae96c6d9815fcad460cafe56482b228c1edcb7fefbc64d3c45366b524",
+    "backend/tests/test_messaging.py": "0d1977d46b6d7b9a8de28ff8d23d9fdd52303097f3faf8ea2d4f7447f893471c",
+    "designs/前端AI对接-公告私信与桌面提醒.txt": "0338758e0c6efe9c9ed25795fb626c5b84e94eac2a7239a28f917d54881e63ae",
+    "backend/xingxu/messaging/__init__.py": "7dd3afcb63ec0a99b83d1cafc8fcf2aa5d726270b939a8d5937a759497676204",
+    "backend/xingxu/messaging/schemas.py": "3adbf5359e7707be6a112c7789cacaf341d02917d2866d96be52fc9090989702",
+    "backend/xingxu/messaging/service.py": "471ecc8fceb9a9ef5615f5730571f4712131e2c761a1adce39bcad3b94b98f26",
+    "backend/xingxu/messaging/routes.py": "a174d7a073b34c75ecea3d2a4cea53c299fc7f88c517e64b12e28406f32436d4"
+  },
+  "health": {
+    "status": "ok",
+    "service": "galaxy-ai",
+    "version": "0.1.0",
+    "storage": "mysql+account-files"
+  },
+  "native_mysql": "passed",
+  "pytest": {
+    "passed": 49,
+    "existing_baseline_failures": 2
+  },
+  "verified_at": "2026-11-28T12:13:32.219824+00:00",
+  "source_comparison": {
+    "files": 457,
+    "mismatches": []
+  },
+  "live_http": {
+    "authenticated_gets": "passed",
+    "unauthenticated_status": 401,
+    "unrelated_private_status": 404,
+    "invalid_input_status": 422,
+    "real_messages_sent": 0
+  },
+  "existing_baseline_test_failures": [
+    "test_schedule.py::test_api_dispatcher_and_trusted_task_context (KeyError: tasks)",
+    "test_schedule.py::test_ai_creates_and_updates_through_registered_tools_without_running_business (KeyError: task)"
+  ],
+  "frontend_implementation_changed": false,
+  "frontend_handoff": "designs/前端AI对接-公告私信与桌面提醒.txt"
+}

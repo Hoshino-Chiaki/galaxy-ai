@@ -1,0 +1,45 @@
+{
+  "feature": "customer_segment_condition_compilation",
+  "status": "deployed",
+  "backup": "/opt/galaxy-ai/backups/customer-segment-conditions-20261129-011540",
+  "files": {
+    "galaxy-cli/src/galaxy_cli/youzan_segment/compiler.py": "8bd281a3887505aefb80bfea9b42e5d63f1201b3c13979b7228a1c0b46eacecd",
+    "galaxy-cli/src/galaxy_cli/youzan_segment/catalog.py": "02b0988c0ea5d675b7bfa9022a5858cae1dba565dc6e971c783d1cccf568e4b6",
+    "galaxy-cli/src/galaxy_cli/youzan_segment/conditions.py": "46b217832b86029867102472a4fa1a7dc5de4838bf48b838b04c35b577a0a36b",
+    "galaxy-cli/src/galaxy_cli/youzan_segment/export_options.py": "88c8f26b1a8b877a6ae2fe24bd19ed9f4a3c9ea5511132f6bbbbc77ccaafce15",
+    "galaxy-cli/src/galaxy_cli/tools/youzan/customer_segment.py": "2921a6f0a20566e60582dd8e409527b2da3fbaefc29797e433212f9883ac96e2",
+    "galaxy-cli/tests/test_customer_segment.py": "0adb5ac1a6b14bacb2c52c93273adef93bc2498d99066a4460322e1ffa4973b9",
+    "galaxy-cli/tests/test_customer_segment_compiler.py": "5346552f95ddf57e24d17a00682cae87d7abc50c49abbafa0bfe98688235ddad",
+    "backend/xingxu/youzan/tool_runtime.py": "dd7232ff7d348659bf08649273f5baa56c6b6a404ee1532f36a03fd0e752c841",
+    "backend/tests/test_customer_segment_gateway.py": "f46e723960b2f275bea5c38577a3bfd1fe21f6c0acc7e0665e9f1b8f7c9f13fc",
+    "designs/有赞客户分群基础层.txt": "b6532e5d12e56d79d885f49ded84c5fba73387e2053a43893923f804040bb4fd",
+    "deploy/customer-segment-conditions-verification-20261129.json": "173e91976113cbb74f7a7895e4151498ca381a73c284376febf2165de9e31847"
+  },
+  "tests_passed": 96,
+  "verification_file": "deploy/customer-segment-conditions-verification-20261129.json",
+  "login_and_verification_unchanged": true,
+  "protected_hashes": {
+    "backend/xingxu/youzan/login.py": "10d915bad3b3a26fe594a2d2f44c95ef52d7aaaf885309d72c98cb90c495803e",
+    "backend/xingxu/youzan/service.py": "5fe1d5060857d55ddc0be1762c36dbc7b12f3529891dede958d0cecfa40cdd2c",
+    "backend/xingxu/youzan/sessions.py": "e824bf98a5f54d71867c359943f2a05e7510eb485cccd885436f6318fb3eac5e",
+    "backend/xingxu/youzan/order_sms.py": "9fbfece4ad3446c6e91131451dc9b6eeacf40529d4faf9a424e8ef9ce35daff9",
+    "backend/youzan/order-sms.cjs": "d9eff31ae42e33496985d476eb9c3b64de0016a005f31ca9a03de4634769f0b2",
+    "session_research/youzan-login.cjs": "325f5cc78439b12954f4fc71cb649b3b15ec61be1aa2318526e8d07f5049fbdb"
+  },
+  "deployed_at": "20261129-011540",
+  "health": {
+    "status": "ok",
+    "service": "galaxy-ai",
+    "version": "0.1.0",
+    "storage": "mysql+account-files"
+  },
+  "source_hashes": "passed",
+  "production_verification": {
+    "estimated_count": 874,
+    "elapsed_seconds": 7.51,
+    "estimate_only": true,
+    "crowd_created": false,
+    "export_submitted": false,
+    "saved_connection_unchanged": true
+  }
+}

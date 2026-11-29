@@ -62,6 +62,18 @@ class EmployeeDepartmentInput(BaseModel):
     department_id: uuid.UUID
 
 
+class EmployeePasswordInput(BaseModel):
+    model_config=ConfigDict(extra='forbid')
+    new_password:str=Field(min_length=8,max_length=256,repr=False)
+
+    @field_validator('new_password')
+    @classmethod
+    def valid_password(cls,value):
+        if not value.strip() or any(ord(c)<32 or ord(c)==127 for c in value):
+            raise ValueError('Invalid password')
+        return value
+
+
 def linked_accounts(cursor, user_id, workspace_id):
     key = hashlib.sha256(json.dumps([workspace_id, user_id]).encode()).hexdigest()
     result = []
@@ -84,6 +96,28 @@ def employee_output(row, cursor):
 
 
 class EmployeeService:
+    def reset_password(self,actor,identifier,body):
+        with PASSWORD_WORKERS:encoded=HASHER.hash(body.new_password)
+        with database().connection() as connection,connection.cursor() as cursor:
+            cursor.execute("SELECT name FROM repository_locks WHERE name='auth' FOR UPDATE")
+            actor=require_live(cursor,actor,'users:password:update')
+            cursor.execute('''SELECT e.id,e.user_id,e.department,u.username,u.role FROM employees e
+                JOIN users u ON u.id=e.user_id AND u.workspace_id=e.workspace_id
+                WHERE e.id=%s AND e.workspace_id=%s FOR UPDATE''',(str(identifier),actor['workspace_id']))
+            target=cursor.fetchone()
+            if not target:raise AuthFailure('employee_not_found','员工不存在或不属于当前工作空间。',404)
+            if target['user_id']==actor['id']:
+                raise AuthFailure('self_password_reset_denied','请在个人中心验证旧密码后修改本人密码。',403)
+            if target['role']=='admin' and actor['role']!='admin':
+                raise AuthFailure('assignment_forbidden','不能重置管理员账号密码。',403)
+            check_assignment(cursor,actor,target['role'],target['department'],target['user_id'],credentials=True)
+            cursor.execute('UPDATE users SET password_hash=%s,auth_version=auth_version+1 WHERE id=%s AND workspace_id=%s',
+                (encoded,target['user_id'],actor['workspace_id']))
+            cursor.execute('DELETE FROM sessions WHERE user_id=%s',(target['user_id'],))
+            cursor.execute('''INSERT INTO employee_audit(workspace_id,actor_user_id,employee_id,operation,changed_fields)
+                VALUES(%s,%s,%s,'password_reset','["password"]')''',(actor['workspace_id'],actor['id'],str(identifier)))
+            return {'action':'reset','changed':True,'employee_id':str(identifier),'account':target['username'],'sessions_revoked':True}
+
     def list(self, user, q='', status=None, page=1, page_size=50, department=None, summary=False):
         where='e.workspace_id=%s AND u.workspace_id=e.workspace_id'
         args=[user['workspace_id']]
@@ -136,6 +170,7 @@ class EmployeeService:
                     WHERE e.id=%s AND e.workspace_id=%s FOR UPDATE''',(str(identifier),actor['workspace_id']))
                 row=cursor.fetchone()
                 if not row:raise AuthFailure('not_found','人员不存在。',404)
+                if encoded:actor=require_live(cursor,actor,'users:password:update')
                 if row['user_id']==actor['id'] and body.employment_status=='resigned':
                     raise AuthFailure('self_disable_denied','不能将当前登录账号设为离职。',422)
                 if row['role']=='admin' and body.employment_status=='resigned':
@@ -176,6 +211,18 @@ def create_router(identity):
         user=session['user']
         if 'users:manage' not in user['permissions']:raise AuthFailure('forbidden','当前账号没有人员管理权限。',403)
         return user
+    def password_manager(session=Depends(identity)):
+        user=session['user']
+        if 'users:password:update' not in user['permissions']:
+            raise AuthFailure('forbidden','当前账号没有员工密码重置权限。',403)
+        return user
+    @router.get('/password-targets')
+    def password_targets(q:str=Query(default='',max_length=80),page:int=Query(default=1,ge=1),
+                         page_size:int=Query(default=20,ge=1,le=100),user=Depends(password_manager)):
+        return service.list(user,q,page=page,page_size=page_size,summary=True)
+    @router.put('/{identifier}/password')
+    def reset_password(identifier:uuid.UUID,body:EmployeePasswordInput,user=Depends(password_manager)):
+        return service.reset_password(user,identifier,body)
     @router.get('')
     def employees(q:str=Query(default='',max_length=80),status:Literal['active','resigned']|None=None,
                   page:int=Query(default=1,ge=1),page_size:int=Query(default=50,ge=1,le=100),department:str|None=Query(default=None,max_length=100),summary:bool=False,user=Depends(manager)):

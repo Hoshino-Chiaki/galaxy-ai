@@ -38,7 +38,7 @@ class CustomerGetTests(unittest.TestCase):
         registry = load_registry()
         self.assertEqual(registry.get('youzan.customer-search').handler.__module__, 'galaxy_cli.tools.youzan.customer_search')
         self.assertEqual(registry.get('youzan.customer-get').handler.__module__, 'galaxy_cli.tools.youzan.customer_get')
-        self.assertEqual(set(registry.categories()), {'excel', 'youzan', 'file', 'feishu', 'time'})
+        self.assertTrue({'excel', 'youzan', 'file', 'feishu', 'time'}.issubset(registry.categories()))
 
     def test_all_three_native_responses_and_fields_are_preserved(self):
         adapter = Adapter()

@@ -23,9 +23,14 @@ LABELS = {
  'clawbot:configure':'绑定并使用本人的微信 ClawBot',
  'guanjia:configure':'连接管家婆并查询 ERP 数据',
  'guanjia:inventory-cost:read':'读取已绑定账套的库存均价与商品分类',
+ 'guanjia:order-cost:read':'读取订单实际成本并计算毛利',
  'jushuitan:order:read':'读取聚水潭供应链订单',
+ 'users:password:update':'重置员工 Galaxy AI 登录密码',
+ 'notice:read':'查看本人收到或发布的公告', 'notice:create':'发布公告',
+ 'notice:update':'修改本人发布的公告', 'notice:delete':'删除本人发布的公告',
+ 'message:read':'查看本人的私信', 'message:create':'给指定员工发送私信',
 }
-GROUPS = [('ai','AI'),('schedule','任务调度（实验）'),('youzan','有赞'),('feishu','飞书'),('guanjia','管家婆'),('jushuitan','聚水潭'),('clawbot','ClawBot'),('erp','ERP'),('files','文件与附件')]
+GROUPS = [('ai','AI'),('schedule','任务调度'),('messages','消息（公告与私信）'),('youzan','有赞'),('feishu','飞书'),('guanjia','管家婆'),('jushuitan','聚水潭'),('clawbot','ClawBot'),('erp','ERP'),('files','文件与附件')]
 
 
 def catalog():
@@ -46,8 +51,9 @@ def action(code):
 
 
 def group(code):
+    if code.startswith(('notice:', 'message:')): return 'messages'
     if code.startswith(('schedule:', 'ai:', 'youzan:', 'feishu:', 'guanjia:', 'clawbot:', 'jushuitan:')): return code.split(':')[0]
-    return 'erp' if code=='users:manage' else 'files'
+    return 'erp' if code.startswith('users:') else 'files'
 
 
 def normalize(permissions):

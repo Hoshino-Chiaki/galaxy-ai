@@ -31,6 +31,15 @@ contextBridge.exposeInMainWorld('desktop', {
     read: () => ipcRenderer.invoke('preferences:read'),
     write: value => ipcRenderer.invoke('preferences:write', value),
   },
+  notifications: {
+    showTaskCompleted: value => ipcRenderer.invoke('notifications:task-completed', value),
+    clear: () => ipcRenderer.send('notifications:clear'),
+    onOpenConversation: callback => {
+      const listener = (_event, payload) => callback(payload)
+      ipcRenderer.on('notifications:open-conversation', listener)
+      return () => ipcRenderer.removeListener('notifications:open-conversation', listener)
+    },
+  },
   minimize: () => ipcRenderer.send('window:minimize'),
   maximize: () => ipcRenderer.send('window:maximize'),
   close: () => ipcRenderer.send('window:close'),

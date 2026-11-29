@@ -3,8 +3,8 @@ import json
 import httpx
 from jsonschema import Draft202012Validator
 from galaxy_cli.registry import ToolError
-from galaxy_cli.tools.erp import employee_create, department_create, employee_move
-MODULES = {"employee-create": employee_create, "department-create": department_create, "employee-move": employee_move}
+from galaxy_cli.tools.erp import employee_create, department_create, employee_move, employee_password
+MODULES = {"employee-create": employee_create, "department-create": department_create, "employee-move": employee_move,'employee-password':employee_password}
 from .tool_context import DispatchDenied, strict_json
 
 BASE_URL = 'http://127.0.0.1:18443'
@@ -35,6 +35,9 @@ async def run(dispatcher, context, command, canonical):
     options = action == 'options'
     path = '/api/v1/erp/departments' if options or name == 'department-create' else '/api/v1/erp/employees'
     method = 'GET' if options else 'POST'
+    if name=='employee-password':
+        path='/api/v1/erp/employees/password-targets' if options else '/api/v1/erp/employees/'+body['employee_id']+'/password'
+        method='GET' if options else 'PUT'
     if name == 'employee-move' and not options:
         method = 'PUT'
         path += '/' + body['employee_id'] + '/department'
@@ -43,7 +46,9 @@ async def run(dispatcher, context, command, canonical):
                 timeout=httpx.Timeout(30, connect=3), transport=getattr(dispatcher, 'erp_transport', None)) as client:
             headers = {'Authorization': 'Bearer ' + context.session_token}
             response = await client.request(method, path, headers=headers,
-                **({} if options else {'json': {'department_id': body['department_id']} if name == 'employee-move' else body}))
+                **({'params':body} if options and name=='employee-password' else {} if options else
+                   {'json':{'new_password':body['new_password']} if name=='employee-password' else
+                           {'department_id': body['department_id']} if name == 'employee-move' else body}))
             employee_page = None
             if options and name == 'employee-move' and response.status_code == 200:
                 dispatcher._check_command(context, command, canonical)
@@ -60,6 +65,13 @@ async def run(dispatcher, context, command, canonical):
             'ERP 查询暂时不可用，请稍后重试。' if options else '操作结果未确认，请先到 ERP 人员管理核对，勿盲目重复提交。') from None
     dispatcher._check_command(context, command, canonical)
     if response.status_code in (401, 403):
+        if name=='employee-password' and response.status_code==403:
+            try:code=response.json().get('error',{}).get('code')
+            except (ValueError,AttributeError):code=None
+            messages={'self_password_reset_denied':'请在个人中心验证旧密码后修改本人密码。',
+                      'assignment_forbidden':'目标账号的权限超出你的管理范围，不能重置其密码。'}
+            raise DispatchDenied(code if code in messages else 'permission_denied',
+                messages.get(code,'当前账号没有员工密码重置权限。'))
         raise DispatchDenied('session_expired' if response.status_code == 401 else 'permission_denied',
             '登录已失效，请重新登录。' if response.status_code == 401 else '当前账号没有人员管理权限。')
     if len(response.content) > 128 * 1024:
@@ -83,7 +95,12 @@ async def run(dispatcher, context, command, canonical):
         raise DispatchDenied('invalid_input' if response.status_code == 422 else 'erp_result_unconfirmed',
             'ERP 参数校验未通过，请核对字段及密码要求。' if response.status_code == 422 else '操作结果未确认，请到 ERP 人员管理核对。')
     try:
-        if name == 'department-create':
+        if name=='employee-password':
+            result={'action':'options',**{key:data[key] for key in ('employees','total','page','page_size')}} if options else data
+            if not options:
+                assert result['employee_id'].lower()==body['employee_id'].lower() and result['changed'] is True and result['sessions_revoked'] is True
+                result={key:result[key] for key in ('action','changed','employee_id','account','sessions_revoked')}
+        elif name == 'department-create':
             assert data['name'] == body['name']
             result = {'created': True, **{key: data[key] for key in ('id','name','employee_count')}}
         elif name == 'employee-move':

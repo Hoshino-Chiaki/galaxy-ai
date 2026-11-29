@@ -14,8 +14,23 @@ function cancel(id, owner) {
 }
 
 async function upload(context) {
-  const { bearer, authority, agent, request, isCurrent, notify, apiRoot = '/api/v1/storage' } = context
-  const selected = await dialog.showOpenDialog(BrowserWindow.getFocusedWindow(), { title: context.title || '上传到我的 AI 文件存储', properties: ['openFile', 'multiSelections'] })
+  const {
+    bearer,
+    authority,
+    agent,
+    request,
+    isCurrent,
+    notify,
+    apiRoot = '/api/v1/storage',
+    filters,
+    deletePath = id => `${apiRoot}/files/${id}`,
+    reservePayload = (filename, size) => ({ filename, size }),
+  } = context
+  const selected = await dialog.showOpenDialog(BrowserWindow.getFocusedWindow(), {
+    title: context.title || '上传到我的 AI 文件存储',
+    ...(Array.isArray(filters) && filters.length ? { filters } : {}),
+    properties: ['openFile', 'multiSelections'],
+  })
   if (selected.canceled || !selected.filePaths?.length) return { canceled: true, files: [], failures: [] }
   const files = [], failures = []
   for (const source of selected.filePaths) {
@@ -26,7 +41,7 @@ async function upload(context) {
       handle = await fs.open(source, 'r')
       const before = await handle.stat()
       if (!before.isFile()) throw new Error('请选择普通文件。')
-      ticket = await request('POST', apiRoot + '/uploads', { filename, size: before.size }, bearer)
+      ticket = await request('POST', apiRoot + '/uploads', reservePayload(filename, before.size), bearer)
       if (!isCurrent()) throw new Error('账号已切换。')
       const transfer = { owner: bearer, cancel: () => {} }; active.set(ticket.id, transfer)
       stream = handle.createReadStream({ autoClose: false, highWaterMark: 256 * 1024 })
@@ -62,7 +77,7 @@ async function upload(context) {
       })
       const after = await handle.stat()
       if (before.size !== after.size || before.mtimeMs !== after.mtimeMs) {
-        await request('DELETE', `${apiRoot}/files/${ticket.id}`, null, bearer).catch(() => {})
+        await request('DELETE', deletePath(ticket.id), null, bearer).catch(() => {})
         throw Error('文件在上传时发生变化，请重新选择。')
       }
       complete = true; files.push(receipt)

@@ -1,0 +1,62 @@
+{
+  "feature": "youzan.custom-report-zip-and-error-code",
+  "status": "deployed",
+  "files": {
+    "galaxy-cli/src/galaxy_cli/youzan_custom_report/jobs.py": "2b5e36fa4b18729d8fc2af70fa991b77ad81e1e54e5a888ab0a0a89eb12491c2",
+    "galaxy-cli/src/galaxy_cli/tools/youzan/custom_report.py": "bdea8e52b17bfbb6921e4bba0bc9d65ea9fd0dec7238d551f50d440bada1fd79",
+    "backend/xingxu/executions.py": "11f51e0d5af0c42a20ec9fe11021f089dd50c22fe6f55147b51bab372dd47c00",
+    "galaxy-cli/tests/test_custom_report_jobs.py": "042aea39d4bcdf1a7e982e5ec16f38acc6f0ce510b02c268bdeaae70324b01bc",
+    "backend/tests/test_executions.py": "07f31995b8502943662fdd120a23a3d2241ab57060b5244f44cf0881866a6d7a",
+    "designs/有赞自助取数工具.md": "65db2497eba8d099d573dcd931fc0415d028fe14cb427874bcf28fe239a8687e"
+  },
+  "base_files": {
+    "galaxy-cli/src/galaxy_cli/youzan_custom_report/jobs.py": "73e84947ffe15c9dffae58378276a3c27da76c28539f7217ffb1211281153afb",
+    "galaxy-cli/src/galaxy_cli/tools/youzan/custom_report.py": "bd975d4d3acc0ec929d2aedc6aba7cfc38d8c873a8ae5799def8fadd4281c79e",
+    "backend/xingxu/executions.py": "ecabf250608bf84555857a585b5a7299f99b2ad9d10f0e1c1d0127edbec37848",
+    "galaxy-cli/tests/test_custom_report_jobs.py": "bb9b94b6fac13ad8b31020b5d173c2a3645d16f31384212324f430692f10d793",
+    "backend/tests/test_executions.py": "5623473ce477171811191454a93fd350314f9f307d980466ac5ad6dafcad742a",
+    "designs/有赞自助取数工具.md": "4ce16bbaca0d4dafd3a65d99331d6afd07860bde2da862bbbc7c3d33cb1bc528"
+  },
+  "protected": {
+    "backend/xingxu/youzan/login.py": "10d915bad3b3a26fe594a2d2f44c95ef52d7aaaf885309d72c98cb90c495803e",
+    "backend/xingxu/youzan/service.py": "5fe1d5060857d55ddc0be1762c36dbc7b12f3529891dede958d0cecfa40cdd2c",
+    "backend/xingxu/youzan/sessions.py": "e824bf98a5f54d71867c359943f2a05e7510eb485cccd885436f6318fb3eac5e",
+    "backend/xingxu/youzan/order_sms.py": "9fbfece4ad3446c6e91131451dc9b6eeacf40529d4faf9a424e8ef9ce35daff9",
+    "backend/youzan/order-sms.cjs": "d9eff31ae42e33496985d476eb9c3b64de0016a005f31ca9a03de4634769f0b2",
+    "session_research/youzan-login.cjs": "325f5cc78439b12954f4fc71cb649b3b15ec61be1aa2318526e8d07f5049fbdb"
+  },
+  "tests_passed": 125,
+  "subtests_passed": 9,
+  "created_at": "2026-11-29T09:25:43.403086+00:00",
+  "frontend_modified": false,
+  "backup": "/opt/galaxy-ai/backups/custom-report-zip-fix-20261129-172631",
+  "deployed_at": "2026-11-29T09:26:31.138455+00:00",
+  "verified_at": "2026-11-29T09:27:57.683578+00:00",
+  "production_verification": {
+    "source_sync": true,
+    "service_health": "ok",
+    "protected_login_files_unchanged": true,
+    "resumed_existing_job": {
+      "job_id": "6418a496f8974b5e9497174d5b4d098a",
+      "report_id": 968547,
+      "export_log_id": 48270,
+      "complete": true,
+      "file_type": "zip",
+      "parts": 2,
+      "part_rows": [
+        41395,
+        41311
+      ],
+      "rows": 82706,
+      "cleanup": "report_deleted",
+      "report_definition_retained": false,
+      "created_new_export": false
+    },
+    "actual_nested_error_code_tested": "invalid_report_download",
+    "conversation_continuation": {
+      "conversation_id": "862cdf48-12c6-42b9-8b46-6fa7e1cc1775",
+      "request_id": "595d53a8-6600-4f11-a4d2-eb29b57dfe2f",
+      "status": "submitted"
+    }
+  }
+}

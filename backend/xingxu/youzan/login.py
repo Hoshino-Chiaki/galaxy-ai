@@ -4,6 +4,7 @@ import fcntl
 import os
 import base64
 import math
+import logging
 from ..account_storage import enabled as account_files, read_json, atomic_json
 from ..auth import AuthFailure
 from ..browser import OutputLimitExceeded, VirtualDisplay, run_json_process
@@ -133,5 +134,12 @@ class YouzanLoginAdapter:
         if code == 0 and secret and final.get('authenticated') is True:
             return secret
         result = final.get('result', 'browser_or_adapter_error')
+        if result == 'browser_or_adapter_error':
+            stage = final.get('failed_stage')
+            stage = stage if isinstance(stage, str) and stage.isascii() and stage.replace('_', '').isalnum() and len(stage) <= 64 else 'unknown'
+            category = final.get('runtime_error')
+            category = category if category in ('navigation_interrupted', 'context_destroyed', 'navigation_timeout', 'other') else 'unknown'
+            logging.getLogger(__name__).warning('Youzan browser process failed exit=%s stage=%s cause=%s authenticated=%s',
+                code, stage, category, final.get('authenticated') is True)
         raise AuthFailure(result if result in MESSAGES else 'browser_or_adapter_error',
                           MESSAGES.get(result, MESSAGES['browser_or_adapter_error']), 502)

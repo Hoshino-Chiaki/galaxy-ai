@@ -29,7 +29,13 @@ export default function ClarificationPanel({ request, stopping, onSubmit, onCanc
     finally { setPosting(false) }
   }
   return <section className="clarification-panel" role="dialog" aria-modal="false" aria-labelledby="clarification-title" aria-busy={posting}>
-    <header className="clarification-header"><span><CircleHelp size={15} aria-hidden="true" />需要你确认</span><span>{index + 1} / {request.questions.length}</span></header>
+    <header className="clarification-header">
+      <span className="clarification-badge"><CircleHelp size={14} aria-hidden="true" />小挚需要你确认</span>
+      <div className="clarification-progress">
+        {request.questions.length > 1 && <div className="clarification-dots" aria-hidden="true">{request.questions.map((item, idx) => <i key={item.id} className={idx === index ? 'current' : idx < index ? 'done' : ''} />)}</div>}
+        <span>{index + 1} / {request.questions.length}</span>
+      </div>
+    </header>
     <h2 ref={heading} tabIndex={-1} id="clarification-title">{question.title}</h2>
     <form onSubmit={event => { event.preventDefault(); void next() }}>
       <fieldset disabled={disabled} className="clarification-options"><legend className="sr-only">{question.title}</legend>

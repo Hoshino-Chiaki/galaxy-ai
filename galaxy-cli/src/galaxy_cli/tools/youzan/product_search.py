@@ -38,9 +38,11 @@ GATEWAY={'search':'youzan.item.lite.product.search/1.0.0','brands':'youzan.retai
  'categories':'youzan.retail.product.category.biz/1.0.0/querycategories'}
 DESCRIPTION=('查询当前店铺商品，调用 galaxy-cli youzan product-search options/query，可选 --input JSON。'
  'options 可选 section=basic/brands/shops/properties/categories/groups（默认 basic），page、page_size 用于对应分页，groups 可选 parent_id；返回实际候选项，ID 不可臆造。'
+ 'categories 仅以实际成功响应为准，上游返回“非法的API”或错误时不能称为已取得分类目录，也不表示店铺没有分类；不要为识别营养品等范围遍历整个商品库。批量销售分析优先从 youzan.order-export 的“系统标准模板”提取去空去重的一级至四级分类路径；仅覆盖本次导出商品，不是店铺完整分类树。'
  'query 所有筛选均可选：keyword 是商品筛选词，可用名称或 P 开头编号；page 默认 1，page_size 默认 20；created_start/created_end 为北京时间 YYYY-MM-DD 或 YYYY-MM-DD HH:mm:ss，日期结束包含当天。'
  '精确编条码筛选用 code 与 code_type=product_code/product_barcode/sku_code/sku_barcode，不能把 P 编号直接当商品内部 ID。'
  '可选 source_shop_id（来源店铺，0 为本店）、product_type=all/physical/virtual/digital/distribution/cake、category_ids（零售商品分类）、brand_ids、group_ids 和 group_channel（0全部/1网店/2门店）、leaf_category_id（行业末级类目）、supplier_id、inventory_type。'
+ 'product_type 表示实物、虚拟、分销等商品形态，不是营养品、奶粉等业务分类；商品分类、行业类目、商品分组和品牌也不能互相替代，不凭商品标题或品牌猜分类。'
  'delivery_types 可填 express/cityDelivery/selfPick，stock_deduct_mode 按 options 枚举，history_types 和 property_value_ids 为实际历史类型/属性值 ID；不接受任意属性 JSON、请求地址、凭证或其他账号身份。'
  'channel_type/channels 为销售渠道，sale_shop_ids/unsale_shop_ids 为互斥的可售/不可售店铺集合；status=all/on_sale/sold_out/off_sale；pre_sale_types 可填 -1非预售/0全款/1定金。'
  'has_images/has_video/has_detail 为布尔；min_price/max_price 输入元单位十进制字符串，工具转换为分；lifecycle_ids 为 1新品/2正常/3停购/4停售/5淘汰。'

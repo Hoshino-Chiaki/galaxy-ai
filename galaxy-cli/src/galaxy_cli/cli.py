@@ -38,10 +38,12 @@ def main(argv=None):
         args = parser.parse_args(argv)
         if args.input_stdin:
             supported = (args.command == 'excel' and args.target in ('create', 'inspect', 'transform') or args.command in ('excel.create', 'excel.inspect', 'excel.transform')
-                or args.command == 'file' and args.target == 'publish' or args.command == 'file.publish'
+                or args.command == 'file' and args.target in ('publish','column-list') or args.command in ('file.publish','file.column-list')
                 or args.command == 'youzan' and args.target in NAMES or args.command in {'youzan.'+name for name in NAMES}
                 or args.command == 'task' and args.target == 'har' or args.command == 'task.har'
-                or args.command == 'gjp' and args.target == 'inventory-cost' or args.command == 'gjp.inventory-cost')
+                or args.command == 'feishu' and args.target == 'product-classify' or args.command == 'feishu.product-classify'
+                or args.command == 'gjp' and args.target in ('inventory-cost', 'order-cost', 'order-profit')
+                or args.command in ('gjp.inventory-cost', 'gjp.order-cost', 'gjp.order-profit'))
             if args.input is not None or not supported:
                 raise ToolError('invalid_arguments', '该命令不支持管道输入。')
             frame = read_context()

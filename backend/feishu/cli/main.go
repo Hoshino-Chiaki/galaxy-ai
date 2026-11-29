@@ -54,7 +54,7 @@ func main() {
  if !allowed { fail() }
  var value frame
  raw,err:=io.ReadAll(io.LimitReader(os.Stdin,32769));if err!=nil || len(raw)>32768 || json.Unmarshal(raw,&value)!=nil {fail()}
- if (value.Identity=="application") != (path=="attendance/user_tasks/query") {fail()}
+ if !identityAllowed(path,value.Identity) {fail()}
  credential.Register(&provider{value:value})
  files,err:=newWorkspaceFiles(value.Workspace);if err!=nil {fail()};defer files.root.Close()
  fileio.Register(files)
@@ -62,4 +62,15 @@ func main() {
   Name:"galaxy-feishu-business",Allow:paths,MaxRisk:platform.RiskHighRiskWrite,
  }).MustBuild())
  os.Exit(cmd.Execute())
+}
+
+func identityAllowed(path, identity string) bool {
+ switch path {
+ case "attendance/user_tasks/query", "vc/+meeting-join", "vc/+meeting-leave":
+  return identity=="application"
+ case "vc/+meeting-events":
+  return identity=="application" || identity=="user" || identity==""
+ default:
+  return identity!="application"
+ }
 }

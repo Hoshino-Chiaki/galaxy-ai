@@ -1,0 +1,79 @@
+{
+  "feature": "personal-skills-and-kimi",
+  "files": {
+    "backend/requirements.txt": "a51e83ce746b8fe804bfcb446c75f0324fc4984d904b462aebd5e3388fee1e24",
+    "backend/xingxu/ai.py": "2183b3920e6bb0d0df2273ff3c619de02e31bdf374782b8f2c9f2675e4c122d6",
+    "backend/xingxu/app.py": "7397eb537e1e4f0c31dcd031ca4ffa8851d8c318b0b58b7f4b750cd684b3d14b",
+    "backend/xingxu/tools.py": "553ab8f3de34376ed6c19626a0acddb27476e9ae23cccf9de3b7a32059e15bd5",
+    "backend/xingxu/tool_context.py": "0bc7ffff062c7a3d377baf55138993572ede060c8ac5f37eff9ef1cca538fcbf",
+    "backend/xingxu/tool_cache.py": "3cfa240377ad69cccf4f65cc5c250fbe804a5212e7b1b94dcf644abae9b88918",
+    "backend/xingxu/personal_prompt.py": "9904e19b56ab3ccc03eb8c8dd35e9e299dee7be9659113d649d0912a69695db2",
+    "backend/xingxu/dsh_runtime.py": "e4439138125f6d5b7e280752bb1fb0fda15d88a5c54d5be2f40d05d65be80a39",
+    "backend/xingxu/skills.py": "466d4e0e932d641aaec2bf03172891d16256ba6684f2e986d67cfec2daa95ec8",
+    "backend/xingxu/skill_policy.py": "150ef28206d45a46dce795740103ece8db4e52cb7befb7db7c741e9bcad7b865",
+    "backend/xingxu/skill_routes.py": "848d1c570903780ec0e1306366996037a502dfb7cc238f7c4a8a26563411781a",
+    "backend/xingxu/provider_presets.py": "bf18c8c40806a4ee5e87fd645bf5997736d2f702745257f3a3943b63162cd471",
+    "galaxy-cli/src/galaxy_cli/tools/skill/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "galaxy-cli/src/galaxy_cli/tools/skill/use.py": "76e0fb56f7b59c300a3e441887f0a43acf5d1eb21601fd9f8f0a5ca195d08b2f",
+    "galaxy-cli/src/galaxy_cli/tool_categories.py": "cc841a44115d6d24a78bb7e2818655607fcc1207ccb28fdd64760cb6a8cc1588",
+    "dsh-runtime/worker.py": "f5fbf48cf08591e7a79e0a48c7630a75f5dfa31091b287b1f269f1724fe519f2",
+    "backend/tests/test_skills.py": "6e926f8eb81037ffb094af8fb8bfe6291d5e30c74becd008807e08d47bb23757",
+    "backend/tests/test_skill_api_and_kimi.py": "5332005c859bb43261ce3823c495d9ca7263ad186aa14d2cbb7730b52d60ff93",
+    "backend/tests/test_dsh_worker.py": "22a666c9dcef01a380de0c75443ec431c0e9247d47b125b28e3fdd2c71bc6691",
+    "backend/tests/test_personal_prompt.py": "48b0a0a64db13d24899ae2f5b74c675c5a2fddffafba66ee449c8a2547a299c3",
+    "galaxy-cli/tests/test_cli.py": "1375dbd2848a27c68b25244e2e155959352af200ad52ea308b795c02c4217bc4",
+    "designs/前端AI对接-Skills与Kimi.txt": "8d47e393a8e89d9db54d85f7718964cef77ae71fc2024bee4d3e5a39e1d6807d",
+    "designs/个人Skills后端与Kimi.txt": "cdf69d523777a81697c40b6a388ff5e4b549e320829d5ee699e0202a09b0aa2b"
+  },
+  "protected_local": {
+    "backend/xingxu/youzan/login.py": "10d915bad3b3a26fe594a2d2f44c95ef52d7aaaf885309d72c98cb90c495803e",
+    "backend/xingxu/youzan/service.py": "5fe1d5060857d55ddc0be1762c36dbc7b12f3529891dede958d0cecfa40cdd2c",
+    "backend/xingxu/youzan/sessions.py": "e824bf98a5f54d71867c359943f2a05e7510eb485cccd885436f6318fb3eac5e",
+    "backend/xingxu/youzan/order_sms.py": "9fbfece4ad3446c6e91131451dc9b6eeacf40529d4faf9a424e8ef9ce35daff9",
+    "backend/youzan/order-sms.cjs": "d9eff31ae42e33496985d476eb9c3b64de0016a005f31ca9a03de4634769f0b2",
+    "session_research/youzan-login.cjs": "325f5cc78439b12954f4fc71cb649b3b15ec61be1aa2318526e8d07f5049fbdb"
+  },
+  "status": "deployed",
+  "backup": "/opt/galaxy-ai/backups/skills-kimi-20261129-095710",
+  "source_hashes": "passed",
+  "protected_hashes": {
+    "backend/xingxu/youzan/login.py": "10d915bad3b3a26fe594a2d2f44c95ef52d7aaaf885309d72c98cb90c495803e",
+    "backend/xingxu/youzan/service.py": "5fe1d5060857d55ddc0be1762c36dbc7b12f3529891dede958d0cecfa40cdd2c",
+    "backend/xingxu/youzan/sessions.py": "e824bf98a5f54d71867c359943f2a05e7510eb485cccd885436f6318fb3eac5e",
+    "backend/xingxu/youzan/order_sms.py": "9fbfece4ad3446c6e91131451dc9b6eeacf40529d4faf9a424e8ef9ce35daff9",
+    "backend/youzan/order-sms.cjs": "d9eff31ae42e33496985d476eb9c3b64de0016a005f31ca9a03de4634769f0b2",
+    "session_research/youzan-login.cjs": "325f5cc78439b12954f4fc71cb649b3b15ec61be1aa2318526e8d07f5049fbdb"
+  },
+  "login_code_unchanged": true,
+  "health": {
+    "status": "ok",
+    "service": "galaxy-ai",
+    "version": "0.1.0",
+    "storage": "mysql+account-files"
+  },
+  "tests_passed": 151,
+  "subtests_passed": 12,
+  "frontend_modified": false,
+  "api_keys_added": false,
+  "yaml_runtime": "global_backend_environment",
+  "deployed_at": "2026-11-29 09:57:13 +0800",
+  "production_verification": {
+    "api_authenticated": true,
+    "chat_skill_ids_registered": true,
+    "skill_tool_registered": true,
+    "kimi": {
+      "model": "kimi-k3.1-pro",
+      "enabled": false,
+      "has_api_key": false
+    },
+    "default_model": "deepseek-flash",
+    "real_jail_probe": {
+      "readable": true,
+      "readonly": true,
+      "local_output": true,
+      "host_private_visible": false
+    },
+    "temporary_probe_removed": true,
+    "paid_model_calls": 0
+  }
+}

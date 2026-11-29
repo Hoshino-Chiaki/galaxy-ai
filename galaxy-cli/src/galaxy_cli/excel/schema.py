@@ -38,13 +38,13 @@ STEPS = [
 EXPORT = obj({'table': TEXT, 'sheet': TEXT, 'totals': STRINGS,
               'formats': {'type': 'object', 'additionalProperties': {'enum': ['text', 'number', 'currency', 'integer', 'percent']}}},
              ['table', 'sheet'])
-INSPECT_INPUT = obj({'source': SOURCE, 'preview_rows': {'type': 'integer', 'minimum': 0, 'maximum': 10},
+LEGACY_INSPECT_INPUT = obj({'source': SOURCE, 'preview_rows': {'type': 'integer', 'minimum': 0, 'maximum': 10},
                      'totals': STRINGS}, ['source'])
 TRANSFORM_INPUT = obj({'sources': {'type': 'object', 'minProperties': 1, 'additionalProperties': SOURCE},
                       'steps': {'type': 'array', 'items': {'oneOf': STEPS}},
                       'exports': {'type': 'array', 'minItems': 1, 'items': EXPORT}, 'filename': TEXT},
                      ['sources', 'exports'])
-INSPECT_OUTPUT = obj({'rows': {'type': 'integer'}, 'sheet': {'type': 'string'},
+LEGACY_INSPECT_OUTPUT = obj({'rows': {'type': 'integer'}, 'sheet': {'type': 'string'},
     'sheets': {'type': 'array', 'items': {'type': 'string'}}, 'columns': {'type': 'array', 'items': {'type': 'string'}},
     'preview': {'type': 'array', 'items': {'type': 'object'}}, 'preview_truncated': {'type': 'boolean'}, 'totals': {'type': 'object'},
     'formula_cells': {'type': 'integer'}}, ['rows', 'sheet', 'sheets', 'columns', 'preview', 'preview_truncated', 'totals', 'formula_cells'])
@@ -53,7 +53,13 @@ TRANSFORM_OUTPUT = obj({'path': TEXT, 'filename': TEXT, 'size': {'type': 'intege
     ['path', 'filename', 'size', 'sheets', 'summary'])
 
 
+from ..table_inspect import INPUT as STRUCTURE_INPUT, OUTPUT as STRUCTURE_OUTPUT, normalize as normalize_structure
+INSPECT_INPUT = {'type': 'object', 'oneOf': [LEGACY_INSPECT_INPUT, STRUCTURE_INPUT]}
+INSPECT_OUTPUT = {'type': 'object', 'oneOf': [{**LEGACY_INSPECT_OUTPUT, 'properties': {**LEGACY_INSPECT_OUTPUT['properties'], 'version': {'type': 'string'}}}, STRUCTURE_OUTPUT]}
+
+
 def normalize(value, kind):
+    if kind == 'inspect' and isinstance(value, dict) and 'path' in value:return normalize_structure(value)
     schema = INSPECT_INPUT if kind == 'inspect' else TRANSFORM_INPUT
     if not isinstance(value, dict) or not Draft202012Validator(schema).is_valid(value):
         raise ToolError('invalid_input', 'Excel 参数无效，请查看对应工具 help。')

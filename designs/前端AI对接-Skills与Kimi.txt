@@ -1,0 +1,50 @@
+后续补充：公共/个人分区与@激活以「前端AI对接-Skills公共个人与@激活.txt」为准，覆盖本文“只有个人技能”的表述。
+
+请在 /home/chiaki/Galaxy 的 desktop-client 中完成以下前端改动。后端已实现，前端不要修改后端、登录、验证码和渠道会话逻辑。沿用项目现有组件、深色风格、卡片交互与 service.ts/Electron 的鉴权请求方式。不要自动迁移、删除或清空任何人的现有提示词。
+
+1. 新增「技能 Skills」板块
+与现有AI等板块的导航方式保持一致，ai:chat用户可见。当前版本只有个人技能，不做公共市场、分享、部门分配或管理员审批。
+每张技能卡显示display_name、description、上传者uploaded_by.name（uploaded_by.account），上传时间、已启用/已停用，以及固定的「只读」标识。上传者由服务器返回，禁止让用户填写或伪造。
+操作：上传SKILL.md或ZIP、查看规则/附件、启停、删除。详情预览Markdown须沿用安全渲染，不执行HTML、脚本或附件内容。
+容量显示：提示词附件与Skill合计25MB；ZIP以解压后的文件总量计费，正在上传也占空间。展示服务端used_bytes、reserved_bytes、quota_bytes、available_bytes；不要单凭压缩包体积判断一定能上传。
+
+接口（全部使用现有登录Bearer；JSON操作Content-Type为application/json）：
+GET /api/v1/skills
+返回{skills:[Skill],used_bytes,reserved_bytes,quota_bytes,available_bytes,readonly:true}。
+Skill主要字段：id/name/display_name/description/enabled/readonly/uploaded_by/created_at/updated_at/revision/size/filename/files。
+uploaded_by={user_id,account,name}；created_at/updated_at为秒时间戳；revision为服务器生成内容哈希，不需手动填写版本号；files=[{path,size,sha256,media_type}]。
+
+POST /api/v1/skills/uploads
+请求{filename:"财务流程.zip",size:实际字节数}；返回id（上传预留标识）。只支持.md或.zip。
+PUT /api/v1/skills/uploads/{id}/content
+原始二进制流，不用FormData、不转Base64；Content-Type:application/octet-stream，Content-Length为实际大小，复用现有个人提示词上传实现。
+成功直接返回最终Skill对象，上传与解析全部完成后才能显示上传成功。失败显示服务器error.message，刷新容量。
+DELETE /api/v1/skills/uploads/{id} 取消尚未完成的上传预留。
+
+GET /api/v1/skills/{id}
+返回Skill对象和instructions（完整SKILL.md），可用于详情预览。
+PATCH /api/v1/skills/{id} 请求{enabled:true或false}，返回更新后的Skill。
+DELETE /api/v1/skills/{id} 删除本人技能。
+GET /api/v1/skills/{id}/files/{path}
+下载本人技能的实际附件，path必须从files清单取值并逐段编码，不猜路径。
+
+2. 聊天中选择技能
+在输入框附近增加轻量的技能选择入口，从本人已启用技能中选；发送仍走现有聊天/任务接口，在现有ChatInput中增加skill_ids:[真实UUID]，最多8个。不把SKILL.md全文或所有附件塞进用户消息。
+不选时AI可根据目录自动调用skill.use；选中时服务器在执行前加载。GET对话及聊天完成返回的conversation中新增：
+active_skills:[{id,name,display_name,revision,uploaded_by}],skill_readonly:boolean。
+由此显示当前已加载技能。自动加载时也可从现有执行事件command=galaxy-cli skill use与result.skill更新显示，不在前端自行判定是否激活。
+当前实现：一旦本对话激活过技能，后续轮次持续只读，包括暂停/压缩/重试。不提供“取消只读”按钮；提示「此对话已使用只读技能，需要修改业务系统请新建普通对话」。取消本次待发送选择不等于撤销已激活技能。
+Skill可读取已授权的业务数据，并在自己的目录中计算、整理和生成结果文件；不能修改订单、商品、员工、权限、调度，不能发送私信/微信/飞书消息。后台会返回skill_readonly，不要弹出“授权后放行”的提示，不声称只读模式已解除。
+工具状态沿用现有执行区，skill.use名称为「加载只读技能」。
+
+3. 余额显示精简
+desktop-client/src/components/DeepseekBalance.tsx中移除“充值 23.05 · 赠送 0.00”这行（实际由topped_up_balance/granted_balance拼接）。保留总余额、可用/不足、刷新及更新时间。仅隐藏这行展示，不改余额接口、不删服务端字段、不改变任何计费逻辑。
+
+4. Kimi配置
+后端启动会预置一个未启用、未填写密钥的“Kimi K3.1 Pro”模型连接；通过现有GET /api/v1/admin/ai获取，不要在前端再新建一份。
+base_url=https://api.moonshot.cn/v1，model=kimi-k3.1-pro，初始max_tokens=32768。默认模型保持原样。
+用户自己编辑填写API Key，保存并启用后可测试/设为默认；空密钥不能启用。后端不返回真实密钥，只给has_api_key。不要写入假密钥或把密钥放进客户端源码。K3.1始终思考，不能传thinking开关；服务器适配reasoning_effort，不需要新增余额查询入口或擅自为其添加关思考选项。
+
+5. 验证要求
+验证上传单个MD与带附件ZIP、解析失败、超额、取消、启停和删除、账号切换后不残留别人的技能、上传者姓名/账号显示、详情/附件下载、手动选择发送、自动激活状态、旧对话恢复、只读失败提示，以及余额行隐藏。
+只做这些前端改动，不改后端；本轮不自行发布安装包或更换客户端版本号。完成后交回文件清单及验证结果。

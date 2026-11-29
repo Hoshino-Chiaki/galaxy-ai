@@ -1,0 +1,26 @@
+{
+  "created_at": "2026-11-29T20:25:56.980670+08:00",
+  "release": "skill-mention-fix-20261129",
+  "expected_ai_server_sha256": "25ec9236e7aff0e377b2010b872eb18f9075e4500e69efbb69fb03c108ee8a59",
+  "files": [
+    {
+      "path": "backend/xingxu/ai.py",
+      "sha256": "1e9040d2f2cba6ce4e22bc71a0440c92659f0604338169fc9457c9b4ab27b231"
+    },
+    {
+      "path": "backend/tests/test_skill_api_and_kimi.py",
+      "sha256": "7527cad1b43c6dac4249c11df288c51d42d56a39f98ffe71318c5a1d2364d08c"
+    }
+  ],
+  "tests_passed": 46,
+  "change": "Carry verified @ Skill name and ID in the current model user message, save mention context for history, preserve normal/DSH-resumed behavior.",
+  "live_verification": {
+    "account": "chiaki",
+    "initial_turn_then_resume": true,
+    "selected_skill_id": "5abc7762-1184-4076-83ad-b97ef26dd630",
+    "recognized_name": "weekly-finance-report",
+    "recognized_display_name": "整理财务的周报告",
+    "business_tools_called": false,
+    "diagnostic_conversation_deleted": true
+  }
+}

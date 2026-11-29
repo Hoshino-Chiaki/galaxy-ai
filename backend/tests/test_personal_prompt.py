@@ -154,7 +154,7 @@ def test_routes_model_injection_and_employee_denial(setup):
 def test_worker_exposes_only_the_account_prompt_library_and_read_only(env, monkeypatch):
     prompts, files, _, a, b = env
     prompts.library(a); prompts.library(b)
-    spec = importlib.util.spec_from_file_location('prompt_test_worker', Path(__file__).resolve().parents[2] / 'deploy/dsh/worker.py')
+    spec = importlib.util.spec_from_file_location('prompt_test_worker', Path(__file__).resolve().parents[2] / 'dsh-runtime/worker.py')
     worker = importlib.util.module_from_spec(spec); spec.loader.exec_module(worker)
     root = files.account_root(a)
     worker.ACCOUNTS = root.parent

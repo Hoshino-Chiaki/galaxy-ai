@@ -13,7 +13,7 @@ from unittest.mock import patch
 from galaxy_cli import har_archive
 from galaxy_cli.har_local import main
 from galaxy_cli.registry import ToolError, load_registry
-from galaxy_cli.tool_categories import CATEGORY_LABELS, DEFAULT_CATEGORY_PROMPTS
+from galaxy_cli.tool_categories import CATEGORY_LABELS
 
 
 def entry():
@@ -59,8 +59,10 @@ class HarTests(unittest.TestCase):
         definition = self.registry.get('task.har')
         self.assertEqual(definition.category, 'task')
         self.assertEqual(CATEGORY_LABELS['task'], '任务系统')
-        self.assertIn('一次列齐资料需求', DEFAULT_CATEGORY_PROMPTS['task'])
-        self.assertIn('哪个平台提供什么数据', DEFAULT_CATEGORY_PROMPTS['task'])
+        from galaxy_cli.manual import detail
+        manual = detail(self.registry, 'task.har')['markdown']
+        self.assertIn('先看 summary', manual)
+        self.assertIn('## 输入参数与默认值', manual)
         self.assertIn('Haralyzer', definition.description)
         self.assertEqual(har_archive.HarParser.__module__, 'haralyzer.assets')
 

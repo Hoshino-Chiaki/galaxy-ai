@@ -5,11 +5,13 @@ from ..tool_context import DispatchDenied, strict_json
 from galaxy_cli.contracts.youzan import normalize as normalize_customer_search
 from galaxy_cli.tools.youzan.customer_get import normalize as normalize_customer_get
 from galaxy_cli.tools.youzan.customer_count import normalize as normalize_customer_count
+from galaxy_cli.tools.youzan.customer_segment import normalize as normalize_customer_segment
+from galaxy_cli.tools.youzan.custom_report import normalize as normalize_custom_report
 from galaxy_cli.tools.youzan.business_report import normalize as normalize_report, succeeded as report_succeeded, OPTION_KEYS
 from galaxy_cli.youzan_catalog import NAMES as CATALOG_NAMES, ACTIONS as CATALOG_ACTIONS, permissions as catalog_permissions
-from galaxy_cli.tools.youzan import material_category, material_list, material_upload, product_get, product_options, product_update, product_search, product_group, order_search
+from galaxy_cli.tools.youzan import material_category, material_list, material_upload, product_get, product_options, product_update, product_search, product_group, order_search, incentive_export
 CATALOG_MODULES={module.__name__.rsplit('.',1)[-1].replace('_','-'):module for module in
-    (material_category,material_list,material_upload,product_get,product_options,product_update,product_search,product_group,order_search)}
+    (material_category,material_list,material_upload,product_get,product_options,product_update,product_search,product_group,order_search,incentive_export)}
 
 
 def normalize_catalog(args):
@@ -64,7 +66,8 @@ def normalize_customer_command(args):
         body.pop('action')
         return ['youzan', 'business-report', action, '--input', json.dumps(body, ensure_ascii=False), '--format', 'json']
     normalizers = {"customer-search": normalize_customer_search, "customer-get": normalize_customer_get,
-                   "customer-count": normalize_customer_count}
+                   "customer-count": normalize_customer_count, "customer-segment": normalize_customer_segment,
+                   "custom-report": normalize_custom_report}
     if args[0] in {"youzan." + name for name in normalizers}:
         args = ["youzan", args[0].split('.', 1)[1], *args[1:]]
     if args[0] == "youzan":

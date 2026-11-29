@@ -1,0 +1,69 @@
+{
+  "release": "dsh-storage-settings-20261129",
+  "created_at": "2026-11-29T21:00:34.434722+08:00",
+  "tests_passed": 36,
+  "subtests_passed": 5,
+  "defaults": {
+    "dsh_account_storage_mb": 512,
+    "dsh_workspace_mb": 128,
+    "dsh_session_mb": 64
+  },
+  "files": [
+    {
+      "path": "backend/xingxu/ai.py",
+      "sha256": "54d92616f16db66ac99c1786bde094bb05c3669211d92a5e95fd5e3d3a93e424",
+      "expected_server_sha256": "1e9040d2f2cba6ce4e22bc71a0440c92659f0604338169fc9457c9b4ab27b231"
+    },
+    {
+      "path": "backend/xingxu/dsh_runtime.py",
+      "sha256": "3cf36a53f2599b90ac5757eeaae1ab2a0d6bd4204ae93f02b3e0e5405b2bf1b1",
+      "expected_server_sha256": "fba68ea9c97bd8bd0c53e0b4a0bd7f2cfb0a66d5576ec174ea34034abd1117ca"
+    },
+    {
+      "path": "backend/xingxu/dsh_failures.py",
+      "sha256": "ec64abcd50c110e3b4e3425bad7c80046f7577240e96b2eed3c72271acab30ca",
+      "expected_server_sha256": "38724abbd0405af98290075d3baad85993342e12873f29f6a36f84ceef623d7e"
+    },
+    {
+      "path": "dsh-runtime/worker.py",
+      "sha256": "ee95662cc1502aa25303bc79be36da9e4c67fc635a150b5a6bf12e9fbc360738",
+      "expected_server_sha256": "f5fbf48cf08591e7a79e0a48c7630a75f5dfa31091b287b1f269f1724fe519f2"
+    },
+    {
+      "path": "backend/tests/test_dsh_worker.py",
+      "sha256": "f0db9b19e770980baaa2d3752e22d58e1d1406b6f25ba43eac31e3749029777e",
+      "expected_server_sha256": "22a666c9dcef01a380de0c75443ec431c0e9247d47b125b28e3fdd2c71bc6691"
+    },
+    {
+      "path": "backend/tests/test_dsh_history_restore.py",
+      "sha256": "a4f9144682ae75fc2b3801fe7988fa59df93b9a51f3007db4ec5a2a0932612e1",
+      "expected_server_sha256": "21793298d22cf6040a2a36203186351c265cff494fd48ccd2f06fb0447d8c272"
+    },
+    {
+      "path": "backend/tests/test_dsh_storage_settings.py",
+      "sha256": "266b092b305423f8eb780c54a875733e1257648409d3788560ef28d8836380ce",
+      "expected_server_sha256": null
+    },
+    {
+      "path": "designs/前端AI对接-DSH执行存档容量设置.txt",
+      "sha256": "c5a6248cd7baaa118f530a6c926e4d8966d8b55aa187b1c6ace55474d354d661",
+      "expected_server_sha256": null
+    }
+  ],
+  "live_verification": {
+    "admin_settings_http_roundtrip": true,
+    "old_account_limit_mib": 128,
+    "old_limit_reproduced": {
+      "stage": "checkpoint",
+      "detail": "account_storage_limit",
+      "limit_bytes": 134217728,
+      "actual_bytes": 135626461
+    },
+    "configured_account_limit_mib": 512,
+    "configured_limit_save_succeeded": true,
+    "diagnostic_checkpoint_deleted": true,
+    "business_task_rerun": false,
+    "model_calls": 0,
+    "frontend_changed": false
+  }
+}

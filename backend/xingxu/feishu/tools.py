@@ -10,8 +10,12 @@ PERMISSIONS = {'feishu.' + name: 'feishu:read' for name in INPUTS}
 
 def permissions(command, canonical):
     name=command.split('.',1)[1]
+    if name=='product-classify':
+        body=strict_json(canonical[canonical.index('--input')+1])
+        return {'feishu:read'} | ({'file:read'} if 'source' in body else set())
     if name=='authorized-users':return {'feishu:read','feishu:attendance:company:read'}
     body=strict_json(canonical[canonical.index('--input')+1])
+    if name=='meeting-join':return {'feishu:read'} if body.get('dry_run') else {'feishu:write','feishu:update'}
     if name in DOMAINS and is_write(name,body):
         action=body.get('action','').split('.')[-1]
         if any(word in action for word in ('delete','remove','revoke','destroy')):kind='delete'

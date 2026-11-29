@@ -1,0 +1,136 @@
+{
+  "version": "1.0.5",
+  "feature": "execution-time-budget-and-error-report",
+  "files": [
+    {
+      "path": "backend/xingxu/ai.py",
+      "sha256": "95ca6b3b41e2c3d562559f56f7b80bb80bb4cd20cb2fe3d1e16597255e3f254f",
+      "expected_server_sha256": "54d92616f16db66ac99c1786bde094bb05c3669211d92a5e95fd5e3d3a93e424"
+    },
+    {
+      "path": "backend/xingxu/dsh_runtime.py",
+      "sha256": "622994f0e524f7582934e290991bac2c9419597d5a8aa7e211e9f7ad8931254e",
+      "expected_server_sha256": "3cf36a53f2599b90ac5757eeaae1ab2a0d6bd4204ae93f02b3e0e5405b2bf1b1"
+    },
+    {
+      "path": "backend/xingxu/execution_report.py",
+      "sha256": "612119bd13b247514f09a4d65b1c9fb92632dbba2f0349834fcd593ff6edcf7a",
+      "expected_server_sha256": null
+    },
+    {
+      "path": "backend/xingxu/tool_manual.py",
+      "sha256": "aa564ec562938e2189f02afd6b598c4a9d3c7b0a0979e2e111df9499e3a546e6",
+      "expected_server_sha256": "64821cd9e2d9de4cc7c18973125e9608e318d362d0cf35f74b2442c47fe07eef"
+    },
+    {
+      "path": "dsh-runtime/worker.py",
+      "sha256": "5a665801c3f742f914440f415021557fc094dafc800ff4e5197b905968f67a0a",
+      "expected_server_sha256": "ee95662cc1502aa25303bc79be36da9e4c67fc635a150b5a6bf12e9fbc360738"
+    },
+    {
+      "path": "dsh-runtime/inner.py",
+      "sha256": "30b7aa52eda7d98c0a33c14ed76a0f55e4a93c3e352719907473bbc3f5ddfbc8",
+      "expected_server_sha256": "e5a0771f7bfb04ee9d7989bed8613e69269c98891de756b098dd702a52ca5ee5"
+    },
+    {
+      "path": "backend/tests/test_execution_report.py",
+      "sha256": "09bda4059709c40ff39ef308f9bf8ff966b0ea64339fa5ebbd676ad5cad2f0de",
+      "expected_server_sha256": null
+    },
+    {
+      "path": "backend/tests/test_dsh_storage_settings.py",
+      "sha256": "e64dda6bc9c35eb6f5bea06ebbcc21a78ca1166c51c73e4884b69c3d3dddba6a",
+      "expected_server_sha256": "266b092b305423f8eb780c54a875733e1257648409d3788560ef28d8836380ce"
+    },
+    {
+      "path": "backend/tests/test_dsh_worker.py",
+      "sha256": "db032b4032ec6ca5d3dddaa818c6e4b6e20de6c083d5d0e366c92023399ecbcf",
+      "expected_server_sha256": "f0db9b19e770980baaa2d3752e22d58e1d1406b6f25ba43eac31e3749029777e"
+    },
+    {
+      "path": "desktop-client/src/components/AdvancedSettings.tsx",
+      "sha256": "dc0a0b99f7c03e7a10cd453334ee3d1e813a3282cbdecc9be577ceed562d0628",
+      "expected_server_sha256": "a32d8d878029243256193deb3e2ae58f50f734d7178e962a7fa059df1efe8c23"
+    },
+    {
+      "path": "desktop-client/package.json",
+      "sha256": "e055beeb5d427dc07e59d77d0fb35c1ab7a629953db03ab87065ce10ad0637f2",
+      "expected_server_sha256": "b4a4a02d414b7741e89f392150763f097e432cab646867ca2d407120811a75fe"
+    },
+    {
+      "path": "desktop-client/package-lock.json",
+      "sha256": "1881adc13f29c3ba703951d92d2dd274f3454f2da7c811cbcbd4833e72fdb391",
+      "expected_server_sha256": "5b2733b3355edb43f7262162e1e2543de59a857f3a19f60dfa663bce12ce49d8"
+    },
+    {
+      "path": "deploy/release-notes/1.0.5.md",
+      "sha256": "f9dad88ed4f83022813e0c89172727b031086335cc2d3087f7bcd7f00d225958",
+      "expected_server_sha256": null
+    }
+  ],
+  "tests": {
+    "passed": 56,
+    "subtests": 16,
+    "node_passed": 10
+  },
+  "settings": {
+    "task_execution_minutes": {
+      "default": 15,
+      "minimum": 1,
+      "admin_permission": "ai:configure"
+    }
+  },
+  "reporting_grace_seconds": 120,
+  "installed_locally": false,
+  "checks": {
+    "typescript": true,
+    "vite": true,
+    "packaged_version": "1.0.5",
+    "execution_minutes_in_asar": true,
+    "channel_login_files_unchanged": true,
+    "admin_settings_roundtrip": true,
+    "live_clear_error_stops_repeated_tool": true,
+    "live_1_minute_budget_reports": true,
+    "live_reporting_checkpoints_saved": true,
+    "live_resources_released": true,
+    "live_business_calls": 0,
+    "live_provider_calls_mocked": true
+  },
+  "release": {
+    "version": "1.0.5",
+    "filename": "galaxy-ai-Setup-1.0.5.exe",
+    "size": 131796450,
+    "sha256": "3285660e62d333a9cc9d2f8bcb53e303a1badac2d62739b77244b4e353d7fac4",
+    "notes": "## 新增\n- **单次任务执行时间**：管理员可在 AI 设置 → 高级设置中填写分钟数，默认 15 分钟，对新任务生效。\n- **到时汇报**：达到执行时间后停止新增业务操作，让 AI 汇报已有成果、未完成范围和原因；没有结果也明确说明，不再只提示超时或要求拆分阶段。\n\n## 调整\n- **明确错误立即收尾**：工具返回明确错误后停止业务重试和换参数尝试，报告真实原因及已有结果，并询问是否向 chiaki 反馈。\n- **反馈须经同意**：仅用户明确同意后按本人权限发送站内私信，不自动发送，也不绕过 Skill 的只读限制。\n- **正常等待可以续接**：正在生成报表、等待导出及验证码输入等正常状态，继续使用原任务标识，不当作失败。\n- **汇报兜底**：模型无法及时给出汇报时，由系统输出已记录的事实；等待中或调用成功不代表业务已经全部完成。\n\n## 版本\n- **1.0.5 正式版**：覆盖安装，保留现有登录配置和用户数据。",
+    "published_at": "2026-11-29T23:24:12.998144+00:00",
+    "download_path": "/api/v1/updates/packages/galaxy-ai-Setup-1.0.5.exe"
+  },
+  "filename": "galaxy-ai-Setup-1.0.5.exe",
+  "size": 131796450,
+  "sha256": "3285660e62d333a9cc9d2f8bcb53e303a1badac2d62739b77244b4e353d7fac4",
+  "backup": "/opt/galaxy-ai/backups/execution-policy-1.0.5-20261130-072100",
+  "source_sync": "verified",
+  "published_at": "2026-11-29T23:24:12.998144+00:00",
+  "public_verification": {
+    "feed": "https://124.222.51.137/api/v1/updates/latest",
+    "tls_verified": true,
+    "sha256_and_size_match": true,
+    "ranges": [
+      {
+        "offset": 0,
+        "status": 206,
+        "bytes": 1024
+      },
+      {
+        "offset": 1048576,
+        "status": 206,
+        "bytes": 1024
+      },
+      {
+        "offset": 131795426,
+        "status": 206,
+        "bytes": 1024
+      }
+    ]
+  }
+}

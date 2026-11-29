@@ -28,10 +28,9 @@ class CliContractTests(unittest.TestCase):
         result = json.loads(stdout)
         self.assertEqual(set(result), {"version", "data"})
         self.assertEqual(set(result["data"][0]), {"tool", "category", "description"})
-        self.assertEqual({t["tool"] for t in result["data"]} | {"youzan.product-search"}, {"interaction.ask", "erp.department-create", "erp.employee-move", "youzan.order-search", "erp.employee-create", "gjp.inventory", "gjp.organizations", "gjp.product-info", "task.request-upload", "task.har", "feishu.authorized-users", "time.now", "feishu.search", "feishu.document-get", "feishu.folder-list", "feishu.file-download", "excel.create", "file.publish", "youzan.material-category", "youzan.material-list", "youzan.material-upload", "youzan.product-get", "youzan.product-options", "youzan.product-group", "youzan.product-update", "youzan.product-search", "youzan.customer-get", "youzan.customer-search", "youzan.customer-count", "youzan.business-report"} | {"feishu."+d for d in DOMAINS})
+        self.assertEqual({t["tool"] for t in result["data"]} | {"youzan.product-search"}, {"interaction.ask", "erp.department-create", "erp.employee-move", "youzan.order-search", "erp.employee-create", "gjp.inventory", "gjp.organizations", "gjp.product-info", "task.request-upload", "task.har", "feishu.authorized-users", "time.now", "feishu.search", "feishu.document-get", "feishu.folder-list", "feishu.file-download", "excel.create", "file.publish", "youzan.material-category", "youzan.material-list", "youzan.material-upload", "youzan.product-get", "youzan.product-options", "youzan.product-group", "youzan.product-update", "youzan.product-search", "youzan.customer-get", "youzan.customer-search", "youzan.customer-count", "youzan.customer-segment", "youzan.business-report"} | {"feishu."+d for d in DOMAINS} | {"youzan.custom-report", "account.version", "file.column-list", "jushuitan.order-batch", "erp.employee-password", "feishu.meeting-join", "feishu.product-classify", "message.send", "skill.use", "account.me", "youzan.order-export", "youzan.incentive-export", "schedule.delete", "schedule.update-time", "schedule.list", "schedule.create", "interaction.verification-submit", "interaction.verification", "excel.inspect", "excel.transform", "jushuitan.order-search", "clawbot.send", "gjp.inventory-cost", "gjp.order-cost", "gjp.order-profit"})
         self.assertLess(len(stdout), 128000)
-        self.assertNotIn("input_schema", stdout)
-        self.assertNotIn("output_schema", stdout)
+        self.assertTrue(all(set(row) == {"tool", "category", "description"} for row in result['data']))
         Draft202012Validator(load_registry().get("help").describe()["output_schema"]).validate(result)
         code, output, _ = self.run_cli("help", "help")
         self.assertEqual(code, 0)
@@ -57,7 +56,8 @@ class CliContractTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("youzan", output)
         self.assertIn("customer-search", output)
-        self.assertNotIn("schema", output)
+        self.assertNotIn('"input_schema":', output)
+        self.assertNotIn('"output_schema":', output)
         code, output, _ = self.run_cli("help", "--input", '{"tool":"help"}')
         self.assertEqual(code, 0)
         self.assertEqual(json.loads(output)["data"][0]["tool"], "help")
@@ -67,9 +67,11 @@ class CliContractTests(unittest.TestCase):
         registry.register(name="orders.get", description="A temporary test tool", input_schema={"type": "object"},
                           output_schema={"type": "object"}, handler=lambda _: {"result": "test-only"})
         catalog = registry.invoke("help", {})
-        self.assertEqual({t["tool"] for t in catalog["data"]} | {"youzan.product-search"}, {"interaction.ask", "erp.department-create", "erp.employee-move", "youzan.order-search", "erp.employee-create", "gjp.inventory", "gjp.organizations", "gjp.product-info", "task.request-upload", "task.har", "feishu.authorized-users", "time.now", "orders.get", "feishu.search", "feishu.document-get", "feishu.folder-list", "feishu.file-download", "excel.create", "file.publish", "youzan.material-category", "youzan.material-list", "youzan.material-upload", "youzan.product-get", "youzan.product-options", "youzan.product-group", "youzan.product-update", "youzan.product-search", "youzan.customer-get", "youzan.customer-search", "youzan.customer-count", "youzan.business-report"} | {"feishu."+d for d in DOMAINS})
+        self.assertEqual({t["tool"] for t in catalog["data"]} | {"youzan.product-search"}, {"interaction.ask", "erp.department-create", "erp.employee-move", "youzan.order-search", "erp.employee-create", "gjp.inventory", "gjp.organizations", "gjp.product-info", "task.request-upload", "task.har", "feishu.authorized-users", "time.now", "orders.get", "feishu.search", "feishu.document-get", "feishu.folder-list", "feishu.file-download", "excel.create", "file.publish", "youzan.material-category", "youzan.material-list", "youzan.material-upload", "youzan.product-get", "youzan.product-options", "youzan.product-group", "youzan.product-update", "youzan.product-search", "youzan.customer-get", "youzan.customer-search", "youzan.customer-count", "youzan.customer-segment", "youzan.business-report"} | {"feishu."+d for d in DOMAINS} | {"youzan.custom-report", "account.version", "file.column-list", "jushuitan.order-batch", "erp.employee-password", "feishu.meeting-join", "feishu.product-classify", "message.send", "skill.use", "account.me", "youzan.order-export", "youzan.incentive-export", "schedule.delete", "schedule.update-time", "schedule.list", "schedule.create", "interaction.verification-submit", "interaction.verification", "excel.inspect", "excel.transform", "jushuitan.order-search", "clawbot.send", "gjp.inventory-cost", "gjp.order-cost", "gjp.order-profit"})
         single = registry.invoke("help", {"tool": "orders.get"})
-        self.assertEqual(single["data"], [{"tool": "orders.get", "category": None, "description": "A temporary test tool"}])
+        self.assertEqual(single["data"][0]["tool"], "orders.get")
+        self.assertIn("A temporary test tool", single["data"][0]["description"])
+        self.assertIn("## 输入参数与默认值", single["data"][0]["description"])
 
     def test_new_tool_modules_are_discovered_without_a_manual_import_list(self):
         with tempfile.TemporaryDirectory() as directory:

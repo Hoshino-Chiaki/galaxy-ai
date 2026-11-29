@@ -1,0 +1,6 @@
+{
+  "scopes": {
+    "tenant": ["vc:meeting.message:write"],
+    "user": []
+  }
+}

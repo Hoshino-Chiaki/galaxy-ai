@@ -8,3 +8,5 @@ langgraph==1.2.22
 PyMySQL==1.1.2
 
 croniter==6.2.4
+
+PyYAML>=6.0.3,<7

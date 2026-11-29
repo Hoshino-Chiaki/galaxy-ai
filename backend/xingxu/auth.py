@@ -34,9 +34,13 @@ ROLES['admin'].append('permissions:manage')
 ROLES['admin'].append('ai:usage:read')
 ROLES['admin'].append('ai:prompt:configure')
 ROLES['admin'].append('guanjia:inventory-cost:read')
+ROLES['admin'].append('guanjia:order-cost:read')
+ROLES['admin'].append('users:password:update')
 for role in ROLES.values():role.extend(['clawbot:configure','clawbot:send', 'jushuitan:configure', 'jushuitan:order:read'])
 for role in ROLES.values():role.extend(['schedule:create','schedule:read','schedule:update','schedule:delete'])
 for role in ROLES.values():role.append('excel:process')
+for role in ROLES.values():role.extend(['notice:read', 'message:read'])
+ROLES['admin'].extend(['notice:create', 'notice:update', 'notice:delete', 'message:create'])
 
 
 

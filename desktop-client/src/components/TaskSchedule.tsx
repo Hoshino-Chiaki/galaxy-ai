@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { CalendarClock, ChevronRight, Clock3, FlaskConical, LoaderCircle, MessageSquare, Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-react'
+import { CalendarClock, ChevronRight, Clock3, LoaderCircle, MessageSquare, Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-react'
 import { service } from '../service'
 import Nav from 'react-bootstrap/Nav'
 import './personnel.css'
@@ -48,9 +48,9 @@ export default function TaskSchedule({ user, onChat }: { user: CurrentUser; onCh
   }
   const canCreate = user.permissions.includes('schedule:create') && user.permissions.includes('ai:chat')
   return <section className="console-panel schedule-panel" aria-label="任务调度">
-    <header className="console-topbar"><div className="console-breadcrumb">任务调度 <span className="schedule-experiment">实验</span></div><button className="console-ghost" type="button" onClick={() => { void load() }} disabled={loading} aria-label="刷新任务"><RefreshCw size={14} className={loading ? 'spin' : ''} /></button></header>
+    <header className="console-topbar"><div className="console-breadcrumb">任务调度</div><button className="console-ghost" type="button" onClick={() => { void load() }} disabled={loading} aria-label="刷新任务"><RefreshCw size={14} className={loading ? 'spin' : ''} /></button></header>
     <div className="console-scroll"><div className="console-body schedule-body">
-      <p className="schedule-intro">实验功能 · 任务由服务器执行，结果保存在 Galaxy AI，关闭客户端不影响运行。</p>
+      <p className="schedule-intro">任务由服务器按计划执行，结果保存在挚 AI，关闭客户端不影响运行。</p>
       <div className="schedule-section-head"><span>{tasks.length} 个任务 <i />按当前账号独立保存</span>{canCreate && <button type="button" className="console-primary" onClick={() => onChat({ nonce: crypto.randomUUID() })}><Plus size={14} />让 AI 创建</button>}</div>
       <div role="status" aria-live="polite" className="schedule-error">{error}</div>
       {loading && !tasks.length ? <div className="schedule-empty"><LoaderCircle className="spin" size={24} /><p>正在读取任务</p></div> : !tasks.length ? <div className="schedule-empty"><Clock3 size={35} strokeWidth={1.2} /><h2>暂无定时任务</h2><p>告诉 AI 要做什么、何时执行。任务创建成功后会出现在这里。</p>{canCreate && <button type="button" className="console-ghost" onClick={() => onChat({ nonce: crypto.randomUUID() })}>去 AI 安排任务<ChevronRight size={14} /></button>}</div> : <div className="schedule-grid">
@@ -66,7 +66,6 @@ export default function TaskSchedule({ user, onChat }: { user: CurrentUser; onCh
           <div className="schedule-last">{task.last_run ? <><span>最近运行 · {statuses[task.last_run.status] || task.last_run.status} · {time(task.last_run.started_at, task.rule.timezone)}</span>{task.last_run.error && <small>{task.last_run.error}</small>}{task.last_run.result_saved && <button type="button" onClick={() => onChat({ nonce: crypto.randomUUID(), conversationId: task.last_run!.conversation_id })}><MessageSquare size={12} />查看结果</button>}</> : <span>尚未执行</span>}</div>
         </div>)}
       </div>}
-      <p className="schedule-footnote"><FlaskConical size={13} />实验阶段：每次运行重新核验你的权限与渠道授权；服务中断的运行不自动重放，避免重复操作。请在运行结果中核对实际完成情况。</p>
     </div></div>
     {confirmation && <div className="schedule-modal-backdrop" onClick={() => { if (!deleting) setConfirmation(null) }}><div className="schedule-modal" role="dialog" aria-modal="true" aria-labelledby="schedule-delete-title" onClick={event => event.stopPropagation()}><button className="schedule-modal-close" type="button" disabled={!!deleting} onClick={() => setConfirmation(null)} aria-label="关闭删除确认"><X size={16} /></button><h2 id="schedule-delete-title">删除这个任务？</h2><p>{confirmation.name}</p><small>后续不再触发，正在执行的任务会请求停止。已完成的业务操作不会撤回，历史结果对话保留。</small><div><button className="console-ghost" type="button" disabled={!!deleting} onClick={() => setConfirmation(null)}>保留任务</button><button className="schedule-delete-confirm" type="button" disabled={!!deleting} onClick={() => { void remove(confirmation) }}>{deleting ? <LoaderCircle size={14} className="spin" /> : <Trash2 size={14} />}删除任务</button></div></div></div>}
   </section>

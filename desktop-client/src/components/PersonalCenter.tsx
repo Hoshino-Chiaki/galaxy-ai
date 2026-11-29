@@ -1,14 +1,103 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { ArrowLeft, ArrowUpRight, Camera, Check, KeyRound, LoaderCircle, LogOut, Pencil, UserRound, X } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Camera, Check, ChevronRight, KeyRound, ListChecks, LoaderCircle, LogOut, Mail, Megaphone, Pencil, UserRound, X } from 'lucide-react'
 import { service } from '../service'
+import { ExecutionDetailModal, ExecutionSidebarPanel } from './ExecutionStatus'
+import { createCompletionTracker, processExecutionSnapshot, type TaskCompletionNotice } from './taskCompletion'
 
-type Props = { user: CurrentUser; onProfileChange: (profile: PersonalProfile) => void; onLogout: () => Promise<void>; signingOut: boolean }
+type Props = {
+  user: CurrentUser
+  activeModule: string
+  onOpenMessages: (kind: MessageKind) => void
+  onTaskCompleted?: (notice: TaskCompletionNotice) => void
+  onProfileChange: (profile: PersonalProfile) => void
+  onLogout: () => Promise<void>
+  signingOut: boolean
+}
 type Draft = Pick<PersonalProfile, 'name' | 'phone' | 'avatar'>
 
-export default function PersonalCenter({ user, onProfileChange, onLogout, signingOut }: Props) {
+function isAuthOrPermissionError(message: string): boolean {
+  return /请先登录|登录已失效|没有访问权限|权限已失效|账号已切换/.test(message)
+}
+
+function formatBadgeCount(count: number): string {
+  return count > 99 ? '99+' : String(count)
+}
+
+export default function PersonalCenter({ user, activeModule, onOpenMessages, onTaskCompleted, onProfileChange, onLogout, signingOut }: Props) {
   const [usage, setUsage] = useState<{today:TokenUsage;month:TokenUsage;all:TokenUsage} | null>(null)
+  const canChat = user.permissions.includes('ai:chat')
+  const hasNoticeEntry = user.permissions.some(code => ['notice:read', 'notice:create', 'notice:update', 'notice:delete'].includes(code))
+  const hasPrivateEntry = user.permissions.some(code => ['message:read', 'message:create'].includes(code))
+  const [messageSummary, setMessageSummary] = useState<MessageCountsSummary | null>(null)
+  const [executions, setExecutions] = useState<ExecutionListing | null>(null)
+  const [selectedExecutionId, setSelectedExecutionId] = useState<string | null>(null)
+  const [detailRequestId, setDetailRequestId] = useState<string | null>(null)
+  const [connectionLost, setConnectionLost] = useState(false)
+  const [cancellingId, setCancellingId] = useState<string | null>(null)
+  const [cancelError, setCancelError] = useState('')
+  const previousDisplay = useRef<'usage' | 'execution' | null>(null)
+  const onTaskCompletedRef = useRef(onTaskCompleted)
+  onTaskCompletedRef.current = onTaskCompleted
+
+  useEffect(() => {
+    setMessageSummary(null)
+    if (!hasNoticeEntry && !hasPrivateEntry) return
+    let active = true
+    let inFlight = false
+    let timer: ReturnType<typeof setTimeout> | null = null
+
+    const clearTimer = () => {
+      if (timer) { clearTimeout(timer); timer = null }
+    }
+
+    const scheduleNext = () => {
+      clearTimer()
+      if (active && document.visibilityState === 'visible') {
+        timer = setTimeout(() => { void loadSummary() }, 12000)
+      }
+    }
+
+    const loadSummary = async () => {
+      if (!active || inFlight) return
+      inFlight = true
+      clearTimer()
+      try {
+        const value = await service<MessageCountsSummary>('messages.summary')
+        if (active) setMessageSummary(value)
+      } catch (reason) {
+        if (!active) return
+        if (isAuthOrPermissionError((reason as Error).message || '')) {
+          setMessageSummary(null)
+          return
+        }
+      } finally {
+        inFlight = false
+        if (active) scheduleNext()
+      }
+    }
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') void loadSummary()
+      else clearTimer()
+    }
+    const onRefresh = () => { void loadSummary() }
+
+    void loadSummary()
+    document.addEventListener('visibilitychange', onVisibility)
+    window.addEventListener('focus', onRefresh)
+    window.addEventListener('galaxy-messages-refresh', onRefresh)
+    return () => {
+      active = false
+      clearTimer()
+      document.removeEventListener('visibilitychange', onVisibility)
+      window.removeEventListener('focus', onRefresh)
+      window.removeEventListener('galaxy-messages-refresh', onRefresh)
+    }
+  }, [user.id, hasNoticeEntry, hasPrivateEntry])
+
   useEffect(() => {
     let valid = true, pending = false
+    setUsage(null)
     const load = async () => {
       if (pending) return
       pending = true
@@ -18,7 +107,103 @@ export default function PersonalCenter({ user, onProfileChange, onLogout, signin
     }
     void load(); window.addEventListener('galaxy-usage-updated', load)
     return () => { valid = false; window.removeEventListener('galaxy-usage-updated', load) }
-  }, [])
+  }, [user.id])
+
+  useEffect(() => {
+    setExecutions(null)
+    setSelectedExecutionId(null)
+    setDetailRequestId(null)
+    setConnectionLost(false)
+    setCancellingId(null)
+    setCancelError('')
+    previousDisplay.current = null
+    if (!canChat) return
+
+    let active = true
+    let inFlight = false
+    let queuedImmediate = false
+    let timer: ReturnType<typeof setTimeout> | null = null
+    const tracker = createCompletionTracker(user.id)
+
+    const clearTimer = () => {
+      if (timer) { clearTimeout(timer); timer = null }
+    }
+
+    const scheduleNext = (ms: number) => {
+      clearTimer()
+      if (active) timer = setTimeout(() => { void poll() }, ms)
+    }
+
+    const poll = async () => {
+      if (!active) return
+      if (inFlight) { queuedImmediate = true; return }
+      inFlight = true
+      clearTimer()
+      let nextDelay = 4000
+      try {
+        const snapshot = await service<ExecutionListing>('executions.list', { limit: 10 })
+        if (!active) return
+        setConnectionLost(false)
+        setExecutions(snapshot)
+        setSelectedExecutionId(current =>
+          snapshot.active.some(item => item.request_id === current) ? current : (snapshot.active[0]?.request_id ?? null)
+        )
+        const completedNotices = processExecutionSnapshot(tracker, snapshot)
+        for (const item of completedNotices) {
+          onTaskCompletedRef.current?.(item)
+        }
+        if (previousDisplay.current === 'execution' && snapshot.display === 'usage') {
+          window.dispatchEvent(new Event('galaxy-usage-updated'))
+        }
+        previousDisplay.current = snapshot.display
+        nextDelay = snapshot.display === 'execution' || snapshot.active.length > 0 ? 1000 : 4000
+      } catch (reason) {
+        if (!active) return
+        const msg = (reason as Error).message || ''
+        if (isAuthOrPermissionError(msg)) {
+          setExecutions(null)
+          setSelectedExecutionId(null)
+          setDetailRequestId(null)
+          setConnectionLost(false)
+          previousDisplay.current = null
+          window.dispatchEvent(new Event('galaxy:permissions-changed'))
+          return
+        }
+        setConnectionLost(true)
+        nextDelay = previousDisplay.current === 'execution' ? 1500 : 4000
+      } finally {
+        inFlight = false
+        if (active) {
+          if (queuedImmediate) { queuedImmediate = false; void poll() }
+          else scheduleNext(nextDelay)
+        }
+      }
+    }
+
+    const triggerRefresh = () => { void poll() }
+    void poll()
+    window.addEventListener('galaxy-executions-refresh', triggerRefresh)
+    return () => {
+      active = false
+      clearTimer()
+      window.removeEventListener('galaxy-executions-refresh', triggerRefresh)
+    }
+  }, [user.id, canChat])
+
+  async function cancelExecution(requestId: string) {
+    if (cancellingId) return
+    setCancellingId(requestId)
+    setCancelError('')
+    try {
+      await service('chat.cancel', { request_id: requestId })
+      window.dispatchEvent(new Event('galaxy-executions-refresh'))
+    } catch (reason) {
+      if (alive.current) setCancelError('停止请求未成功：' + (reason as Error).message)
+    } finally {
+      if (alive.current) setCancellingId(null)
+    }
+  }
+
   const [profile, setProfile] = useState<PersonalProfile | null>(null)
   const [mode, setMode] = useState<'overview' | 'edit' | 'password'>('overview')
   const [draft, setDraft] = useState<Draft>({ name: '', phone: '', avatar: null })
@@ -84,12 +269,45 @@ export default function PersonalCenter({ user, onProfileChange, onLogout, signin
   const avatar = mode === 'edit' ? draft.avatar : profile?.avatar ?? user.avatar
   const name = profile?.name || user.name || user.username
   const busy = saving || processing
+  const showExecution = canChat && executions?.display === 'execution' && executions.active.length > 0
+  const noticeUnread = messageSummary?.notice.enabled ? messageSummary.notice.unread : 0
+  const privateUnread = messageSummary?.private.enabled ? messageSummary.private.unread : 0
   return <aside className="personal-center" aria-label="个人中心">
     <div className="personal-scroll">
       <div className="personal-identity">
         <div className="personal-avatar">{avatar ? <img src={avatar} alt="个人头像" /> : <UserRound size={28} strokeWidth={1.3} />}</div>
         <strong title={name}>{name}</strong><span className="personal-role"><span />{user.role === 'admin' ? '管理员' : '员工'}</span>
       </div>
+      {(hasNoticeEntry || hasPrivateEntry) && (
+        <div className={`personal-message-entries${hasNoticeEntry && hasPrivateEntry ? '' : ' single'}`} aria-label="公告与私信入口">
+          {hasNoticeEntry && (
+            <button
+              type="button"
+              className={`personal-message-btn${activeModule === 'messages-notice' ? ' active' : ''}`}
+              aria-current={activeModule === 'messages-notice' ? 'page' : undefined}
+              aria-label={noticeUnread > 0 ? `公告，${noticeUnread} 条未读` : '公告'}
+              onClick={() => onOpenMessages('notice')}
+            >
+              <span className="personal-message-icon tone-notice"><Megaphone size={16} /></span>
+              <span className="personal-message-label">公告</span>
+              {noticeUnread > 0 && <span className="personal-message-badge">{formatBadgeCount(noticeUnread)}</span>}
+            </button>
+          )}
+          {hasPrivateEntry && (
+            <button
+              type="button"
+              className={`personal-message-btn${activeModule === 'messages-private' ? ' active' : ''}`}
+              aria-current={activeModule === 'messages-private' ? 'page' : undefined}
+              aria-label={privateUnread > 0 ? `私信，${privateUnread} 条未读` : '私信'}
+              onClick={() => onOpenMessages('private')}
+            >
+              <span className="personal-message-icon tone-private"><Mail size={16} /></span>
+              <span className="personal-message-label">私信</span>
+              {privateUnread > 0 && <span className="personal-message-badge">{formatBadgeCount(privateUnread)}</span>}
+            </button>
+          )}
+        </div>
+      )}
       {mode === 'overview' ? <>
         <div className="personal-section-heading"><span>账户资料</span><button type="button" className="personal-icon-button" title="编辑个人资料" aria-label="编辑个人资料" disabled={loading || !profile} onClick={() => changeMode('edit')}><Pencil size={14} /></button></div>
         {loading ? <div className="personal-loading" role="status"><LoaderCircle className="spin" size={16} />正在读取资料</div> : profile && <dl className="personal-details">
@@ -109,10 +327,36 @@ export default function PersonalCenter({ user, onProfileChange, onLogout, signin
         </>}
         <button type="submit" className="personal-save" disabled={busy}>{saving ? <LoaderCircle size={15} className="spin" /> : <Check size={15} />}{saving ? '正在保存…' : '保存修改'}</button>
       </form>}
-      {mode === 'overview' && usage && <div className="personal-usage"><span>我的 AI 用量 · Token</span>{([['today','今日'],['month','本月'],['all','累计']] as const).map(([key,label]) => <div key={key}><span>{label}</span><strong>{usage[key].unknown_requests ? '≥ ' : ''}{usage[key].total_tokens.toLocaleString()}</strong></div>)}<small>按账号统计，含桌面、微信、飞书和定时任务。</small></div>}
+      {mode === 'overview' && (showExecution && executions ? (
+        <ExecutionSidebarPanel
+          listing={executions}
+          connectionLost={connectionLost}
+          selectedId={selectedExecutionId}
+          onSelect={setSelectedExecutionId}
+          onOpenDetail={setDetailRequestId}
+          onCancel={cancelExecution}
+          cancellingId={cancellingId}
+          cancelError={cancelError}
+        />
+      ) : usage && (
+        <div className="personal-usage">
+          <span>我的 AI 用量 · Token</span>
+          {([['today','今日'],['month','本月'],['all','累计']] as const).map(([key,label]) => <div key={key}><span>{label}</span><strong>{usage[key].unknown_requests ? '≥ ' : ''}{usage[key].total_tokens.toLocaleString()}</strong></div>)}
+          <small>按账号统计，含桌面、微信、飞书和定时任务。</small>
+          {connectionLost && <div className="execution-disconnect-banner" role="status"><span>状态连接中断，正在重试…</span></div>}
+          {canChat && !!executions?.recent.length && (
+            <button type="button" className="personal-recent-link" onClick={() => setDetailRequestId(executions.recent[0].request_id)}>
+              <ListChecks size={13} />
+              <span>最近一次执行记录</span>
+              <ChevronRight size={13} />
+            </button>
+          )}
+        </div>
+      ))}
       {error && <div className="personal-feedback error" role="alert">{error}{!profile && mode === 'overview' && <button type="button" disabled={loading} onClick={() => setRetry(value => value + 1)}>重试</button>}</div>}
       {notice && <div className="personal-feedback success" role="status"><Check size={14} />{notice}</div>}
     </div>
-    <footer className="personal-footer"><button type="button" disabled={signingOut || busy} onClick={() => { void onLogout() }}><LogOut size={15} /><span>{signingOut ? '正在退出…' : '退出登录'}</span></button></footer>
+    <footer className="personal-footer"><button type="button" disabled={signingOut || busy} onClick={() => { void onLogout() }}><LogOut size={16} /><span>{signingOut ? '正在退出…' : '退出登录'}</span></button></footer>
+    {detailRequestId && <ExecutionDetailModal requestId={detailRequestId} onClose={() => setDetailRequestId(null)} onCancel={cancelExecution} cancellingId={cancellingId} />}
   </aside>
 }

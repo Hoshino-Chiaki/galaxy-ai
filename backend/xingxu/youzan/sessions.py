@@ -36,9 +36,12 @@ class ShopSessions:
             error = entry.get('error') or {'code': 'shop_session_missing', 'message': '该店铺的 CRM 会话尚未就绪，请刷新店铺会话。'}
             raise AuthFailure(error['code'], error['message'], 409)
         context = json.loads(self.service._decrypt(entry['category_credentials']['secret']))
-        return {'sid': self.service._decrypt(record['sid']['secret']), 'csrf': self.service._decrypt(entry['csrf']['secret']),
+        credentials = {'sid': self.service._decrypt(record['sid']['secret']), 'csrf': self.service._decrypt(entry['csrf']['secret']),
             'kdt_id': shop_id, 'shop_name': next(shop['name'] for shop in record['shops'] if shop['id'] == shop_id),
             'cookies': context.get('cookies', {}), 'origin': context.get('origin', 'https://store.youzan.com')}
+        if isinstance(context.get('customer_export'), dict):
+            credentials['customer_export'] = context['customer_export']
+        return credentials
 
     async def collect(self, key, record, selection, *, force=False, prepare=True, validate=lambda: None):
         async with self.locks.setdefault(key, asyncio.Lock()):

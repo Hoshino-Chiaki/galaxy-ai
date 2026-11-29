@@ -1,0 +1,69 @@
+请在 /home/chiaki/Galaxy/desktop-client 接入新的「Galaxy CLI」板块。本轮只改前端，不改后端、渠道登录、验证码、权限和 Skill 只读策略。沿用项目现有组件、深色主题和导航结构，具体布局由你设计。
+
+目标
+用户可以直接浏览 AI 实际使用的工具说明书，查看每个工具什么时候用、如何填写参数、得到什么结果、何时算完成和失败如何处理。说明书由后端从真实注册工具生成；前端不维护第二份内容，不把说明书写死在页面。
+原「工具分类提示词」已移除：删除 AI 设置中的旧分类提示词编辑界面和保存调用。不要删除个人提示词、公共/个人 Skills、全局身份提示词等其他功能。
+
+导航与权限
+新增独立「Galaxy CLI」板块，与 AI、Skills、任务调度沿用同层导航。不要混入 ERP 人员管理。
+复用当前权限体系，当前账号同时有 tools:galaxy_cli、galaxy:help 才显示。服务端返回的目录已经按当前账号真实权限过滤，不通过管理员身份获取全量目录再前端隐藏。
+登录态变化、账号切换时清空目录和选中详情；不要把甲账号的说明书缓存给乙账号。403、404、网络失败分别显示合适提示，不误报没有任何工具。
+这是只读说明书页面，不增加权限编辑、工具执行、在线修改说明书或自动运行示例的按钮。
+
+接口（统一现有 Bearer 会话鉴权）
+1. GET /api/v1/galaxy-cli/manual
+返回：
+{
+  version: "0.1.0",  // CLI 自身版本，不是桌面客户端版本
+  mode: "manual",
+  editable: false,
+  tools: [{
+    tool: "youzan.customer-segment",
+    category: "youzan",
+    category_label: "有赞",
+    description: "简短用途",
+    manual_url: "/api/v1/galaxy-cli/manual/youzan.customer-segment"
+  }],
+  llms_txt: "当前账号工具索引的 Markdown 文本"
+}
+tools 只包含当前账号有权查看的工具。category 可能为 null，显示为「通用」。工具数量和分类动态生成，不写死有赞/飞书等固定工具清单。
+目录支持在本地按 tool、description、category_label 搜索及按分类筛选；仅搜索目录，不为每个字符发送详情请求，也不要启动时读取全部工具详情。
+
+2. GET /api/v1/galaxy-cli/manual/{工具名}
+例如 /api/v1/galaxy-cli/manual/youzan.customer-segment
+返回：
+{
+  version, tool, category, category_label, summary, command,
+  input_schema: {...}, output_schema: {...}, examples: ["命令示例"],
+  actions: [{action, description, risk}],
+  markdown: "完整说明书 Markdown"
+}
+主要渲染 markdown 即可，它已经包含用途、操作说明、输入参数和默认值、结果结构、完成条件、示例和失败处理。JSON Schema 代码块需可读，长行在代码区域横向滚动，不撑破页面。
+actions 仅飞书通用业务域工具存在内容，且服务端按实际权限过滤；不是新的可执行按钮。
+input_schema/output_schema 为实际工具契约。不要自行把示例占位路径或动态 ID 替换成猜测的值；阅读说明书不会产生业务调用。
+未授权工具与不存在工具均返回 404；无说明书读取权限返回 403。旧登录状态失效按现有统一登录处理。
+目录切换详情时注意取消前一次请求/校验选中工具，避免较慢旧请求覆盖新选择；显示加载、错误重试和空态。
+
+3. GET /api/v1/galaxy-cli/llms.txt
+返回 text/plain，内容与目录响应 llms_txt 一致。
+4. GET /api/v1/galaxy-cli/manual/{工具名}.md
+返回 text/markdown，内容与详情 markdown 一致。
+以上两种文本形式也需要鉴权；不要求另做页面，只作为后端规范和可选复制入口。
+所有接口返回 Cache-Control: no-store。使用现有主进程安全请求链路；扩展固定路由白名单/IPC，不能开放任意 URL 代理或把 Bearer 凭据暴露到渲染页面。
+
+旧编辑入口兼容
+GET /api/v1/admin/ai/tool-prompts 现在返回：
+{categories:[], mode:"manual", editable:false, manual_url:"/api/v1/galaxy-cli/manual"}
+PUT /api/v1/admin/ai/tool-prompts/{category} 返回 HTTP 410，code=tool_prompts_removed。
+前端应主动移除该编辑入口和调用，不继续显示空编辑器或反复尝试保存。旧 GET /api/v1/admin/ai/tools 仍兼容，但新说明书页面不要用它，因为员工也需要查看自己的说明书。
+
+与 AI 工具的关系
+galaxy-cli help 现在只给简短目录，help 工具名返回完整说明书；help --category 也只是简短分组目录。
+函数方式 {"args":["help","youzan.customer-segment"]} 和页面读取的是同一份生成说明书。
+前端不负责把整本书塞进聊天、不新增“注入全部说明书”的开关。AI 按需读取单个工具；用户 @Skill 的行为和只读规则继续保留。
+说明书文字是文档，不是前端执行代码。Markdown 不允许执行 HTML/脚本；内部链接应只允许已知说明书路径，外链走项目既有安全方式。
+
+验收和交回
+验证普通员工和管理员分别只显示本人权限的目录；飞书操作列表权限过滤；未授权直链、搜索、分类、详情慢请求竞态、加载失败重试、无工具空态、账号切换清空、代码块布局和 Markdown 安全渲染。
+确认原分类提示词编辑界面消失，而个人提示词及 Skills 保持原功能。
+不得自行修改客户端版本、打包发布或安装。完成后告知变更文件及构建/测试结果，由我统一发布。

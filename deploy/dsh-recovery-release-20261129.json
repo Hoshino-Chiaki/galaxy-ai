@@ -1,0 +1,50 @@
+{
+  "feature": "dsh_cancelled_conversation_recovery",
+  "files": {
+    "backend/xingxu/dsh_history.py": "f1c8b242acbc53a9a52d0bd2637760c63d4718d7ce7fea0ce0d89b0f15fd4db1",
+    "backend/xingxu/conversation_context.py": "23c033d435d4ddcf1b1b9ac6b0bfaf45a79a7538c7a16bfec357978562cd5d0a",
+    "backend/xingxu/dsh_failures.py": "38724abbd0405af98290075d3baad85993342e12873f29f6a36f84ceef623d7e",
+    "backend/xingxu/dsh_runtime.py": "fa2c46265c8371f08ebe542df426d94f7181cf0dd87b0d9d1f3bb28dce61622d",
+    "backend/xingxu/ai.py": "dec4d9b6006236c30158193e2b90d05248a240b5a26f2a9b74d7f77c2488e2ef",
+    "backend/tests/test_dsh_recovery_results.py": "1f095e3d6c045c175b930f3e004f9df905714992be1f1b6470eade159553c05a",
+    "backend/tests/test_dsh_provider_errors.py": "e149de2ea5967fb70bf1ec34436c009162bf8da7b32d39c328f68a89228c5c7f"
+  },
+  "previous_hashes": {
+    "backend/xingxu/dsh_history.py": null,
+    "backend/xingxu/conversation_context.py": "17fa19a29bad81dd96e3d4a1b8e22010e9542240f3b92421f00a4fa8c6cefd7e",
+    "backend/xingxu/dsh_failures.py": "8aa86fc8c7e00b9085c38bc1d1b4056adedd7763eee104528c88e1f8708dc51d",
+    "backend/xingxu/dsh_runtime.py": "cd9fe80704f98400c14a672da14a221e0b373b783c6a098e024ee9b4002b9e13",
+    "backend/xingxu/ai.py": "fc8b34b1111038a8f73b60360feae669c62a628a8562e458d6e2ce9bfa5eed06",
+    "backend/tests/test_dsh_recovery_results.py": null,
+    "backend/tests/test_dsh_provider_errors.py": null
+  },
+  "tests": {
+    "passed": 31,
+    "subtests_passed": 6,
+    "unchanged_baseline_failures": 2
+  },
+  "history_policy": "Preserve complete user instructions; retain lossless tool results in account cache and restore receipts, without legacy compaction or replaying business operations.",
+  "status": "deployed",
+  "backup": "/opt/galaxy-ai/backups/dsh-recovery-20261129-004746",
+  "deployed_at": "2026-11-29T00:47:50.034814+08:00",
+  "health": {
+    "status": "ok",
+    "service": "galaxy-ai",
+    "version": "0.1.0",
+    "storage": "mysql+account-files"
+  },
+  "login_and_verification_unchanged": true,
+  "verified_at": "2026-11-29T00:49:27.987894+08:00",
+  "verification": {
+    "conversation": "8f6d476a-2b6a-4384-8397-fe2104159493",
+    "original_model_context_characters": 5171808,
+    "interrupted_context_characters": 5110429,
+    "rebuilt_context_characters": 22636,
+    "rebuilt_context_bytes": 26960,
+    "original_user_messages_preserved": true,
+    "native_provider_http_status": 200,
+    "original_chat_unchanged": true,
+    "business_tools_executed": 0,
+    "source_hashes": "passed"
+  }
+}

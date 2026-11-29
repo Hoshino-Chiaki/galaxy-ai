@@ -12,6 +12,7 @@ TITLES = {'approval':'审批','attendance':'考勤','base':'多维表格','calen
           'note':'会议笔记','okr':'OKR','sheets':'电子表格','slides':'幻灯片',
           'task':'任务','vc':'视频会议','whiteboard':'画板','wiki':'知识库'}
 OMIT = {('docs','+script'),('drive','+sync'),('drive','+pull'),('mail','+watch')}
+BOT_SHORTCUTS = {('vc','+meeting-join'), ('vc','+meeting-leave')}
 GLOBAL_FLAGS = {'as','format','profile','brand','token','access-token','config','config-dir',
                 'print-schema','flag-name','help','dry-run'}
 
@@ -75,11 +76,12 @@ def generate(upstream, shortcuts, destination, commit):
     shortcut_total=len(shortcuts)
     for item in shortcuts:
         domain,key=item['service'],item['command']
-        if domain not in domains or (domain,key) in OMIT or 'user' not in item['identities']:
+        if domain not in domains or (domain,key) in OMIT or ('user' not in item['identities'] and (domain,key) not in BOT_SHORTCUTS):
             excluded.append({'command':domain+' '+key,'reason':'host_configuration_or_code_or_streaming' if domain in ('apps','application') or (domain,key) in OMIT else 'user_identity_not_supported'});continue
         flags={};required=[];details={}
         for flag in item.get('flags') or []:
             name=flag['Name']
+            if (domain,key) == ('vc','+meeting-join') and name == 'action':continue  # Join only; starting meetings is not exposed.
             if flag.get('Hidden') or name in GLOBAL_FLAGS:continue
             kind=flag.get('Type') or 'string'
             schema={'type':{'bool':'boolean','int':'integer','float64':'number','string_array':'array','string_slice':'array','int_array':'array'}.get(kind,'string')}
@@ -109,7 +111,7 @@ def generate(upstream, shortcuts, destination, commit):
     tool_dir=destination.parent/'tools/feishu'
     for domain in domains:
         # Attendance owns Galaxy's verified employee-scope adapter.
-        if domain=='attendance' and (tool_dir/'attendance.py').exists():
+        if domain in ('attendance','vc') and (tool_dir/(domain+'.py')).exists():
             continue
         (tool_dir/(domain+'.py')).write_text('from ...feishu_capabilities import register_domain\n\ndef register(registry):\n    register_domain(registry, '+repr(domain)+')\n')
     print(json.dumps({'api_commands':api_total,'shortcuts':shortcut_total,'connected_actions':sum(len(v['commands']) for v in domains.values()),'domains':{k:len(v['commands']) for k,v in domains.items()},'excluded':len(excluded)},ensure_ascii=False))

@@ -21,3 +21,13 @@ func TestPrivateProviderNeverMixesApplicationAndEmployeeTokens(t *testing.T) {
   if _,err=p.ResolveToken(context.Background(),credential.TokenSpec{Type:want,AppID:"another_app"});err==nil {t.Fatal("another application accepted")}
  }
 }
+
+func TestMeetingIdentityRoutes(t *testing.T) {
+ for _,path:=range []string{"vc/+meeting-join","vc/+meeting-leave","attendance/user_tasks/query"} {
+  if !identityAllowed(path,"application") || identityAllowed(path,"user") {t.Fatal("application-only route failed",path)}
+ }
+ if !identityAllowed("vc/+meeting-events","application") || !identityAllowed("vc/+meeting-events","user") {t.Fatal("events must support both verified identities")}
+ for _,path:=range []string{"docs/+fetch","vc/+detail","vc/+meeting-invite"} {
+  if identityAllowed(path,"application") {t.Fatal("application identity escaped to an unsupported route",path)}
+ }
+}

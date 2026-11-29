@@ -1,0 +1,66 @@
+有赞客户分群工具（2026-11-29 条件提交修复）
+
+入口：galaxy-cli/src/galaxy_cli/tools/youzan/customer_segment.py
+模块：galaxy-cli/src/galaxy_cli/youzan_segment/
+权限：youzan:customer:read。服务端自动按当前员工及明确店铺绑定凭证。
+所有参数均放入 --input JSON 的 action 中，不使用位置子命令。
+
+使用分支
+1. prepare：一次返回全部筛选定义、子字段、运算符、输入结构、公共动态字典和当前店铺导出字段。
+2. validate：校验 criteria 与官方请求转换；可同时校验 export_columns。input_valid 只表示内部格式合法，valid=true 且 execution_supported=true 才能实际执行。失败返回具体 errors 和 execution_error，网关标记为失败。
+3. estimate：只提交 estimate_v2，返回 estimated_count。用户仅问人数时必须到这里停止，不保存分群、不创建导出、不生成文件。
+4. export：criteria + export_columns，可选 wait_seconds（0～20，默认10）。估算后建立工具独占临时分群，等待计算，再提交官方客户导出并下载核对，最后清理临时分群。
+5. resume：job_id，可选 wait_seconds。沿用原任务继续计算、查询导出进度、下载及清理，不能重新创建。
+6. cleanup：job_id。清理本工具创建的临时分群，不接受任意分群 ID；不影响已有业务分群。
+
+导出字段
+- field_guide.py 把本次已核实的69个字段以“中文名称=code”直接写入工具 DESCRIPTION，包含基础信息、自定义资料、消费概况、客户资产四类。
+- prepare 仍从当前店铺实时读取 getCustomizeExportFiledConfigInfo，返回分类、code、中文名称、required 标记。自定义字段及字段数量可能因店铺变化；参考清单不能代替实时配置。
+- AI 按分析需求选择最少必要列，不默认全选，不沿用 lastChose。
+- export_columns 使用字段 code 数组。程序自动补齐当前平台必选项；本次实测店铺必选姓名、昵称、手机号。
+- 关系人资料可能展开多个实际列，不把字段数量等同于 CSV 列数。
+
+筛选条件
+- 使用内部 and/or 条件树，叶节点为 feature_key + fields。
+- prepare 的 features 通过 component_ref 引用同包 components，动态字典同包 dictionaries；无需继续逐组件查询。
+- 官方执行转换覆盖 select、cascader、number_input、number_input_with_unit、input、noop、明确日期与公历生日月日。
+- 带单位输入 {unit,amount} 转为 [{unit,value}]；区间保留两端单位，金额只按选中单位的 multiplier 乘一次，不能把年龄统一当成天或月。
+- cascader 保留完整分类/品牌路径数组，不展平为单个 ID；单选路径包成一项。文本转为原生字符串数组，noop 提交空数组。
+- 行为 done_status 转为 featureRule.doneState，不当作普通属性；未做过行为时不能带做过时才显示的统计字段。
+- 高级模式按已捕获的 root->branch->expression 结构提交；保持 AND/OR 括号含义。同运算符冗余嵌套可等价合并，无法合并的过深嵌套明确拒绝，不猜测展开。
+- 控件 no-future 标记不再凌驾于明确 validator 的日期范围。捕获的 estimate_v2 实际接受11/25～11/30的静态范围；仍校验真实日期、顺序及过去/未来天数边界。
+- 农历、unlimited、专用选择器和扩展字段中尚未核实的官方转换明确报 condition_adapter_required，不假装已支持全部150项配置。不限时间不等同于动态“截止今日”，缺少完整请求样本时不能互相替代。
+- prepare 的组件定义直接标明 execution_supported/execution_error；字段候选 ready、输入合法、请求能够执行是三个不同状态。
+- 只问人数：年龄条件 AND 购买分类条件直接一次 estimate。购买分类条件内部绑定购买时间、渠道和分类，不能拆成互不关联的“某时支付过”和“历史买过分类”。缺适配时说明具体限制，不自行导出所有订单及客户再求交集。
+- 例：babyAgeStage/diyBabyAgeStage，LESS_THAN_OR_EQUALS，{unit:4,amount:6}；AND boughtCategoryIds 的 time/time、attribute/sales_channel_id、attribute/boughtCategoryIds。所有分类与渠道值取当前 prepare。
+
+请求与页面上下文
+- 固定 CRM 接口；禁止传入任意 URL、Cookie、令牌、平台任务号或现有分群 ID。
+- 优先使用登录后按店铺加密保存的客户页面 CSRF 与带原始域/路径的 Cookie 快照。
+- 缺少快照时只读取客户管理页面；收到明确10100页面过期拒绝时重新读取页面并仅重试一次。
+- 网络中断、5xx或写入响应结构异常视为提交不确定，保存 job_id，不自动重复创建或导出。
+- 运行中取得的页面上下文仅本次使用；没有修改登录、短信、滑块、续期或浏览器目录逻辑。
+- 平台额外验证未完成时保留任务并报告原始业务码；不绕过平台验证，不声称文件已下载。
+
+持久化与边界
+- 当前员工 cache/youzan/customer-segment-jobs/店铺/job_id.json 保存任务；绑定 Galaxy 用户、工作区、店铺。
+- 创建前落盘状态。中断后可沿用 job_id，creating/export_submitting 被识别为不确定提交，不自动重发。
+- 临时名称 gai-加随机任务 UUID 的前24位，共28个ASCII字符，符合平台30字符上限；完整32位 job_id仍保存在本地任务记录。清理前核对分群 ID、名称和店铺。不扫描、不删除用户现有分群。
+- 当前阶段 status、data.error 和 cleanup_error 均返回；网关将失败与等待状态区分，客户端工具状态不会把失败显示为成功。
+- prepare/validate/estimate 可只读分店范围；export/resume/cleanup 仅单一明确店铺，沿用现有网关的写入范围约束。
+
+文件与交付
+- 走官方异步导出，避免逐页读取大量客户；status=downloaded、complete=true 才取得完整客户明细。
+- 官方文件为 ZIP 内 CSV，当前固定下载域 file-pr.yzcdn.cn，禁止跨域重定向，下载请求不带 SID/CSRF/Cookie。
+- 下载到本人缓存，用真实 ZIP 解析，检查成员安全、CSV 表头和行数，与平台导出回执人数核对；不把 PK 开头 ZIP 误当 XLSX。
+- data.file.sandbox_path 返回真实缓存路径。缓存扩展名 .bin，按 file_type=zip 读取，不按扩展名猜格式。
+- 原始客户数据不进聊天上下文；聊天只保留进度、统计及路径。默认不生成 Excel，也不自动发布原始 ZIP。
+- cleanup=deleted 表示平台已确认清理；下载成功但清理失败时保留文件并明确 cleanup_error，可续办清理。
+- count=0 的估算不创建分群或导出；估算人数与最终计算人数不强求相同，实际文件以导出回执人数核对。
+
+测试
+- customer_segment.json 只含脱敏配置、销售渠道字典和字段元数据，无客户记录或凭证。
+- 2026-11-29：96项相关测试通过，覆盖估算、官方导出任务、账号隔离、页面上下文、请求转换、布尔真值表和失败状态。
+- 服务器已有 chiaki 会话、店铺94598170，只读 estimate_v2 实测：宝宝年龄<=6岁 AND 2026-06-01～2026-08-31 AND 本轮选定分类路径（28340177、28340194、111028033）及全部6个实际渠道，平台返回874人，约8.63秒（含筛选定义及字典读取）；没有创建分群或导出，保存凭证文件哈希未变。
+- 874仅为上述测试口径的平台估算，不能扩写成已核实全部鞋服定义或逐人精确统计。
+- 实测配置150项筛选；已适配338个原生字段，其余229个字段（含开放扩展）仍有候选/专用控件或农历适配缺口。完整能力清单见 deploy/customer-segment-conditions-verification-20261129.json。不把支持的字段数等同于支持全部业务组合。

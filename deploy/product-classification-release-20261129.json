@@ -1,0 +1,67 @@
+{
+  "feature": "feishu.product-classify",
+  "status": "deployed",
+  "backup": "/opt/galaxy-ai/backups/product-classification-20261129-091735",
+  "files": {
+    "galaxy-cli/src/galaxy_cli/product_classification.py": "69f94c61436fa1ba21f568af9df5f067956c107c385adfe531ec449117cbd5d1",
+    "galaxy-cli/src/galaxy_cli/tools/feishu/product_classify.py": "44373c3def7998c8c0e066e614f76f3e9688034f9333f804f6ae5555fff73fd8",
+    "galaxy-cli/src/galaxy_cli/feishu_client.py": "e30c6ad35a7419a9f4c4691c4b44872390ba9c4540f3c06d49301f8feec6b702",
+    "galaxy-cli/src/galaxy_cli/cli.py": "b6915d9361a67b3581961b821b11506feeea5b4ebd4ed1a831fbc7a4e1cc153f",
+    "backend/xingxu/feishu/tools.py": "2de84fd314e42f67c2f88aabd7a9499df1c5d715e64bbfac5e1496825caf9840",
+    "backend/xingxu/tools.py": "d718f329934149e7122717c0b7a321ff2b474f73c7ff971799aa8e7dd3ed91cd",
+    "backend/xingxu/tool_cache.py": "d6b18b9eaa054e5bdbe5c0b82d5b0fa21246923bd5d7fc5df2eed4c84fdc596c",
+    "backend/xingxu/ai.py": "e6e54a9743022fddcd662fd58c127bbd11435f34414b7084efd9fe0994611b99",
+    "backend/xingxu/dsh_runtime.py": "8c580e473d4e2a4f72284fcfb6ff50a1d026ade23b5008d150e92041d856f412",
+    "galaxy-cli/tests/test_product_classification.py": "88ba1fd73aabdac512fe13bc99713ae16fe20abefc4fa897da18d91dad29c4e0",
+    "galaxy-cli/tests/test_cli.py": "d0020074b9833b458d98e999c8c8c6f2340d79757d57aa618abc9859ef7e2ed3",
+    "backend/tests/test_product_classification_gateway.py": "a392761ebc29212081e34022473492698957cd8ac3242e3c6586aff50e755094",
+    "designs/飞书商品KABC批量分类工具.txt": "b6c42e7b88a94b84a30af07b7529834e09da69c21e5a482f3e2a660935193388",
+    "deploy/product-classification-verification-20261129.json": "bdeba8e03e686ce999b50e09ab369cd20e53173a401896d89bfb1398b321251b"
+  },
+  "protected_hashes": {
+    "backend/xingxu/youzan/login.py": "10d915bad3b3a26fe594a2d2f44c95ef52d7aaaf885309d72c98cb90c495803e",
+    "backend/xingxu/youzan/service.py": "5fe1d5060857d55ddc0be1762c36dbc7b12f3529891dede958d0cecfa40cdd2c",
+    "backend/xingxu/youzan/sessions.py": "e824bf98a5f54d71867c359943f2a05e7510eb485cccd885436f6318fb3eac5e",
+    "backend/xingxu/youzan/order_sms.py": "9fbfece4ad3446c6e91131451dc9b6eeacf40529d4faf9a424e8ef9ce35daff9",
+    "backend/youzan/order-sms.cjs": "d9eff31ae42e33496985d476eb9c3b64de0016a005f31ca9a03de4634769f0b2",
+    "session_research/youzan-login.cjs": "325f5cc78439b12954f4fc71cb649b3b15ec61be1aa2318526e8d07f5049fbdb"
+  },
+  "login_code_unchanged": true,
+  "tests_passed": 152,
+  "verification_file": "deploy/product-classification-verification-20261129.json",
+  "health": {
+    "status": "ok",
+    "service": "galaxy-ai",
+    "version": "0.1.0",
+    "storage": "mysql+account-files"
+  },
+  "source_hashes": "passed",
+  "production_verification": {
+    "production_cli": true,
+    "source_file_input": true,
+    "summary": {
+      "total": 8,
+      "classified": 6,
+      "needs_review": 2,
+      "K": 1,
+      "A": 2,
+      "B": 1,
+      "C": 2
+    },
+    "classifications": [
+      "K",
+      "A",
+      "A",
+      "C",
+      "B",
+      "C",
+      null,
+      null
+    ],
+    "elapsed_seconds": 11.96,
+    "source_rows": 2476,
+    "synthetic_financial_values": true,
+    "platform_mutations": 0
+  },
+  "test_artifacts_cleaned": true
+}

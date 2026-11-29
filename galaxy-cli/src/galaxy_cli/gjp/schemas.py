@@ -2,11 +2,14 @@
 from jsonschema import Draft202012Validator
 from ..registry import ToolError
 from .cost_schema import INPUT as COST_INPUT, normalize as normalize_cost
+from .order_schema import COST_INPUT as ORDER_COST_INPUT, PROFIT_INPUT, normalize as normalize_order
 
 ID = {'type': 'string', 'pattern': r'^\d{0,100}$'}
 PAGE = {'page': {'type': 'integer', 'minimum': 1, 'maximum': 1000000},
         'page_size': {'type': 'integer', 'minimum': 1, 'maximum': 200}}
 INPUTS = {
+    'order-cost': ORDER_COST_INPUT,
+    'order-profit': PROFIT_INPUT,
     'inventory-cost': COST_INPUT,
     'inventory': {'type': 'object', 'properties': {
         'action': {'enum': ['query', 'options']},
@@ -23,6 +26,8 @@ OUTPUT = {'type': 'object', 'properties': {'data': {'type': 'object'}},
 
 
 def normalize(name, body):
+    if name in ('order-cost', 'order-profit'):
+        return normalize_order(body, name)
     if name == 'inventory-cost':
         return normalize_cost(body)
     if name not in INPUTS or not Draft202012Validator(INPUTS[name]).is_valid(body):

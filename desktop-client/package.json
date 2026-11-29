@@ -1,7 +1,7 @@
 {
   "name": "galaxy-ai-desktop",
-  "productName": "galaxy ai",
-  "version": "0.8.28",
+  "productName": "挚 AI",
+  "version": "1.0.5",
   "private": true,
   "type": "module",
   "main": "electron/main.cjs",
@@ -34,7 +34,8 @@
   },
   "build": {
     "appId": "com.galaxy.ai",
-    "productName": "galaxy ai",
+    "productName": "挚 AI",
+    "icon": "build/icon.ico",
     "directories": {
       "output": "release"
     },
@@ -47,19 +48,24 @@
     "win": {
       "target": "dir",
       "executableName": "GalaxyAI",
+      "icon": "build/icon.ico",
       "signExecutable": false
     },
     "nsis": {
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
+      "createDesktopShortcut": "always",
       "createStartMenuShortcut": true,
-      "shortcutName": "galaxy ai",
-      "uninstallDisplayName": "galaxy ai",
+      "shortcutName": "挚 AI",
+      "uninstallDisplayName": "挚 AI",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
+      "include": "build/installer.nsh",
       "deleteAppDataOnUninstall": false,
       "artifactName": "galaxy-ai-Setup-${version}.${ext}"
     }
   },
-  "description": "galaxy ai Windows workspace"
+  "description": "挚 AI Windows 工作台"
 }

@@ -62,3 +62,6 @@ Thumbs.db
 /designs/管家婆成本字段只读验证.md
 
 /backend/feishu/bot-venv/
+
+# Live business verification output; source and synthetic tests remain tracked
+/deploy/*-verification-*.json

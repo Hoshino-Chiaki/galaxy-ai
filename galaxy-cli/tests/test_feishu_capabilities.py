@@ -15,7 +15,7 @@ def test_catalog_matches_pinned_binary_and_every_schema_is_valid():
     assert catalog()['upstream_commit']==(source/'upstream.commit').read_text().strip()
     paths={'/'.join(e['path']) for info in DOMAINS.values() for e in info['commands'].values()}
     assert paths==set(json.loads((source/'allowed-commands.json').read_text()))
-    assert len(paths)==669 and len(DOMAINS)==20
+    assert len(paths)==671 and len(DOMAINS)==20
     for info in DOMAINS.values():
         for entry in info['commands'].values():Draft202012Validator.check_schema(entry['input_schema'])
 

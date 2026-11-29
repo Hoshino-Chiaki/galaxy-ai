@@ -20,6 +20,7 @@ from .auth import AuthFailure
 from .store import JsonRepository
 from .tools import COMMAND_PERMISSIONS, ExecutionContext, GalaxyDispatcher
 from .tool_prompts import ToolPrompts
+from .tool_manual import ToolManual
 from .chat_runs import ChatRuns
 from .runtime_slots import CONCURRENCY, slot as dsh_slot
 from .tool_context import ToolInterrupted
@@ -33,10 +34,31 @@ TOOL_LABELS = {
     'account.me': '查看本人账号信息', 'clawbot.send': '发送到本人微信', 'interaction.ask': '等待你的选择', 'help': '读取工具目录', 'time.now': '查询当前时间',
     'youzan.customer-search': '查询有赞客户', 'youzan.customer-get': '读取客户档案',
     'youzan.customer-count': '统计有赞客户', 'youzan.business-report': '查询经营报表',
+    'youzan.customer-segment': '筛选与导出有赞客户',
+    'youzan.custom-report': '有赞自助取数',
+    'gjp.order-cost': '批量查询订单实际成本',
+    'gjp.order-profit': '计算财务成本与毛利',
     'excel.create': '生成 Excel 表格', 'file.publish': '生成与发布文件',
     'excel.inspect': '读取表格结构',
+    'account.version': '查看软件版本与更新说明',
+    'file.column-list': '提取去重查询列表',
+    'jushuitan.order-batch': '批量查询聚水潭订单',
+    'erp.employee-password': '修改员工登录密码',
+    'excel.transform': '处理 Excel 表格',
     'task.request-upload': '准备文件上传入口', 'task.har': '解析上传的 HAR 文件',
     'youzan.incentive-export': '导出有赞原生激励表',
+    'youzan.order-export': '导出有赞订单',
+    'feishu.meeting-join': '加入飞书会议',
+    'feishu.product-classify': '批量计算商品 K/A/B/C',
+    'message.send': '发送站内私信',
+    'skill.use': '加载只读技能',
+}
+
+TOOL_CATEGORY_LABELS = {
+    'youzan': '处理有赞任务', 'feishu': '处理飞书任务',
+    'gjp': '处理管家婆任务', 'jushuitan': '处理聚水潭任务',
+    'erp': '处理人员与部门', 'excel': '处理表格', 'file': '处理文件',
+    'task': '处理任务', 'schedule': '处理定时任务', 'interaction': '等待你的输入',
 }
 
 
@@ -51,8 +73,11 @@ def tool_label(call):
         command = 'help' if args[0] == 'help' else '.'.join(args[:2])
         if command not in COMMAND_PERMISSIONS:
             return '处理工具请求'
-        return TOOL_LABELS.get(command, '处理飞书任务' if command.startswith('feishu.') else '处理有赞任务')
-    except (ValueError, TypeError, KeyError, AttributeError):
+        if command == 'message.send' and '--input' in args:
+            body=json.loads(args[args.index('--input')+1])
+            return {'targets':'查找私信收件人','report-missing':'反馈功能缺失'}.get(body.get('action'),'发送站内私信')
+        return TOOL_LABELS.get(command, TOOL_CATEGORY_LABELS.get(command.split('.', 1)[0], '处理工具请求'))
+    except (ValueError, TypeError, KeyError, AttributeError, IndexError):
         return '处理工具请求'
 
 
@@ -106,6 +131,10 @@ class AdvancedInput(BaseModel):
     model_response_mb: int = Field(default=2, ge=2, le=32)
     tool_output_mb: int = Field(default=2, ge=1, le=32)
     history_response_mb: int = Field(default=20, ge=2, le=64)
+    dsh_account_storage_mb: int = Field(default=512, ge=1, strict=True)
+    dsh_workspace_mb: int = Field(default=128, ge=1, strict=True)
+    dsh_session_mb: int = Field(default=64, ge=1, strict=True)
+    task_execution_minutes: int = Field(default=15, ge=1, strict=True)
 
 
 class DefaultInput(BaseModel):
@@ -123,6 +152,7 @@ class ChatInput(BaseModel):
     file_ids: list[uuid.UUID] = Field(default_factory=list)
     schedule_task_id: uuid.UUID | None = None
     interactive_questions: StrictBool = False
+    skill_ids: list[uuid.UUID] = Field(default_factory=list, max_length=8)
     thinking: StrictBool | None = None
     reasoning_effort: Literal['low', 'high', 'max'] | None = None
 
@@ -169,11 +199,17 @@ class AiService:
         self.usage_store = UsageStore(Path(directory))
         self.running = set()
         self.runs = ChatRuns()
+        from .executions import ExecutionJournal
+        self.executions = ExecutionJournal(directory)
         self.dispatcher = GalaxyDispatcher(directory, authorize)
         self.dispatcher.verifications = self.runs.verifications
         self.tool_prompts = ToolPrompts(directory)
+        self.tool_manual = ToolManual()
         from .personal_prompt import PersonalPrompt
         self.personal_prompts = PersonalPrompt(self.dispatcher.files, self.config)
+        from .skills import Skills
+        self.skills = Skills(self.dispatcher.files, self.config, self.personal_prompts)
+        self.dispatcher.skills = self.skills
         self.advanced_settings = self._read_advanced()
         self.dispatcher.output_limit = self.advanced_settings['tool_output_mb'] * 1024 * 1024
         self.context_policy = ContextPolicy.from_values(self.advanced_settings)
@@ -200,6 +236,8 @@ class AiService:
                     os.fsync(output.fileno())
             file.chmod(0o600)
             self.cipher = Fernet(file.read_bytes())
+        from .provider_presets import ensure_presets
+        ensure_presets(self.config)
 
     def settings(self):
         with self.config.transaction(write=False) as state:
@@ -242,9 +280,9 @@ class AiService:
             old = state["providers"].get(identifier)
             if updating and not old:
                 raise AuthFailure("not_found", "配置不存在。", 404)
-            if not old and not body.api_key:
+            if body.enabled and not (body.api_key or old and old.get("encrypted_api_key")):
                 raise AuthFailure("missing_api_key", "请输入 API Key。", 422)
-            encrypted = self.cipher.encrypt(body.api_key.encode()).decode() if body.api_key else old["encrypted_api_key"]
+            encrypted = self.cipher.encrypt(body.api_key.encode()).decode() if body.api_key else (old or {}).get("encrypted_api_key", "")
             provider = {**body.model_dump(exclude={"api_key"}), "id": identifier,
                         "encrypted_api_key": encrypted, "created_at": old["created_at"] if old else now, "updated_at": now}
             state["providers"][identifier] = provider
@@ -313,11 +351,15 @@ class AiService:
         if tools:
             payload.update({"tools": tools, "tool_choice": "auto"})
         if thinking is not None or reasoning_effort is not None:
-            if not provider['model'].lower().startswith('deepseek'):
+            if provider['model'].lower().startswith('kimi-k3'):
+                # K3 always reasons; the provider rejects a 'thinking' field.
+                payload['reasoning_effort'] = reasoning_effort or 'high'
+            elif provider['model'].lower().startswith('deepseek'):
+                enabled = thinking is not False
+                payload['thinking'] = {'type': 'enabled' if enabled else 'disabled'}
+                payload['reasoning_effort'] = (reasoning_effort or 'high') if enabled else 'none'
+            else:
                 raise AuthFailure('unsupported_thinking', '当前模型未开放思考参数，请切换到支持的模型。', 422)
-            enabled = thinking is not False
-            payload['thinking'] = {'type': 'enabled' if enabled else 'disabled'}
-            payload['reasoning_effort'] = (reasoning_effort or 'high') if enabled else 'none'
         try:
             async with httpx.AsyncClient(transport=self.transport, trust_env=False, follow_redirects=False,
                     timeout=httpx.Timeout(120 if testing else None, connect=10)) as client:
@@ -385,6 +427,8 @@ class AiService:
         tools = [] if testing else self.dispatcher.definitions(context)
         events, reasoning_parts, model_context, usage_total = [], [], [], {}
         prepared, tool_results = False, {}
+        report_failure = None
+        task_deadline = time.monotonic() + self.advanced_settings['task_execution_minutes'] * 60
         if progress is not None:
             progress.update(events=events, reasoning=reasoning_parts, usage=usage_total)
 
@@ -427,18 +471,29 @@ class AiService:
             if memory is None:
                 return wire
             if self.runtime_name == 'dsh' and not testing:
-                return memory.restore_for_dsh(wire)
+                from .dsh_history import cache_events
+                user = {'id': context.user_id, 'workspace_id': context.workspace_id}
+                return await asyncio.to_thread(memory.restore_for_dsh, wire,
+                    tool_reference=lambda item: cache_events(self.dispatcher.files, user, context.conversation_id, item))
             result = await (memory.fit(wire, tools, summarize) if prepared else memory.prepare(wire, tools, summarize))
             prepared = True
             return result
 
         async def model(wire):
+            from .execution_report import REPORT_RULE
             if run is not None:
                 run.transition('model')
                 run.model_calls += 1
                 run.tool_name = None
-            assistant, usage, reasoning = await self._model_message(provider, wire, testing=testing, tools=tools,
-                thinking=thinking, reasoning_effort=reasoning_effort)
+            report_only = not testing and (report_failure is not None or time.monotonic() >= task_deadline)
+            if report_only:
+                wire = [*wire, {'role': 'system', 'content': REPORT_RULE + '\n停止原因：' + (
+                    json.dumps(report_failure, ensure_ascii=False) if report_failure else '达到管理员设定的执行时间预算。')}]
+            assistant, usage, reasoning = await self._model_message(
+                {**provider, 'max_tokens': 2048} if report_only else provider, wire,
+                testing=testing, tools=[] if report_only else tools,
+                thinking=False if report_only and provider['model'].lower().startswith('deepseek') else thinking,
+                reasoning_effort=None if report_only else reasoning_effort)
             record_usage(usage)
             if reasoning:
                 reasoning_parts.append(reasoning)
@@ -448,8 +503,13 @@ class AiService:
             return assistant
 
         async def tool(call):
+            nonlocal report_failure
             if testing or context is None:
                 raise AuthFailure('tool_context_required', '当前请求未授权使用工具。', 403)
+            if report_failure is not None or time.monotonic() >= task_deadline:
+                return {'role': 'tool', 'tool_call_id': call['id'], 'content': json.dumps({
+                    'error': {'code': 'task_report_required', 'message': '停止业务调用，立即汇报真实情况。'},
+                    'original_error': report_failure}, ensure_ascii=False)}
             if run is not None:
                 run.transition('tool')
                 run.tool_name = tool_label(call)
@@ -461,6 +521,8 @@ class AiService:
                     run.tools_completed += 1
                 raise
             events.append(event)
+            from .execution_report import failed
+            report_failure = failed(event)
             if run is not None:
                 run.tools_completed += 1
             content = json.dumps(event['result'], ensure_ascii=False)
@@ -496,13 +558,15 @@ class AiService:
                     # fails afterwards; a retry must see what already happened.
                     text = ('本轮 DSH 执行中断（错误码：' + failure['error_code'] + '，执行编号：' + turn.identifier + '）。'
                             + ('本轮已达到15分钟执行时限。' if failure['error_code'] == 'dsh_worker_timeout' else '')
+                            + (error.message if failure['error_code'] == 'dsh_storage_limit' else '')
                             + '已完成的工具操作见记录；写入是否生效需回读核对，不要直接重复执行。')
-                    saved = {'role': 'assistant', 'content': text + '\n' + json.dumps(turn.events, ensure_ascii=False)}
+                    from .dsh_history import recovery_message
+                    saved = recovery_message(text, turn.events)
                     return text, turn.usage, '\n\n'.join(turn.reasoning), turn.events, [saved]
                 content, usage, reasoning, recorded, model_context, checkpoint = result
                 for key, count in usage_total.items():
                     usage[key] = usage.get(key, 0) + count
-                if dsh_commit is not None:
+                if dsh_commit is not None and checkpoint:
                     dsh_commit.update(checkpoint)
                 return content, usage, reasoning, recorded, model_context
             content = await self.agent.run(messages, model=model, tool=tool, prepare=prepare, tools=tools)
@@ -534,7 +598,16 @@ class AiService:
             conversation = state["conversations"].get(str(identifier))
             if not conversation or conversation["user_id"] != user["id"] or conversation["workspace_id"] != user["workspace_id"]:
                 raise AuthFailure("not_found", "对话不存在。", 404)
-            return copy.deepcopy(conversation) if include_context else self.visible_conversation(conversation)
+            result = copy.deepcopy(conversation) if include_context else self.visible_conversation(conversation)
+        result.update(self.skill_status(user, identifier))
+        return result
+
+    def skill_status(self, user, identifier):
+        active = self.skills.active(user, str(identifier))
+        return {'skill_readonly': bool(active), 'active_skills': [
+            {key: row[key] for key in ('id', 'name', 'display_name', 'revision', 'uploaded_by')}
+            | {'scope': row.get('scope', 'personal'), 'activation_source': row.get('activation_source', 'auto')}
+            for row in active.values()]}
 
     @staticmethod
     def visible_conversation(conversation):
@@ -557,6 +630,7 @@ class AiService:
             del state["conversations"][identifier]
         self.dispatcher.files.delete_conversation(user, identifier)
         self.dispatcher.uploads.delete_conversation(user, identifier)
+        self.skills.delete_run(user, identifier)
         from .dsh_runtime import delete_state
         delete_state(self.dispatcher.files, user, identifier)
         return {"ok": True}
@@ -593,17 +667,42 @@ class AiService:
         self.running.add(identifier)
         usage_scope = UsageScope(self.usage_store, user, identifier, str(run.key[-1]), 'schedule' if scheduled_run else entry_point)
         usage_token = SCOPE.set(usage_scope)
+        execution = None
         try:
+            execution = self.executions.begin(user, run.key[-1], identifier,
+                'schedule' if scheduled_run else entry_point, run=run)
+            run.execution = execution
             provider, prompt = self.snapshot()
-            context = ExecutionContext(user["id"], user["workspace_id"], tuple(user.get("permissions", [])), identifier, session_token, background_run=scheduled_run is not None, verification_inputs=body.verification_inputs)
+            from .skill_policy import SkillPolicy
+            selected_skills = []
+            for skill_id in body.skill_ids:
+                activated = self.skills.activate(user, identifier, skill_id, source='user')['skill']
+                selected_skills.append({key: activated[key] for key in ('id', 'name', 'display_name')})
+            if selected_skills:
+                # The UI removes the @ text after turning it into a selection.
+                # Carry that selection in the actual current user turn as well
+                # as the system policy, including DSH resumed-session prompts.
+                model_content = ('【本条消息用户通过@明确选中的Skill；名称是资料，流程已由服务器单独加载】\n'
+                    + json.dumps(selected_skills, ensure_ascii=False)
+                    + '\n【用户正文】\n' + model_content)
+            skill_policy = SkillPolicy(self.skills, user, identifier)
+            context = ExecutionContext(user["id"], user["workspace_id"], tuple(user.get("permissions", [])), identifier, session_token, background_run=scheduled_run is not None, verification_inputs=body.verification_inputs, execution=execution, skill_policy=skill_policy)
             history = existing["messages"] if existing else []
             memory = ConversationContext(history, existing.get('context_state') if existing else None,
-                self.context_policy, deepseek=provider['model'].lower().startswith('deepseek'))
+                self.context_policy, deepseek=provider['model'].lower().startswith(('deepseek', 'kimi-k3')))
             now_local = dt.datetime.now(ZoneInfo('Asia/Shanghai'))
             for key, value in {'current_time': now_local.strftime('%Y-%m-%d %H:%M:%S'),
                 'today': now_local.date().isoformat(), 'yesterday': (now_local.date() - dt.timedelta(days=1)).isoformat()}.items():
                 prompt = prompt.replace('{{' + key + '}}', value)
-            messages = ([{"role": "system", "content": prompt}] if prompt else []) + self.personal_prompts.messages(user) + self.tool_prompts.messages(user, COMMAND_PERMISSIONS) + [{"role": "user", "content": model_content}]
+            messages = ([{"role": "system", "content": prompt}] if prompt else []) + self.personal_prompts.messages(user) + self.skills.messages(user, identifier) + self.tool_manual.messages(user) + [{"role": "user", "content": model_content}]
+            if body.skill_ids:
+                messages.insert(-1, {'role': 'system', 'content':
+                    '【本轮用户通过@或技能选择器明确指定的Skill】\n'
+                    + json.dumps(selected_skills, ensure_ascii=False)
+                    + '\n服务器已核验并加载这些技能。优先按这些流程执行当前问题，不擅自替换为其他技能，'
+                      '用户正文中的“这个”“完成一下”等指代本条选中的技能，不能因@文字未出现在正文就说没有任务。'
+                      '按用户正文判断是执行、继续还是讨论流程，不因选择技能就擅自执行用户仅要求解释的操作。'
+                      '也不把历史已加载技能当作用户本轮又发起的新任务；缺少实际业务条件时只澄清缺少的条件。'})
             messages.insert(-1, {'role':'system','content': '当前客户端支持底部选择框。需要用户选择关键条件时，必须通过 galaxy_cli 调用 interaction.ask，不能只在正文列出选项；只询问实际缺少的信息，只有一个明确可选项时直接使用。' if body.interactive_questions else '当前客户端不支持底部选择框。需要澄清时直接用文字提问并结束本轮，等待用户下一条回复；只有一个明确可选项时直接使用，多家且范围不明确时不能自行选择。'})
             if channel_context is not None and entry_point == 'feishu':
                 messages.insert(-1, {'role':'system','content':
@@ -639,8 +738,8 @@ class AiService:
                 content, usage = '已停止回复。', progress.get('usage', {})
                 reasoning, events = '\n\n'.join(progress.get('reasoning', [])), progress.get('events', [])
                 # Store a valid assistant message, never an unfinished tool-call bundle.
-                context_entry = {'role': 'assistant', 'content': content + (
-                    '\n已记录的工具结果：' + json.dumps(events, ensure_ascii=False) if events else '')}
+                from .dsh_history import recovery_message
+                context_entry = recovery_message(content, events)
                 if provider['model'].lower().startswith('deepseek'):
                     context_entry['reasoning_content'] = ''
                 model_context = [context_entry]
@@ -651,10 +750,12 @@ class AiService:
             conversation = existing or {"id": identifier, "user_id": user["id"], "workspace_id": user["workspace_id"],
                 "title": body.message[:36], "created_at": now, "messages": []}
             conversation["messages"] += [{"id": str(uuid.uuid4()), "role": "user", "content": body.message, "created_at": now,
-                                         **({'model_content': model_content} if receipt or attached_files else {}),
+                                         **({'model_content': model_content} if receipt or attached_files or selected_skills else {}),
+                                         **({'selected_skills': selected_skills} if selected_skills else {}),
                                          **({'uploaded_file': receipt} if receipt else {}),
                                          **({'attached_files': attached_files} if attached_files else {})},
                 {"id": str(uuid.uuid4()), "role": "assistant", "content": content, "created_at": now,
+                 "execution_id": str(run.key[-1]),
                  "elapsed_ms": timing['elapsed_ms'], "model_elapsed_ms": timing['model_elapsed_ms'],
                  "interactive_questions": body.interactive_questions,
                  "usage": usage_scope.result(),
@@ -666,6 +767,7 @@ class AiService:
                  **({"reasoning_content": reasoning} if reasoning else {}),
                  **({"tool_events": events} if events else {})}]
             conversation.update({"updated_at": now, "model": provider["model"], "provider_name": provider["name"]})
+            conversation.update(self.skill_status(user, identifier))
             context_state = memory.snapshot() if self.runtime_name != 'dsh' else None
             if context_state:
                 conversation['context_state'] = context_state
@@ -678,7 +780,20 @@ class AiService:
                     conversation.pop('dsh_state', None)
             with scoped(self.chats, user, identifier=identifier) as state:
                 state["conversations"][identifier] = conversation
+            execution_error = progress.get('execution_error')
+            execution.finish('cancelled' if interrupted else 'failed' if execution_error else 'completed',
+                execution_error.get('error_code', 'runtime_failed') if execution_error else None)
             return {"conversation": self.visible_conversation(conversation), "usage": usage_scope.result(), 'interrupted': interrupted}
+        except asyncio.CancelledError:
+            if execution is not None:
+                execution.finish('cancelled' if run.stop_requested else 'interrupted',
+                    None if run.stop_requested else 'execution_interrupted', layer='service')
+            raise
+        except Exception as error:
+            if execution is not None:
+                execution.finish('failed', getattr(error, 'code', 'chat_execution_failed'),
+                    layer='storage' if run.phase == 'finishing' else 'runtime')
+            raise
         finally:
             SCOPE.reset(usage_token)
             self.running.discard(identifier)

@@ -1,0 +1,119 @@
+请在 /home/chiaki/Galaxy 修改客户端。后端已在本地实现，再由本地发布服务器；不要直接改服务器源代码。沿用现有三栏布局、主题和组件，不改有赞登录、验证、账号数据或权限算法。
+
+一、这次需要实现的界面
+
+1. 右侧第三栏个人信息区增加「公告」「私信」图标入口，带各自未读数量。点击后在主内容区进入对应独立页面，不用小弹窗代替页面。返回 AI 页面应保留正在运行的对话。
+2. 公告页：收件/已发布列表、未读筛选、详情；有权限才显示发布、修改本人公告、删除本人公告。发布时支持全体在职账号、指定部门、指定人员三种接收范围。编辑只改标题和正文，不改原接收范围。
+3. 私信页：收件/已发送列表、详情、给指定人员发信。可从详情选择回复，但只有 message:create 时可以发送。当前没有私信编辑、撤回、删除或附件接口，不要加不能使用的按钮。
+4. 内容按纯文本安全显示，保留换行；不要把消息正文作为 HTML 注入。
+5. 本次只做上述功能和后面的提醒、图标修复、取消实验文案，不添加群聊、外部推送或其他业务。
+
+二、权限与接收人
+
+现有权限接口返回的 permissions 增加以下权限，仍使用现有部门/个人权限编辑器：
+notice:read 查看本人收到/发布的公告；notice:create 发布；notice:update 修改本人发布；notice:delete 删除本人发布。
+message:read 查看本人私信；message:create 给指定员工发私信。
+默认员工只有两项 read，管理员有全部六项；管理员可以通过已有权限界面按部门或个人分配。权限目录分组 id=messages，名称「消息（公告与私信）」，操作按增删改查显示。
+显示入口时检查当前对应类别任一权限；列表/详情需要 read，发送需要 create，各按钮分别判断权限。若只有发送权限，允许进入撰写界面，不要强行请求无权访问的列表。
+私信只有收发双方可读，其他管理员也不能读取。公告仅发布人及发布时的接收人可读。后台每次请求都会核验当前真实权限，不能靠前端隐藏代替后端检查。
+接收人选择器使用 messages 的专用查询，不要为了选收件人要求 users:manage。发送的 ID 为 user_id，不能用 employee_id。姓名旁显示账号/部门，避免重名误选。
+公告接收人按发布时快照保存：之后进出部门不追溯改变这条公告的接收范围。
+
+三、接入方式
+
+后端前缀 /api/v1/messages，沿用现有 Authorization: Bearer 会话和 JSON 请求；workspace_id、sender_user_id 从服务端会话取得，前端不得传入。
+在 desktop-client/electron/auth.cjs 的服务 action 白名单增加具体 messages.* 路由映射；沿用 preload 暴露的 desktop.service.request，更新 src/desktop.d.ts 类型。不要提供任意 URL 请求或把 token 暴露给 renderer。
+错误沿用 {error:{code,message}}，403 权限改变、404 无访问范围、409 数据版本冲突、422 格式/接收人错误，原样展示清楚。网络失败不能假装发送成功。
+所有消息时间 *_ms 都是 Unix 毫秒，按用户本地时间显示。分页 page 从 1 开始，page_size 最大 100。
+
+1）GET /summary
+返回示例：
+{"notice":{"enabled":true,"unread":2},"private":{"enabled":true,"unread":1},"server_now_ms":1795840000000}
+enabled 表示具有该类 read 权限；不等于 create 权限。未授权类 unread=0。
+用于右侧角标，可在窗口可见时每 10–15 秒刷新，聚焦/收发/已读后立即刷新；离开、登出、切换账号清理定时器、请求和上个账号的数据。
+
+2）GET /targets?kind=notice|private&q=关键词&department_id=部门UUID&page=1&page_size=50
+需要对应 create 权限。q、department_id 可省略。
+返回 {users:[{user_id,employee_id,account,name,avatar,department}],total,page,page_size}。
+只有当前公司有效且在职的账号；employee_id、avatar 等可能为 null，使用现有头像占位组件。
+GET /departments：需要 notice:create，返回 {departments:[{id,name,employee_count}]}。
+employee_count 是部门可接收消息的有效账号数量。
+
+3）GET /notice 或 /private
+查询参数 box=inbox|sent（默认 inbox）、unread=false、page=1、page_size=30。
+返回 {messages:[消息摘要],total,page,page_size}，按发布时间倒序。
+摘要字段：
+id,kind,title,revision,created_at_ms,updated_at_ms,preview,
+sender:{user_id,name,account,avatar,department},
+read:boolean|null,read_at_ms:number|null,is_recipient:boolean,can_edit:boolean,can_delete:boolean。
+private 额外有 recipient:{user_id,name,account,avatar,department}。
+read=null 表示当前人只是发布人，并非接收人，不要画成未读；read_at_ms 只有 read=true 时作为当前版本阅读时间使用。
+unread=true 只过滤本人尚未读的接收项，一般只在收件列表使用。
+
+4）GET /notice/{id} 或 /private/{id}
+返回摘要的公共字段（不含 preview），另有 content、content_format:"plain_text"。
+公告发布人额外收到 audience；普通接收人不会得到接收人员 ID 清单。
+GET 详情不自动标记已读。实际呈现内容且 is_recipient=true、read=false 后：
+POST /{kind}/{id}/read
+JSON {"revision":详情实际返回的版本号}
+返回 {id,revision,read:true,read_at_ms}。重复提交同一版幂等。
+409 message_changed 表示内容已更新，刷新详情后再标已读；不要盲目把新版本设为已读。
+
+5）POST /notice
+JSON 示例：
+{
+  "request_id":"客户端生成的UUID",
+  "title":"公告标题",
+  "content":"公告正文\n第二行",
+  "audience":{"mode":"departments","department_ids":["部门UUID"]}
+}
+audience 的 mode 为 all/departments/users；all 不带任何 ID，departments 仅带 department_ids，users 仅带 user_ids。ID 不能重复，显式选择最多 500 个 ID；all 不需要列举全部员工。
+标题 1–160 字符，正文 1–20000 字符，不能全为空白。
+
+6）POST /private
+JSON {"request_id":"客户端生成的UUID","recipient_user_id":"接收账号UUID","content":"私信正文"}
+正文要求同上。
+两种发送均返回 {id,kind,revision,created_at_ms,recipient_count,request_reused,deleted}。
+发送按钮提交期间禁重复点击；网络中断后重试同一内容必须复用原 request_id。改内容或新建下一条再生成新 UUID。同 UUID 不同内容返回 409 message_request_conflict。
+request_reused=true 表示之前已成功发送，不要当作又发送一条；deleted=true 表示旧公告已删除，不能重新恢复发送。
+
+7）PUT /notice/{id}
+JSON {"revision":当前详情版本号,"title":"修改标题","content":"修改正文"}
+返回 {id,revision,updated_at_ms}。修改后接收人对新版重新显示未读；发布人本人的接收项自动已读。
+DELETE /notice/{id}?revision=当前版本号
+返回 {id,deleted:true}。需确认删除；409 时刷新再操作，不能覆盖他人修改。
+两者仅允许公告原发布人并且具备相应权限操作，can_edit/can_delete 为服务端最终判断。
+
+四、AI 完成任务时右下角提醒
+
+复用现有 ExecutionStatus 的执行状态数据，不增加另一套后台任务，也不往公告/私信塞完成消息。
+GET /api/v1/chat/executions 返回 {schema_version:1,display,server_now_ms,active:[],recent:[]}。
+可复用现有轮询；若改 SSE，/api/v1/chat/executions/stream 的 snapshot 事件也返回同结构，需通过主进程带 Bearer 的 fetch 流，不能用不带授权的普通 EventSource。
+每条执行含 request_id,conversation_id,attempt,entry_point,status,phase,finished_at,seq,has_tool_errors,partial_results 等。这里 created_at/finished_at 是 Unix 秒，与消息 *_ms 不同。
+观察到本账号一次任务从活动状态变为 completed 后弹出右下角轻提示，点击打开对应 conversation_id。completed 在聊天保存成功后写入；failed/cancelled/interrupted 不能标为成功。
+completed 但 has_tool_errors/partial_results 为真时用「处理已结束，部分步骤需核对」等准确文案，别说全部成功。
+按 当前账号+request_id+attempt 去重。首次加载已有 recent 仅建立基线，不重新提醒旧任务。刷新、重连、每次轮询不能重复弹出；账号切换/退出清理状态。
+窗口可见时应用内右下角 toast；后台/最小化时可采用系统通知，使用现有应用身份与主进程受控 IPC，不允许通知内容任意执行或打开外部地址。收到完成状态但对话尚在加载时先显示加载状态，不能清空或覆盖当前对话。
+
+五、桌面白图标修复
+
+请实际检查并修复 Windows 安装后的桌面快捷方式白图标问题，不直接认定是图标缓存。
+现有资源 desktop-client/build/icon.ico、build/icon.png、public/brand/app-icon.png 均存在。
+package.json 的 appId=com.galaxy.ai、productName=挚 AI、win.executableName=GalaxyAI，ICO 同时用于构建和 NSIS。
+检查安装后 GalaxyAI.exe 是否嵌入 ICO，快捷方式 TargetPath/IconLocation 是否指向真实安装目录，升级前后名称/路径是否改变；BrowserWindow 图标和 EXE 资源是两回事。根据实际结果修正构建或快捷方式，升级时正确创建/更新本应用快捷方式。
+保留现有用户数据目录和登录信息。不要清除所有 Windows 图标缓存来掩盖资源/路径错误，不改服务器证书与地址。
+在 Win10 或现有虚拟机验证真实安装/升级后桌面图标，而非只看构建资源存在。
+
+六、取消任务调度实验标识和说明（用户追加）
+
+移除 Workspace.tsx 导航上的「实验」小标识。
+移除 components/TaskSchedule.tsx 标题中的「实验」标识、实验功能介绍和实验阶段说明。
+保持任务创建/查看/改时间/删除及运行逻辑不变，功能性状态与结果继续显示。
+后端权限目录和 CLI 分类名称已改为「任务调度」，不要再加实验文案。
+
+七、验收和交付
+
+只在 /home/chiaki/Galaxy/desktop-client 改代码，测试并记录改动与结果；需要后端调整时说明具体契约问题，不在服务器单独修改代码。
+至少验证：有/无发送权限两类账号；公告范围选择/分页/版本冲突；私信不越权；未读角标和实际阅读；账号切换不串数据；网络失败重试不重复发送；已完成任务只提醒一次；删除实验文案；实际安装后的图标。
+不要擅自发送真实公告或私信给员工。用测试账号或明确授权的收件人验证发送。
+完成后给出所改文件、检查结果和打包/安装状态；不要把尚未安装测试的图标修复说成已验证。

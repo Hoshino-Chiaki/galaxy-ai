@@ -1,0 +1,29 @@
+{
+  "release": "finance-skill-remarks-20261129",
+  "skill": {
+    "id": "5abc7762-1184-4076-83ad-b97ef26dd630",
+    "owner": {
+      "id": "2bdea979-82bd-46f2-adf1-a0a834f8ada2",
+      "username": "chiaki",
+      "workspace_id": "default"
+    },
+    "expected_revision": "dd6df4c6b7e3aa19a23e28766a7506a9f26dfe21838b284c4c7e883c60288dad",
+    "revision": "2c029479691aaaa09119542a9a58885c6429902ab004a716f6bbcf4eae82a2f6"
+  },
+  "files": [
+    {
+      "path": "skill-packages/weekly-finance-report/SKILL.md",
+      "sha256": "2f9ce97ae998c43c76fbd8ac5c38a4444cb3c287a9e8020cd9278fad52c09f9a"
+    },
+    {
+      "path": "skill-packages/weekly-finance-report/references/执行流程.md",
+      "sha256": "6d86031d364da1b7646befdc75a6f265f1278e665a2b282dcd5ea64aa10407ec"
+    }
+  ],
+  "checks": {
+    "skill_metadata_and_all_resource_hashes": true,
+    "authenticated_http_read": true,
+    "uploader_scope_and_attachments_preserved": true,
+    "client_update_required": false
+  }
+}

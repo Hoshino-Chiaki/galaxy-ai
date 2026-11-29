@@ -14,9 +14,9 @@ class CostSource:
     def __init__(self, directory, cipher, guanjia):
         self.directory, self.cipher, self.guanjia = directory, cipher, guanjia
 
-    def credentials(self, user):
-        if PERMISSION not in user['permissions']:
-            raise AuthFailure('forbidden', '当前账号没有读取库存均价权限。', 403)
+    def credentials(self, user, *, permission=PERMISSION):
+        if permission not in user['permissions']:
+            raise AuthFailure('forbidden', '当前账号没有读取对应管家婆成本数据的权限。', 403)
         with scoped(self.guanjia.repo, user, write=False) as state:
             record = state['connections'].get(owner_key(user), {})
             book = record.get('database')

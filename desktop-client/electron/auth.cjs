@@ -190,6 +190,42 @@ const identifier = value => {
   if (typeof value !== 'string' || !/^[0-9a-f-]{36}$/i.test(value)) throw new Error('无效的记录标识。')
   return value
 }
+const messageKind = value => {
+  if (value !== 'notice' && value !== 'private') throw new Error('无效的消息类型。')
+  return value
+}
+const messageBox = value => {
+  const box = value == null ? 'inbox' : value
+  if (box !== 'inbox' && box !== 'sent') throw new Error('无效的列表类型。')
+  return box
+}
+const positiveInt = (value, fallback, max, label) => {
+  const num = value == null ? fallback : Number(value)
+  if (!Number.isInteger(num) || num < 1 || num > max) throw new Error(`无效的${label}。`)
+  return num
+}
+const uniqueIdentifiers = (values, label) => {
+  if (!Array.isArray(values) || values.length === 0 || values.length > 500) throw new Error(`${label}数量需在 1 到 500 之间。`)
+  const normalized = values.map(identifier)
+  if (new Set(normalized).size !== normalized.length) throw new Error(`${label}不能重复。`)
+  return normalized
+}
+const skillUploadScope = value => {
+  const scope = value == null ? 'personal' : value
+  if (scope !== 'personal' && scope !== 'shared') throw new Error('技能范围只能选择个人或公共。')
+  return scope
+}
+const skillListScope = value => {
+  if (value == null) return null
+  if (value !== 'all' && value !== 'personal' && value !== 'shared') throw new Error('无效的技能列表范围。')
+  return value
+}
+const cliToolName = value => {
+  if (typeof value !== 'string' || !/^[a-z][a-z0-9._-]{0,95}$/.test(value) || value.includes('..') || value.endsWith('.')) {
+    throw new Error('无效的工具名称。')
+  }
+  return value
+}
 const routes = {
   'usage.mine': () => ['GET', '/api/v1/usage/me'],
   'usage.report': value => ['GET', '/api/v1/usage?' + new URLSearchParams({ start:value.start, end:value.end, ...(value.entry_point ? {entry_point:value.entry_point} : {}) })],
@@ -231,11 +267,8 @@ const routes = {
   'youzan.renewal': value => ['PUT', '/api/v1/admin/youzan/renewal', value],
   'admin.settings': () => ['GET', '/api/v1/admin/ai'],
   'admin.tools': () => ['GET', '/api/v1/admin/ai/tools'],
-  'admin.toolPrompts': () => ['GET', '/api/v1/admin/ai/tool-prompts'],
-  'admin.saveToolPrompt': value => {
-    if (typeof value.category !== 'string' || !/^[a-z][a-z0-9_-]{0,63}$/.test(value.category)) throw new Error('无效的工具分类。')
-    return ['PUT', '/api/v1/admin/ai/tool-prompts/' + value.category, { prompt: value.prompt }]
-  },
+  'cliManual.catalog': () => ['GET', '/api/v1/galaxy-cli/manual'],
+  'cliManual.detail': value => ['GET', '/api/v1/galaxy-cli/manual/' + cliToolName(value?.tool)],
   'admin.addProvider': value => ['POST', '/api/v1/admin/ai/providers', value],
   'admin.updateProvider': value => ['PUT', `/api/v1/admin/ai/providers/${identifier(value.id)}`, value.provider],
   'admin.deleteProvider': value => ['DELETE', `/api/v1/admin/ai/providers/${identifier(value.id)}`],
@@ -256,11 +289,99 @@ const routes = {
   'chat.jobs': () => ['GET', '/api/v1/chat/jobs'],
   'chat.ack': value => ['POST', `/api/v1/chat/jobs/${identifier(value.request_id)}/ack`, {}],
   'chat.resume': value => ['GET', `/api/v1/chat/runs/${identifier(value.request_id)}`],
+  'executions.list': value => {
+    const limit = value?.limit == null ? 10 : Number(value.limit)
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new Error('无效的条数限制。')
+    return ['GET', '/api/v1/chat/executions?' + new URLSearchParams({ limit: String(limit) })]
+  },
+  'executions.detail': value => {
+    const offset = value?.offset == null ? 0 : Number(value.offset)
+    const limit = value?.limit == null ? 100 : Number(value.limit)
+    if (!Number.isInteger(offset) || offset < 0) throw new Error('无效的分页偏移。')
+    if (!Number.isInteger(limit) || limit < 1 || limit > 500) throw new Error('无效的条数限制。')
+    return ['GET', `/api/v1/chat/executions/${identifier(value?.request_id)}?` + new URLSearchParams({ offset: String(offset), limit: String(limit) })]
+  },
+  'executions.events': value => {
+    const after = value?.after == null ? 0 : Number(value.after)
+    const limit = value?.limit == null ? 100 : Number(value.limit)
+    if (!Number.isInteger(after) || after < 0) throw new Error('无效的事件序号。')
+    if (!Number.isInteger(limit) || limit < 1 || limit > 500) throw new Error('无效的条数限制。')
+    return ['GET', `/api/v1/chat/executions/${identifier(value?.request_id)}/events?` + new URLSearchParams({ after: String(after), limit: String(limit) })]
+  },
+  'messages.summary': () => ['GET', '/api/v1/messages/summary'],
+  'messages.departments': () => ['GET', '/api/v1/messages/departments'],
+  'messages.targets': value => {
+    const kind = messageKind(value?.kind)
+    const page = positiveInt(value?.page, 1, 100000, '页码')
+    const pageSize = positiveInt(value?.page_size, 50, 100, '每页条数')
+    const params = new URLSearchParams({ kind, page: String(page), page_size: String(pageSize) })
+    if (typeof value?.q === 'string' && value.q.trim()) params.set('q', value.q.trim().slice(0, 160))
+    if (value?.department_id) params.set('department_id', identifier(value.department_id))
+    return ['GET', '/api/v1/messages/targets?' + params]
+  },
+  'messages.list': value => {
+    const kind = messageKind(value?.kind)
+    const box = messageBox(value?.box)
+    const unread = value?.unread === true
+    const page = positiveInt(value?.page, 1, 100000, '页码')
+    const pageSize = positiveInt(value?.page_size, 30, 100, '每页条数')
+    const params = new URLSearchParams({ box, unread: unread ? 'true' : 'false', page: String(page), page_size: String(pageSize) })
+    return ['GET', `/api/v1/messages/${kind}?` + params]
+  },
+  'messages.detail': value => ['GET', `/api/v1/messages/${messageKind(value?.kind)}/${identifier(value?.id)}`],
+  'messages.read': value => {
+    const kind = messageKind(value?.kind)
+    const revision = positiveInt(value?.revision, 0, 2147483647, '版本号')
+    return ['POST', `/api/v1/messages/${kind}/${identifier(value?.id)}/read`, { revision }]
+  },
+  'messages.createNotice': value => {
+    const request_id = identifier(value?.request_id)
+    if (typeof value?.title !== 'string' || typeof value?.content !== 'string') throw new Error('请填写公告标题和正文。')
+    const mode = value?.audience?.mode
+    let audience
+    if (mode === 'all') {
+      audience = { mode: 'all' }
+    } else if (mode === 'departments') {
+      audience = { mode: 'departments', department_ids: uniqueIdentifiers(value.audience.department_ids, '接收部门') }
+    } else if (mode === 'users') {
+      audience = { mode: 'users', user_ids: uniqueIdentifiers(value.audience.user_ids, '接收人员') }
+    } else {
+      throw new Error('请选择有效的接收范围。')
+    }
+    return ['POST', '/api/v1/messages/notice', { request_id, title: value.title, content: value.content, audience }]
+  },
+  'messages.createPrivate': value => {
+    const request_id = identifier(value?.request_id)
+    const recipient_user_id = identifier(value?.recipient_user_id)
+    if (typeof value?.content !== 'string') throw new Error('请填写私信内容。')
+    return ['POST', '/api/v1/messages/private', { request_id, recipient_user_id, content: value.content }]
+  },
+  'messages.updateNotice': value => {
+    const id = identifier(value?.id)
+    const revision = positiveInt(value?.revision, 0, 2147483647, '版本号')
+    if (typeof value?.title !== 'string' || typeof value?.content !== 'string') throw new Error('请填写公告标题和正文。')
+    return ['PUT', `/api/v1/messages/notice/${id}`, { revision, title: value.title, content: value.content }]
+  },
+  'messages.deleteNotice': value => {
+    const id = identifier(value?.id)
+    const revision = positiveInt(value?.revision, 0, 2147483647, '版本号')
+    return ['DELETE', `/api/v1/messages/notice/${id}?revision=${revision}`]
+  },
   'upload.status': value => ['GET', `/api/v1/uploads/${identifier(value.id)}`],
   'storage.list': () => ['GET', '/api/v1/storage'],
   'prompt.get': () => ['GET', '/api/v1/personal-prompt'],
   'prompt.save': value => ['PUT', '/api/v1/personal-prompt', { prompt: value.prompt }],
   'prompt.delete': value => ['DELETE', `/api/v1/personal-prompt/files/${identifier(value.id)}`],
+  'skills.list': value => {
+    const scope = skillListScope(value?.scope)
+    return ['GET', scope ? '/api/v1/skills?' + new URLSearchParams({ scope }) : '/api/v1/skills']
+  },
+  'skills.detail': value => ['GET', `/api/v1/skills/${identifier(value?.id)}`],
+  'skills.toggle': value => {
+    if (typeof value?.enabled !== 'boolean') throw new Error('无效的技能状态。')
+    return ['PATCH', `/api/v1/skills/${identifier(value?.id)}`, { enabled: value.enabled }]
+  },
+  'skills.delete': value => ['DELETE', `/api/v1/skills/${identifier(value?.id)}`],
   'storage.published': () => ['GET', '/api/v1/storage/published'],
   'storage.delete': value => ['DELETE', `/api/v1/storage/files/${identifier(value.id)}`],
   'admin.storage': () => ['GET', '/api/v1/admin/ai/storage'],
@@ -269,19 +390,61 @@ const routes = {
 }
 async function api(action, value, notify = () => {}) {
   try {
-    if (!Object.hasOwn(routes, action) && !['file.download', 'file.upload', 'file.upload.cancel', 'storage.upload', 'storage.download', 'storage.thumbnail', 'storage.cancel', 'prompt.upload', 'prompt.download', 'prompt.cancel'].includes(action)) throw new Error('不支持的操作。')
+    const transferActions = [
+      'storage.upload', 'storage.download', 'storage.thumbnail', 'storage.cancel',
+      'prompt.upload', 'prompt.download', 'prompt.cancel',
+      'skills.upload', 'skills.cancel', 'skills.downloadFile',
+    ]
+    if (!Object.hasOwn(routes, action) && !['file.download', 'file.upload', 'file.upload.cancel', ...transferActions].includes(action)) throw new Error('不支持的操作。')
     await operations
     await restoreSession()
     if (!token) throw new Error('请先登录。')
     const captured = token
-    if (['storage.upload','storage.download','storage.thumbnail','storage.cancel','prompt.upload','prompt.download','prompt.cancel'].includes(action)) {
+    if (transferActions.includes(action)) {
       const personalPrompt = action.startsWith('prompt.')
-      const apiRoot = personalPrompt ? '/api/v1/personal-prompt' : '/api/v1/storage'
-      const context = { bearer: captured, authority, agent, request, isCurrent: () => token === captured,
-        apiRoot, title: personalPrompt ? '添加个人提示词附件 · 合计最多 25 MB' : undefined,
-        notify: progress => { if (token === captured) notify(progress) } }
+      const skillAction = action.startsWith('skills.')
+      const uploadScope = action === 'skills.upload' ? skillUploadScope(value?.scope) : 'personal'
+      const apiRoot = skillAction ? '/api/v1/skills' : personalPrompt ? '/api/v1/personal-prompt' : '/api/v1/storage'
+      const context = {
+        bearer: captured,
+        authority,
+        agent,
+        request,
+        isCurrent: () => token === captured,
+        apiRoot,
+        title: skillAction
+          ? (uploadScope === 'shared'
+            ? '上传公共技能（本公司所有成员可见）· 与提示词附件合计最多 25 MB'
+            : '上传个人技能（仅本人可见）· 与提示词附件合计最多 25 MB')
+          : personalPrompt
+            ? '添加个人提示词附件 · 合计最多 25 MB'
+            : undefined,
+        ...(skillAction ? {
+          filters: [{ name: '技能文件 (SKILL.md / ZIP)', extensions: ['md', 'zip'] }],
+          deletePath: id => `/api/v1/skills/${id}`,
+          ...(action === 'skills.upload' ? {
+            reservePayload: (filename, size) => ({ filename, size, scope: uploadScope }),
+          } : {}),
+        } : {}),
+        notify: progress => { if (token === captured) notify(progress) },
+      }
       if (action.endsWith('.upload')) return { ok: true, data: await storageTransfers.upload(context) }
       if (action.endsWith('.cancel')) return { ok: true, data: storageTransfers.cancel(identifier(value?.id), captured) }
+      if (action === 'skills.downloadFile') {
+        const skillId = identifier(value?.id)
+        if (typeof value?.path !== 'string' || !value.path) throw new Error('无效的技能文件路径。')
+        const detail = await request('GET', `/api/v1/skills/${skillId}`, null, captured)
+        if (token !== captured) throw Error('账号已切换。')
+        const entry = Array.isArray(detail?.files) ? detail.files.find(item => item.path === value.path) : null
+        if (!entry) throw new Error('技能附件不存在。')
+        const encodedPath = entry.path.split('/').map(encodeURIComponent).join('/')
+        const metadata = {
+          filename: path.posix.basename(entry.path),
+          size: entry.size,
+          download_path: `/api/v1/skills/${skillId}/files/${encodedPath}`,
+        }
+        return { ok: true, data: await storageTransfers.download(metadata, context) }
+      }
       if (action === 'storage.thumbnail') {
         const content = await request('GET', `/api/v1/storage/files/${identifier(value?.id)}/thumbnail`, null, captured, 30000, 'image/jpeg')
         if (token !== captured) throw Error('账号已切换。')
@@ -336,6 +499,14 @@ async function api(action, value, notify = () => {}) {
       responseLimits.historyResponseBytes = Math.max(2, Math.min(64, data.history_response_mb)) * 1024 * 1024
     }
     return { ok: true, data }
-  } catch (error) { return { ok: false, message: error.message } }
+  } catch (error) {
+    return {
+      ok: false,
+      message: error.message,
+      ...(typeof error.status === 'number' ? { status: error.status } : {}),
+      ...(typeof error.code === 'string' ? { code: error.code } : {}),
+      ...(error.retryable === true ? { retryable: true } : {}),
+    }
+  }
 }
 module.exports = { invoke, api }

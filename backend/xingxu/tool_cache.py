@@ -18,6 +18,15 @@ from .tool_context import DispatchDenied, strict_json
 # Business tools default to file receipts; new platforms do not need an allowlist.
 INLINE = {'help', 'time.now', 'interaction.ask', 'task.request-upload', 'excel.create', 'excel.inspect', 'excel.transform', 'file.publish'}
 INLINE.update({'youzan.order-export','interaction.verification','interaction.verification-submit'})
+INLINE.add('feishu.meeting-join')  # Small control acknowledgement; meeting.id is needed immediately.
+INLINE.update({'account.version','file.column-list','jushuitan.order-batch'})  # Small metadata or already-streamed datasets.
+INLINE.add('erp.employee-password')  # Password reset returns only a safe acknowledgement.
+INLINE.add('youzan.customer-segment')  # Full definitions or compact job receipts; customer rows stay in private files.
+INLINE.add('youzan.custom-report')  # Fixed choices, live compatibility and bounded ten-row previews.
+INLINE.add('feishu.product-classify')  # Already writes per-row results to the caller's cache.
+INLINE.update({'gjp.order-cost', 'gjp.order-profit'})  # Already-streamed owner-bound datasets and small summaries.
+INLINE.add('skill.use')  # Instructions must be available immediately, resources stay in private files.
+INLINE.add('message.send')  # Recipient choices and durable idempotent message receipts are small.
 PRIVATE = re.compile(r'password|secret|cookie|authorization|access_token|refresh_token|credential|csrf|^sid$|^headers$|^session', re.I)
 
 
@@ -29,6 +38,8 @@ def safe_input(value):
 
 
 def cacheable(command, arguments):
+    if command == 'excel.inspect' and '--input' in arguments and 'path' in strict_json(arguments[arguments.index('--input')+1]):
+        return True
     if command in INLINE:
         return False
     if command.startswith('feishu.') and '--input' in arguments:

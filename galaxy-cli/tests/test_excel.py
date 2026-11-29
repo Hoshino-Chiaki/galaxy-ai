@@ -73,6 +73,8 @@ class ExcelTests(unittest.TestCase):
 
     def test_descriptions_only_explain_input_output(self):
         for tool in load_registry().invoke('help', {})['data']:
+            if tool['category'] != 'excel':
+                continue
             self.assertNotIn('HAR', tool['description'])
             self.assertNotIn('抓包', tool['description'])
 

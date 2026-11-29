@@ -77,6 +77,42 @@ def test_collects_distinct_encrypted_sessions_and_preserves_selected_shop(setup)
     assert service.tool_credentials(admin['user'], '111')['csrf'] == first[0]['credentials']['csrf']
 
 
+def test_shop_preparation_also_encrypts_customer_export_page_context_without_more_requests(setup):
+    app, admin, _, _, calls, directory = setup
+    service = app.state.youzan
+    original = service.transport
+    def upstream(request):
+        response = original.handle_request(request)
+        if request.url.path == '/crm/member/customer/manage':
+            identifier = SimpleCookie(request.headers['cookie'])['kdt_id'].value
+            return httpx.Response(200, content=response.content, headers=[
+                ('Set-Cookie', f'export_context=fixture-export-{identifier}-private; Path=/crm/; Secure; HttpOnly'),
+                ('Set-Cookie', f'page_marker=fixture-marker-{identifier}-private; Domain=.youzan.com; Path=/')])
+        return response
+    service.transport = httpx.MockTransport(upstream)
+    rows = asyncio.run(service.resolve_shop_credentials(admin['user'], 'all'))
+    assert calls['crm'] == ['111', '222'] and calls['browser'] == 0
+    with service.repo.transaction(write=False) as state:
+        record = state['connections'][owner_key(admin['user'])]
+        for row in rows:
+            identifier = row['kdt_id']
+            saved = record['shop_sessions'][identifier]['category_credentials']['secret']
+            category = json.loads(service._decrypt(saved))
+            extra = category['customer_export']
+            assert extra['status'] == 'captured' and extra['shop_id'] == identifier
+            assert extra['source_page'] == 'https://crm.youzan.com/crm/member/customer/manage'
+            assert extra['csrf'] == row['credentials']['csrf'] == f'fixture-csrf-{identifier}-private'
+            assert category['cookies'] == {'access_token': f'fixture-access-{identifier}-private'}
+            cookie = next(c for c in extra['cookies'] if c['name'] == 'export_context')
+            assert cookie['value'] == f'fixture-export-{identifier}-private'
+            assert cookie['domain'] == 'crm.youzan.com' and cookie['domain_specified'] is False
+            assert cookie['path'] == '/crm/' and cookie['secure'] is True
+            assert not any(c['name'] == 'sid' for c in extra['cookies'])
+    public_and_disk = json.dumps(service.summary(admin['user'])) + (directory / 'youzan.json').read_text()
+    for secret in ('fixture-export-', 'fixture-marker-', 'fixture-csrf-', 'fixture-access-'):
+        assert secret not in public_and_disk
+
+
 def test_names_resolve_only_to_unique_authorized_shops(setup):
     app, admin, _, _, calls, _ = setup
     result = asyncio.run(app.state.youzan.resolve_shop_credentials(admin['user'], ['分店']))
@@ -290,3 +326,6 @@ def test_observed_crm_redirect_variants_fetch_tokens_without_leaving_fixed_domai
     record['_collect_category_credentials'] = True
     assert asyncio.run(service._crm_csrf(record)) == 'fixture-redirect-csrf'
     assert record['_category_session']['origin'] == ('https://crm.youzan.com' if overview else 'https://www.youzan.com')
+    extra = record['_category_session']['customer_export']
+    assert extra['status'] == 'unavailable' and extra['reason'] == 'customer_page_not_reached'
+    assert 'csrf' not in extra and 'cookies' not in extra

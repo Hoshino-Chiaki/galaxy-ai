@@ -1,4 +1,6 @@
-"""Discovery lists only tool, category, and description."""
+"""Short discovery index; exact-tool help renders the shared manual."""
+from .. import __name__ as _unused
+from ..manual import detail, index
 INPUT = {"type": "object", "properties": {
     "tool": {"type": "string", "minLength": 1},
     "category": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,63}$"}}, "additionalProperties": False}
@@ -9,9 +11,11 @@ OUTPUT = {"type": "object", "properties": {"data": {"type": "array", "items": {
 
 
 def register(registry):
-    @registry.tool(name="help", description="查看工具名称、分类和描述。", input_schema=INPUT, output_schema=OUTPUT)
+    @registry.tool(name="help", description="查看简短工具目录；help 工具名读取完整说明书、参数、返回及示例。", input_schema=INPUT, output_schema=OUTPUT)
     def help_tool(arguments):
         target = arguments.get("tool")
-        return {"data": [{"tool": tool["name"], "category": tool["category"], "description": tool["description"]}
-                         for tool in registry.describe(target, arguments.get("category"))
-                         if tool["name"] != "help" or target == "help"]}
+        rows = index(registry, target, arguments.get('category'))
+        if target is not None and target not in registry.categories():
+            for row in rows:
+                row['description'] = detail(registry, row['tool'])['markdown']
+        return {'data': rows}

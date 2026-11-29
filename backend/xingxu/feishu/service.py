@@ -184,7 +184,11 @@ class FeishuService:
         if self.bot:await self.bot.disconnect(user)
         return self.summary(user)
 
-    async def credentials(self, user, validate=lambda: None, *, domain=None, action=None):
+    async def credentials(self, user, validate=lambda: None, *, domain=None, action=None, arguments=None):
+        if domain == 'vc' and action in ('+meeting-join', '+meeting-leave', '+meeting-events'):
+            from .meetings import credentials
+            meeting = await credentials(self, user, validate, action, arguments or {})
+            if meeting is not None:return meeting
         if (domain,action) in APPLICATION_ONLY:
             return await self.application_credentials(user, validate, domain=domain, action=action)
         async with self.locks.setdefault(owner_key(user), asyncio.Lock()):
@@ -234,10 +238,12 @@ class FeishuService:
                 raise AuthFailure('feishu_identity_unavailable', '当前飞书员工身份不可用，请重新授权。', 403)
             token = await self.application.token(app)
             entry = DOMAINS[domain]['commands'][action] if domain is not None else None
+            if domain == 'vc' and action == '+meeting-events':
+                entry = {**entry, 'scopes':['vc:meeting.bot.join:write'], 'scope_mode':'all'}
             if entry and token['scope_known'] and not scopes_satisfied(entry, token['scope'].split()):
                 token = await self.application.token(app, force=True)
             if entry and token['scope_known'] and not scopes_satisfied(entry, token['scope'].split()):
-                raise AuthFailure('feishu_application_scope_required', '企业应用缺少考勤读取权限，请管理员开通 attendance:task:readonly 并发布。', 409)
+                raise AuthFailure('feishu_application_scope_required', '企业应用缺少操作所需的应用身份权限，请管理员在飞书开放平台开通并发布：'+', '.join(entry['scopes']), 409)
             current = validate()
             if isinstance(current, dict):
                 user = current
@@ -246,6 +252,7 @@ class FeishuService:
                 'scopes': token['scope'], 'identity': 'application', 'open_id': identity['open_id'],
                 'employee_id': management['employee_id'], 'employee_no': management['employee_no'],
                 'is_tenant_manager': management['is_tenant_manager'] is True,
+                'identity_verified': management.get('identity_verified') is True,
                 'attendance_access': self.attendance_access(user, management),
                 'revision': app['revision'], 'grant_id': personal['grant_id']}
 

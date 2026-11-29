@@ -3,10 +3,15 @@ import copy
 import secrets
 import time
 import asyncio
+import weakref
 from .auth import AuthFailure, digest
 
 
-def execution_slot(ai):
+def execution_slot(ai, scope=None):
+    if scope is not None:
+        if not hasattr(ai, '_channel_execution_slots'):
+            ai._channel_execution_slots = weakref.WeakValueDictionary()
+        return ai._channel_execution_slots.setdefault(tuple(scope), asyncio.Lock())
     if not hasattr(ai, '_channel_execution_slot'):
         ai._channel_execution_slot = asyncio.Lock()
     return ai._channel_execution_slot

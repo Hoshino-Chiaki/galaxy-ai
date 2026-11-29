@@ -236,14 +236,8 @@ class ClawbotService:
                 context_token=message['context_token'], processing=True)
         token = None
         try:
-            async with self.ai_slot:
-                if getattr(self.ai, 'runtime_name', None) == 'dsh':
-                    from ..dsh_runtime import worker_request
-                    while True:
-                        runtime = await worker_request({'command': 'status'})
-                        if runtime.get('ok') and not runtime.get('active') and not self.ai.running:
-                            break
-                        await asyncio.sleep(1)
+            from ..channel_identity import execution_slot
+            async with execution_slot(self.ai, ('wechat', actor['workspace_id'], actor['id'])):
                 user, raw = self.current(actor)
                 fresh = self.record(user)
                 if fresh.get('binding_id') != connection['binding_id'] or raw['auth_version'] != fresh['auth_version']:

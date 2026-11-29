@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { spawnSync } = require('child_process');
+const {navigateWithRedirect} = require('../backend/browser/navigation.cjs');
 const {createInteractiveSlider} = require('../backend/youzan/interactive-slider.cjs');
 const interactiveSlider = createInteractiveSlider();
 
@@ -334,7 +335,9 @@ async function finish(page, result, {nativeNavigation = false} = {}) {
       if (error.name !== 'TimeoutError') throw error;
     }
   }
-  if (!landed) await page.goto('https://account.youzan.com/login/fill', { waitUntil: 'domcontentloaded', timeout: 30000 });
+  if (!landed) await navigateWithRedirect(page, 'https://account.youzan.com/login/fill',
+    { waitUntil: 'domcontentloaded', timeout: 30000 },
+    url => url.origin === 'https://www.youzan.com' && url.pathname.startsWith('/v4/'));
   await saveAuthenticatedState(page, 'login_success_sid_saved');
 }
 
@@ -515,6 +518,9 @@ async function finish(page, result, {nativeNavigation = false} = {}) {
   report.result = 'browser_or_adapter_error';
   report.error_type = error.name;
   report.error_hint = message(String(error.message).split('\n')[0]);
+  report.runtime_error = /interrupted by another navigation|net::ERR_ABORTED/i.test(String(error.message)) ? 'navigation_interrupted'
+    : /Execution context was destroyed/i.test(String(error.message)) ? 'context_destroyed'
+    : error.name === 'TimeoutError' ? 'navigation_timeout' : 'other';
   report.failed_stage = stage;
 }).finally(async () => {
   if (!interactive && report.result === 'browser_or_adapter_error' && activePage) {
@@ -547,6 +553,7 @@ async function finish(page, result, {nativeNavigation = false} = {}) {
   process.exitCode = exits[report.result] ?? 23;
   process.stdout.write(JSON.stringify({ result: report.result, authenticated: report.authenticated,
     exit_code: process.exitCode, failed_stage: report.failed_stage,
+    runtime_error: report.runtime_error,
     slider_success: report.slider_success, login_code: report.login_code,
     ...(managed ? {} : { report: reportFile }) }) + '\n');
 });

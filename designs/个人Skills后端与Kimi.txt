@@ -1,0 +1,22 @@
+个人Skills后端（2026-11-29）
+源码：backend/xingxu/skills.py / skill_policy.py / skill_routes.py。
+CLI：galaxy-cli skill use --input '{"skill_id":"目录中的真实UUID"}'。
+
+每人自己的skills/library/{skill_id}保存上传包解压后的文件、元数据记录上传者user_id/账号/姓名；不允许在输入中指定所有者。上传支持SKILL.md或ZIP，SafeLoader解析YAML并拒绝重复键、锚点、对象标签；验证ZIP路径、链接、重复文件与解压大小。依赖PyYAML在全局后端虚拟环境安装，无个人Python环境。
+SKILL.md要求YAML头name、description及正文，可选metadata.display_name。name为英文小写/数字/连字符，display_name可中文。allowed-tools等声明只作原始文件保留，不能覆盖服务器策略。
+提示词附件与Skill共享25MiB，统一跨进程锁保护预留和提交；压缩大小预留，解压后重新按文件总量校验。运行快照另为个人512MiB缓存，删除对话时删除对应快照。
+
+默认只注入已启用技能的短目录，不读取所有附件。任务匹配时AI先skill.use，或前端传skill_ids让服务器预加载。激活资源固定在本对话只读/account-skills，按需读取；用于Excel工具时先复制到本人/workspace。现有个人提示词不自动迁移，避免未经确认清空员工配置。
+技能激活记录独立于聊天保存，取消/模型失败/压缩/重试不丢失；DSH每次模型请求重新注入已激活规则。只读限制持续整个对话，需要写业务系统另开普通对话。技能停用/删除不会把已激活对话变成可写。
+
+网关依据实际命令/操作执行只读白名单，再叠加本人现有权限；未知命令默认拒绝。允许读取、估算、导出业务数据，以及本地文件处理/Excel/本人文件发布；禁止业务系统修改及消息发送。客户分群export/cleanup涉及临时分群创建删除，故Skill模式只允许prepare/validate/estimate。订单与激励官方导出属于读取数据的导出任务，允许。Feishu按已固定目录中的risk=read判断，不因dry_run而放行写操作。
+DSH直接HTTP/HTTPS代理在Skill模式被拦截，含已建立隧道后续传输；业务读取只能通过鉴权的Galaxy工具。服务器串行化本轮技能激活与工具执行，防止同批调用绕过。Skill不能更换身份或读取其他人的目录。
+
+Kimi：官方资料核验为kimi-k3.1-pro，API https://api.moonshot.cn/v1。预置连接未启用、真实密钥为空、不会替换现有默认模型；管理员填写自己的密钥后启用。支持OpenAI兼容工具调用与reasoning_content，K3只传reasoning_effort，不传thinking。初始输出32768 Token。尚无用户密钥，因此真实模型付费调用未测试。
+官方参考：https://platform.kimi.com/docs/guide/kimi-k3-1-pro-quickstart.md
+官方参数：https://platform.kimi.com/docs/guide/use-thinking-models.md
+
+2026-11-29补充：公共与个人Skill
+上传scope=personal/shared，默认personal；旧数据不改为公共。同工作区公共索引保存在private/skills-shared/<workspace-hash>/index.json，仅记录服务器核验的发布者文件身份。原包仍按上传者计入25MiB总额。公共读取通过索引定位显式公开的单个技能包，不暴露上传者其他目录，不把其身份传给业务工具。业务权限和渠道凭证始终属于实际调用者。公共由上传者/现有管理员维护，个人仍只属于本人。
+GET /api/v1/skills支持scope=all/personal/shared，返回扁平skills及personal_skills/shared_skills；条目包含scope和can_manage。
+聊天@候选由前端从可见、已启用的列表产生；发送真实skill_ids，后端预加载并增加本轮明确选择提示。名称不参与身份匹配，同名用UUID区分。activation_source=user/auto区分用户明确指定与自动加载。选择不是授权提升，只读限制不变。

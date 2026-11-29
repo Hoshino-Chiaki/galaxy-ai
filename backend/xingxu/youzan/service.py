@@ -411,9 +411,12 @@ class YouzanService:
             raise AuthFailure('connection_required', '请先选择店铺并刷新有赞会话。', 409)
         secret = record.get("category_credentials", {}).get("secret")
         category = json.loads(self._decrypt(secret)) if secret else {}
-        return {"sid": self._decrypt(record["sid"]["secret"]), "csrf": self._decrypt(record["csrf"]["secret"]),
+        credentials = {"sid": self._decrypt(record["sid"]["secret"]), "csrf": self._decrypt(record["csrf"]["secret"]),
                 "kdt_id": record["kdt_id"], "shop_name": next((s["name"] for s in record.get("shops", []) if s["id"] == record["kdt_id"]), ""),
                 "cookies": category.get("cookies", {}), "origin": category.get("origin", "https://store.youzan.com")}
+        if isinstance(category.get('customer_export'), dict):
+            credentials['customer_export'] = category['customer_export']
+        return credentials
 
     async def _browser_login(self, account, password, profile, progress, **options):
         return await YouzanLoginAdapter(ROOT)(account, password, profile, progress, **options)

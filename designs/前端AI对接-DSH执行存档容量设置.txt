@@ -1,0 +1,31 @@
+只修改现有 AI设置 → 高级设置，不新增页面，不修改聊天或登录UI。
+
+后端已扩展同一个高级设置接口：
+GET /api/v1/admin/ai → advanced
+PUT /api/v1/admin/ai/advanced → 保存完整高级设置对象
+继续使用已有 admin.settings / admin.advanced 桌面IPC，不增加IPC。
+权限仍为 ai:configure，仅管理员可修改；适用于所有账号，新任务立即读取。
+
+新增3个字段，均为正整数，单位MiB（1024×1024字节），不设置前端max，不允许0、负数、小数：
+1. dsh_account_storage_mb，默认512
+   标签：每账号执行存档容量（MiB）
+   说明：DSH为该账号全部对话保存的执行现场总量，包含工作文件和会话日志。
+2. dsh_workspace_mb，默认128
+   标签：单次执行工作区容量（MiB）
+   说明：保存及恢复一次执行现场时允许的工作文件总量。
+3. dsh_session_mb，默认64
+   标签：单次执行会话存档容量（MiB）
+   说明：一次执行现场中的DSH会话记录总量，与模型Token上下文预算分开。
+
+推荐放在已有高级设置表单内的“执行存档”分组，复用当前样式。
+原6个高级字段及其现有校验保持不变。
+AdvancedSettings.tsx的Settings类型增加上述3个number字段；fields.max改为可选，仅旧字段设置现有max。
+从服务器读取advanced的全部字段，保存时完整提交，不能丢弃新字段。
+说明应明确：这些值控制执行现场；上传文件空间和已经发布的Excel下载文件由原有文件存储管理。
+不要自动删除对话、缓存、附件或旧执行现场，不提供本次未要求的自动清理功能。
+
+后端超限会返回dsh_storage_limit，诊断包含stage、detail、actual_bytes、limit_bytes。
+detail可能为account_storage_limit、checkpoint_total_limit、checkpoint_file_too_large。
+沿用现有错误展示即可，不需要在本次新增弹窗或重新执行按钮。
+
+验证：修改后刷新可回显；保存9个字段；普通员工不能修改；大于原128MiB的账号存档值能正常保存。

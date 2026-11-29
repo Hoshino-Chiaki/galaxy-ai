@@ -100,9 +100,9 @@ def test_global_prompt_server_context_and_cross_user_history(setup):
     # Current server policy can add category, date and clarification instructions.
     assert roles[-3:] == ["user", "assistant", "user"]
     assert roles[:-3] and all(role == 'system' for role in roles[:-3])
-    from galaxy_cli.tool_categories import TASK_SYSTEM_PROMPT
-    assert any(item == {'role': 'system', 'content': '【工具分类：任务系统】\n' + TASK_SYSTEM_PROMPT}
-               for item in requests[-1][2]['messages'])
+    from xingxu.tool_manual import NAVIGATION
+    assert {'role': 'system', 'content': NAVIGATION} in requests[-1][2]['messages']
+    assert not any('【工具分类：' in item.get('content', '') for item in requests[-1][2]['messages'])
     invalid = client.post("/api/v1/chat/send", headers=employee, json={"message": "override", "system_prompt": "wrong"})
     assert invalid.status_code == 422
     assert client.delete(f"/api/v1/chat/conversations/{cid}", headers=employee).status_code == 200
@@ -143,7 +143,7 @@ def test_concurrent_users_and_same_conversation_busy_are_isolated(tmp_path):
 
     service = AiService(tmp_path, httpx.MockTransport(upstream))
     service.save_provider(ProviderInput(**PROVIDER))
-    a, b = {"id": "user-a", "workspace_id": "default"}, {"id": "user-b", "workspace_id": "default"}
+    a, b = {"id": "user-a", "username": "user-a", "workspace_id": "default"}, {"id": "user-b", "username": "user-b", "workspace_id": "default"}
 
     async def run():
         first, second = await asyncio.gather(service.send(a, ChatInput(message="a-only")), service.send(b, ChatInput(message="b-only")))

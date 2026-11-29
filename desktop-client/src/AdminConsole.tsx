@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Check, CheckCircle2, Cpu, Eye, EyeOff, KeyRound, LoaderCircle, Pencil, Play, Plus, Save, Star, TerminalSquare, Trash2, X } from 'lucide-react'
 import ToolsHelp from './ToolsHelp'
-import ToolPrompts from './ToolPrompts'
 import DeepseekBalance from './components/DeepseekBalance'
 import AdvancedSettings from './components/AdvancedSettings'
 import StorageSettings from './components/StorageSettings'
@@ -9,14 +8,14 @@ import PersonalPrompt from './components/PersonalPrompt'
 import { service } from './service'
 import './console.css'
 
-type ProviderForm = { id?: string; name: string; base_url: string; api_key: string; model: string; max_tokens: number | null; enabled: boolean }
+type ProviderForm = { id?: string; has_api_key?: boolean; name: string; base_url: string; api_key: string; model: string; max_tokens: number | null; enabled: boolean }
 const blankProvider = (): ProviderForm => ({ name: '', base_url: '', api_key: '', model: '', max_tokens: null, enabled: true })
 
 export default function AdminConsole({ personalOnly = false, canPersonalPrompt = false }: { personalOnly?: boolean; canPersonalPrompt?: boolean }) {
   const [config, setConfig] = useState<AiSettings | null>(null)
-  type AiTab = 'models' | 'prompt' | 'personal' | 'tools' | 'tool-prompts' | 'advanced' | 'storage'
+  type AiTab = 'models' | 'prompt' | 'personal' | 'tools' | 'advanced' | 'storage'
   const [aiTab, setAiTab] = useState<AiTab>(personalOnly ? 'personal' : 'models')
-  const tabs: AiTab[] = [...(!personalOnly ? ['models', 'prompt'] as const : []), ...(canPersonalPrompt ? ['personal'] as const : []), ...(!personalOnly ? ['tools', 'tool-prompts', 'advanced', 'storage'] as const : [])]
+  const tabs: AiTab[] = [...(!personalOnly ? ['models', 'prompt'] as const : []), ...(canPersonalPrompt ? ['personal'] as const : []), ...(!personalOnly ? ['tools', 'advanced', 'storage'] as const : [])]
   const [prompt, setPrompt] = useState('')
   const [form, setForm] = useState<ProviderForm | null>(null)
   const [showKey, setShowKey] = useState(false)
@@ -54,7 +53,7 @@ export default function AdminConsole({ personalOnly = false, canPersonalPrompt =
   }, [form?.id, !!form, saving])
 
   function edit(provider?: AiProvider) {
-    setForm(provider ? { id: provider.id, name: provider.name, base_url: provider.base_url, model: provider.model,
+    setForm(provider ? { id: provider.id, has_api_key: provider.has_api_key, name: provider.name, base_url: provider.base_url, model: provider.model,
       max_tokens: provider.max_tokens, enabled: provider.enabled, api_key: '' } : blankProvider())
     setShowKey(false); setFormError(''); setSuccess('')
   }
@@ -62,12 +61,15 @@ export default function AdminConsole({ personalOnly = false, canPersonalPrompt =
   async function saveProvider(event: FormEvent) {
     event.preventDefault()
     if (!form || saving) return
-    if (!form.name.trim() || !form.base_url.trim() || !form.model.trim() || (!form.id && !form.api_key.trim())) {
-      setFormError('请填写名称、Base URL、模型和 API Key。'); return
+    if (!form.name.trim() || !form.base_url.trim() || !form.model.trim()) {
+      setFormError('请填写名称、Base URL 和模型。'); return
+    }
+    if (form.enabled && !form.has_api_key && !form.api_key.trim()) {
+      setFormError('启用此连接前请先填写 API Key。'); return
     }
     setSaving(true); setFormError('')
     try {
-      const { id, ...provider } = form
+      const { id, has_api_key: _hasKey, ...provider } = form
       await service(id ? 'admin.updateProvider' : 'admin.addProvider', id ? { id, provider } : provider)
       if (!alive.current) return
       if (id) setTestResults(value => { const next = { ...value }; delete next[id]; return next })
@@ -130,8 +132,6 @@ export default function AdminConsole({ personalOnly = false, canPersonalPrompt =
           {!personalOnly && <>
           <button id="ai-tab-tools" type="button" role="tab" aria-selected={aiTab === 'tools'} aria-controls="ai-tools-panel" tabIndex={aiTab === 'tools' ? 0 : -1}
             onClick={() => { setAiTab('tools'); setSuccess(''); setError('') }}><TerminalSquare size={14} />工具列表</button>
-          <button id="ai-tab-tool-prompts" type="button" role="tab" aria-selected={aiTab === 'tool-prompts'} aria-controls="ai-tool-prompts-panel" tabIndex={aiTab === 'tool-prompts' ? 0 : -1}
-            onClick={() => { setAiTab('tool-prompts'); setSuccess(''); setError('') }}><Pencil size={13} />工具提示词</button>
           <button id="ai-tab-advanced" type="button" role="tab" aria-selected={aiTab === 'advanced'} aria-controls="ai-advanced-panel" tabIndex={aiTab === 'advanced' ? 0 : -1}
             onClick={() => { setAiTab('advanced'); setSuccess(''); setError('') }}><TerminalSquare size={14} />高级设置</button>
           <button id="ai-tab-storage" type="button" role="tab" aria-selected={aiTab === 'storage'} aria-controls="ai-storage-panel" tabIndex={aiTab === 'storage' ? 0 : -1}
@@ -147,9 +147,9 @@ export default function AdminConsole({ personalOnly = false, canPersonalPrompt =
             <div className="provider-key-state"><KeyRound size={11} />{provider.has_api_key ? '密钥已配置' : '未配置密钥'}<span className={provider.enabled ? 'provider-enabled' : ''}>{provider.enabled ? '已启用' : '已停用'}</span></div>
             {/^(https:\/\/api\.deepseek\.com)(:443)?(\/(v1)?(\/chat\/completions)?\/?|)$/.test(provider.base_url) && provider.has_api_key && <DeepseekBalance key={provider.id + '-' + provider.updated_at} id={provider.id} />}
             {testResults[provider.id] && <div className={`provider-test-result${testResults[provider.id].success ? ' success' : ''}`} role="status">{testResults[provider.id].message}</div>}
-            <div className="provider-card-actions"><button type="button" className="console-ghost test-provider" onClick={() => { void testProvider(provider.id) }} disabled={!!testing || !provider.enabled}>
+            <div className="provider-card-actions"><button type="button" className="console-ghost test-provider" onClick={() => { void testProvider(provider.id) }} disabled={!!testing || !provider.enabled || !provider.has_api_key}>
               {testing === provider.id ? <LoaderCircle size={13} className="spin" /> : <Play size={12} />} {testing === provider.id ? '测试中' : '测试连接'}</button>
-              <div className="provider-icon-actions">{config.default_provider_id !== provider.id && provider.enabled && <button type="button" className="chat-header-action" title="设为默认" aria-label={`将 ${provider.name} 设为默认`} onClick={() => { void makeDefault(provider.id) }}><Star size={14} /></button>}
+              <div className="provider-icon-actions">{config.default_provider_id !== provider.id && provider.enabled && provider.has_api_key && <button type="button" className="chat-header-action" title="设为默认" aria-label={`将 ${provider.name} 设为默认`} onClick={() => { void makeDefault(provider.id) }}><Star size={14} /></button>}
                 <button type="button" className="chat-header-action" title="编辑" aria-label={`编辑 ${provider.name}`} onClick={() => edit(provider)}><Pencil size={14} /></button>
                 <button type="button" className="chat-header-action" title="删除" aria-label={`删除 ${provider.name}`} onClick={() => setConfirmDelete(provider.id)}><Trash2 size={14} /></button></div>
             </div>
@@ -160,7 +160,6 @@ export default function AdminConsole({ personalOnly = false, canPersonalPrompt =
         {aiTab === 'personal' && canPersonalPrompt && <PersonalPrompt />}
         {aiTab === 'storage' && <StorageSettings />}
         {aiTab === 'tools' && <ToolsHelp />}
-        {aiTab === 'tool-prompts' && <ToolPrompts />}
         {aiTab === 'prompt' && <form id="ai-prompt-panel" className="console-section prompt-section" role="tabpanel" aria-labelledby="ai-tab-prompt" onSubmit={savePrompt}>
           <div className="console-section-heading"><h2>全局提示词</h2><span>对所有用户生效</span></div>
           <p className="console-section-description">设置 AI 的身份、语气与回复规则。</p>
@@ -179,7 +178,7 @@ export default function AdminConsole({ personalOnly = false, canPersonalPrompt =
           <div className="console-form-grid"><div className="console-field"><label htmlFor="provider-name">名称</label><input ref={nameInput} id="provider-name" value={form.name} maxLength={80} disabled={saving} placeholder="为这个 AI 起个名字" onChange={event => setForm({ ...form, name: event.target.value })} /></div>
             <div className="console-field"><label htmlFor="provider-model">模型</label><input id="provider-model" value={form.model} maxLength={160} disabled={saving} placeholder="供应商提供的模型 ID" onChange={event => setForm({ ...form, model: event.target.value })} /></div></div>
           <div className="console-field"><label htmlFor="provider-base-url">Base URL</label><input id="provider-base-url" value={form.base_url} maxLength={1024} disabled={saving} placeholder="https://api.example.com/v1" onChange={event => setForm({ ...form, base_url: event.target.value })} /><span className="console-field-hint">支持 Chat Completions 兼容接口。</span></div>
-          <div className="console-field"><label htmlFor="provider-api-key">API Key{form.id && <span>留空保持原密钥</span>}</label><div className="console-key-input"><input id="provider-api-key" type={showKey ? 'text' : 'password'} value={form.api_key} maxLength={4096} disabled={saving} autoComplete="off" spellCheck={false} placeholder={form.id ? '已配置 · 不显示原密钥' : '输入 API Key'} onChange={event => setForm({ ...form, api_key: event.target.value })} /><button type="button" aria-label={showKey ? '隐藏 API Key' : '显示 API Key'} onClick={() => setShowKey(value => !value)}>{showKey ? <EyeOff size={16} /> : <Eye size={16} />}</button></div></div>
+          <div className="console-field"><label htmlFor="provider-api-key">API Key{form.has_api_key ? <span>留空保持原密钥</span> : form.id ? <span>未配置密钥，启用前需填写</span> : null}</label><div className="console-key-input"><input id="provider-api-key" type={showKey ? 'text' : 'password'} value={form.api_key} maxLength={4096} disabled={saving} autoComplete="off" spellCheck={false} placeholder={form.has_api_key ? '已配置 · 不显示原密钥' : '输入 API Key'} onChange={event => setForm({ ...form, api_key: event.target.value })} /><button type="button" aria-label={showKey ? '隐藏 API Key' : '显示 API Key'} onClick={() => setShowKey(value => !value)}>{showKey ? <EyeOff size={16} /> : <Eye size={16} />}</button></div></div>
           <div className="console-form-grid"><div className="console-field"><label htmlFor="provider-max-tokens">最大输出 Token（可留空）</label><input type="number" id="provider-max-tokens" min={1} placeholder="供应商默认" value={form.max_tokens ?? ''} disabled={saving} onChange={event => setForm({ ...form, max_tokens: event.target.value === '' ? null : Number(event.target.value) })} /></div>
             <label className="console-toggle"><input type="checkbox" checked={form.enabled} disabled={saving} onChange={event => setForm({ ...form, enabled: event.target.checked })} /><span><Check size={12} /></span>启用此连接</label></div>
           <div className="console-form-error" role="status">{formError}</div>

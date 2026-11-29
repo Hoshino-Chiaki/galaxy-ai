@@ -74,6 +74,18 @@ class FileService:
             'cache_identity':{'user_id':user['id'],'workspace_id':user['workspace_id']},
             'permissions':list(user['permissions'])}
 
+    def inspection_context(self, user):
+        # 权限点：路径只由当前登录身份构造，不能由AI提供其他账号根目录。
+        if 'file:read' not in user['permissions']:
+            raise AuthFailure('forbidden', '当前账号没有读取表格资料的权限。', 403)
+        workspace = self.workspace(user)
+        roots = {'/workspace': str(workspace), '/account-cache': str(self.cache(user))}
+        if (workspace/'library').is_dir():roots['/account-files'] = str(workspace/'library')
+        if 'ai:prompt:configure' in user['permissions']:
+            prompts = self.account_root(user)/'prompts/library'
+            if prompts.is_dir():roots['/account-prompts'] = str(prompts)
+        return {'inspection_roots': roots}
+
     def inspect_source(self, user, relative):
         try:
             with source_file(self.workspace(user), relative) as descriptor:
@@ -202,6 +214,32 @@ class FileService:
             return descriptor
         except (KeyError, TypeError, ValueError, OSError, zipfile.BadZipFile):
             raise AuthFailure('invalid_export', '生成文件无效或超出 20 MB 限制。', 502) from None
+
+    def execution_file(self, user, identifier, conversation_id, events):
+        """Read a published result in its own chat, including a still-running turn."""
+        if 'file:read' not in user['permissions']:
+            raise AuthFailure('forbidden', '没有读取文件权限。', 403)
+        with scoped(self.repo, user, write=False) as state:
+            item = state['files'].get(str(identifier))
+            if (not item or item['user_id'] != user['id'] or item['workspace_id'] != user['workspace_id']
+                    or item['conversation_id'] != str(conversation_id)):
+                raise AuthFailure('not_found', '文件不属于当前账号和对话。', 404)
+            item = dict(item)
+        live = any(e.get('command') in ('galaxy-cli excel create', 'galaxy-cli file publish')
+            and e.get('status') == 'success' and e.get('result', {}).get('file_id') == str(identifier) for e in events)
+        if live:
+            name = item.get('stored_name', str(identifier)+'.xlsx')
+            if not self._valid_name(name):raise AuthFailure('not_found', '文件不可用。', 404)
+            path = self.published_root(user)/name
+        else:
+            path, _ = self.resolve(user, identifier)
+        try:
+            with source_file(path.parent, path.name) as descriptor:
+                if regular_file(descriptor).st_size != item['size']:
+                    raise AuthFailure('file_changed', '成果文件已变化，不能继续读取。', 409)
+        except (ToolError, OSError):
+            raise AuthFailure('file_unavailable', '成果文件不可用，请核对本对话已发布的文件。', 410) from None
+        return path, {**item, 'purpose': '本对话已发布的成果文件，供当前任务继续处理。'}
 
     def resolve(self, user, identifier):
         if 'file:read' not in user['permissions']:

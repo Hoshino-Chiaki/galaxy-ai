@@ -14,6 +14,8 @@ from .registry import ToolError
 from . import feishu_capabilities as capabilities
 from .feishu_errors import raise_upstream
 from .tools.feishu.authorized_users import INPUT as AUTHORIZED_USERS_INPUT, normalize as normalize_authorized_users
+from .tools.feishu.meeting_join import INPUT as MEETING_JOIN_INPUT, normalize as normalize_meeting_join
+from .product_classification import INPUT as PRODUCT_CLASSIFY_INPUT, normalize as normalize_product_classify
 
 ROOT = Path(__file__).resolve().parents[3]
 BINARY = ROOT/'backend/feishu/bin/lark-cli'
@@ -22,6 +24,8 @@ PAGE = {'page_size':{'type':'integer','minimum':1,'maximum':20},'page_token':{'t
 RESOURCE = {'type':'string','minLength':1,'maxLength':2048}
 INPUTS = {
  'authorized-users':AUTHORIZED_USERS_INPUT,
+ 'meeting-join':MEETING_JOIN_INPUT,
+ 'product-classify':PRODUCT_CLASSIFY_INPUT,
  'search':{'type':'object','properties':{'query':QUERY,**PAGE},'additionalProperties':False},
  'document-get':{'type':'object','properties':{'document':RESOURCE,'scope':{'enum':['outline','keyword','section']},
      'keyword':{'type':'string','maxLength':300},'start_block_id':{'type':'string','pattern':'^[A-Za-z0-9_-]{1,200}$'}},'required':['document'],'additionalProperties':False},
@@ -42,7 +46,9 @@ def resource(value, *, document=False):
 
 
 def normalize(name, arguments):
+    if name=='product-classify':return normalize_product_classify(arguments)
     if name=='authorized-users':return normalize_authorized_users(arguments)
+    if name=='meeting-join':return normalize_meeting_join(arguments)
     if name in capabilities.DOMAINS:return capabilities.normalize(name,arguments)
     if name not in INPUTS or not isinstance(arguments,dict) or not Draft202012Validator(INPUTS[name]).is_valid(arguments):
         raise ToolError('invalid_input','飞书参数无效，请先查看该工具 help。')
@@ -77,14 +83,21 @@ def cli_arguments(name, value):
 
 def invoke(name, arguments):
     value=normalize(name,arguments)
+    if name=='product-classify':
+        from .product_classification import run
+        return run(value,read_context())
     if name in capabilities.DOMAINS and value['action']=='help':return capabilities.describe(name,value)
     frame=read_context()
     credentials=frame.get('categories',{}).get('feishu',{})
     if not all(isinstance(credentials.get(k),str) and credentials[k] for k in ('app_id','access_token')):
         raise ToolError('feishu_connection_required','请先在控制台飞书页面授权当前账号。',1)
-    application = (name, value.get('action')) in capabilities.APPLICATION_ONLY
-    if application:
+    operation = (name, value.get('action'))
+    application = operation in capabilities.APPLICATION_ONLY or (operation in capabilities.APPLICATION_OPTIONAL and credentials.get('identity') == 'application')
+    if application and name == 'attendance':
         from .tools.feishu.attendance import prepare
+        value = prepare(value, credentials)
+    elif application and name == 'vc':
+        from .tools.feishu.vc import prepare
         value = prepare(value, credentials)
     elif credentials.get('identity') == 'application':
         raise ToolError('feishu_identity_denied', '当前工具不允许使用应用身份。',1)

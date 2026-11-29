@@ -16,7 +16,7 @@ with tempfile.TemporaryDirectory(prefix='feishu-command-check-') as temporary:
     entries=[e for d in catalog['domains'].values() for e in d['commands'].values()]
     def check(entry):
         context=json.loads(frame)
-        context['identity']='application' if entry['path']==['attendance','user_tasks','query'] else 'user'
+        context['identity']='application' if entry['path'] in (['attendance','user_tasks','query'], ['vc','+meeting-join'], ['vc','+meeting-leave']) else 'user'
         result=subprocess.run([str(binary),*entry['path'],'--help'],input=json.dumps(context),text=True,capture_output=True,timeout=30,env=env)
         return '/'.join(entry['path']),result.returncode,result.stdout[:100] if result.returncode else ''
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:results=list(pool.map(check,entries))

@@ -20,7 +20,7 @@ from galaxy_cli.tools.youzan.order_export import normalize
 from xingxu.tools import help_arguments,help_visible
 
 
-@pytest.mark.parametrize("mode", ["sms", "page", "cached", "oldclient", "rejected"])
+@pytest.mark.parametrize("mode", ["sms", "page", "cached", "oldclient", "rejected", "slider", "challenge", "ticket_missing"])
 def test_native_export_auto_sms_private_input_and_download(tmp_path, mode):
     async def run():
         user={'id':'u','workspace_id':'w','username':'employee','permissions':['youzan:order:read','ai:chat','file:read']}
@@ -47,28 +47,48 @@ def test_native_export_auto_sms_private_input_and_download(tmp_path, mode):
                 polls+=1
                 return httpx.Response(200,json={'response':{'hasNext':False,'list':[{'id':123,'kdtId':94598170,'exportState':1 if polls==1 else 10,'url':'' if polls==1 else 'https://yz-trade-private.yzcdn.cn/private_file/trade_export/result.csv?e=1&token=private-file-secret','fileName':'result.csv'}]}})
             if path.endswith('/sms/cache.json'):
-                assert request.url.params['csrf_token']=='export-csrf'
+                assert request.url.params['csrf_token']==('sdk-export-csrf' if verified and mode!='cached' else 'export-csrf')
                 return httpx.Response(200,json={'code':0,'data':{'method':'NO_CERT' if verified else 'SMS_CERT'}})
             if path.endswith('/sms/send.json'):
+                assert request.url.params.get('ticket')=='fresh-sdk-ticket'
+                if mode=='ticket_missing':return httpx.Response(200,json={'code':12345,'msg':'参数 ticket 不能为空，确认是否经过行为验证'})
                 return httpx.Response(200,json={'code':400,'message':'需要人工安全验证'}) if mode=='rejected' else httpx.Response(200,json={'code':0,'data':{'success':True}})
             if path.endswith('/sms/check.json'):
-                body=parse_qs(request.content.decode());assert body['smsCaptcha']==['461237'];verified=True
+                body=parse_qs(request.content.decode());assert body['smsCaptcha']==['461237']
+                assert body['csrf_token']==['sdk-export-csrf'] and request.headers['user-agent']=='official-page-agent'
+                verified=True
                 return httpx.Response(200,json={'code':0,'data':{'success':True}})
             if path.endswith('result.csv'):
                 assert verified
                 out=io.StringIO();w=csv.writer(out);w.writerow(HEADERS);w.writerow(['E1','商品','交易完成','交易完成','现金支付','普通订单'])
                 return httpx.Response(200,content=out.getvalue().encode('utf-8-sig'))
             raise AssertionError(path)
-        manager=Verifications();files=FileService(tmp_path);export=OrderExports(yz,files,manager,transport=httpx.MockTransport(handler),sleep=lambda _:asyncio.sleep(0))
+        manager=Verifications();files=FileService(tmp_path)
+        async def sms_sender(client,credentials,download,account,check):
+            check()
+            if mode in ('slider','challenge'):return {'status':'slider_required' if mode=='slider' else 'challenge_required'}
+            await export.request(client,'GET','https://account.youzan.com/api/captcha/sms/send.json',params={'ticket':'fresh-sdk-ticket'})
+            client.cookies.set('bifrost_csrf_token','sdk-export-csrf',domain='.youzan.com',path='/')
+            client.headers['User-Agent']='official-page-agent'
+            return {'status':'sent'}
+        export=OrderExports(yz,files,manager,transport=httpx.MockTransport(handler),sleep=lambda _:asyncio.sleep(0),sms_sender=sms_sender)
         ctx=ExecutionContext('u','w',tuple(user['permissions']),'conversation','fixture',verification_inputs=True)
         body=normalize({'start_time':'2026-11-16 00:00:00','end_time':'2026-11-22 23:59:59'})
         result=await export.run(user,ctx,body,credentials,lambda:None,interactive=mode!="oldclient")
         if mode not in ("sms","page"):
-            expected={"cached":"downloaded","oldclient":"verification_client_required","rejected":"verification_send_failed"}[mode]
+            expected={"cached":"downloaded","oldclient":"verification_client_required","rejected":"verification_send_failed","ticket_missing":"verification_send_failed","slider":"slider_required","challenge":"challenge_required"}[mode]
             assert result["status"]==expected and result["job_id"]
-            assert sum(r.url.path.endswith("/sms/send.json") for r in requests)==(1 if mode=="rejected" else 0)
+            assert sum(r.url.path.endswith("/sms/send.json") for r in requests)==(1 if mode in ("rejected","ticket_missing") else 0)
             assert not manager.entries
-            if mode=="rejected":assert result["error"]["code"]=="youzan_security_required"
+            if mode=='rejected':assert result['error']['code']=='youzan_security_required'
+            if mode=='ticket_missing':assert result['error']['code']=='youzan_ticket_required'
+            if mode in ('slider','challenge'):
+                assert result['sms_sent'] is False and result['error']['code']=='youzan_'+expected
+                assert export.load(user,result['job_id'])['status']==expected
+                assert result['needs_processing'] is True and export.load(user,result['job_id'])['needs_processing'] is True
+                assert '待处理' in result['error']['message']
+                again=await export.run(user,ctx,normalize({'action':'resume','job_id':result['job_id']}),credentials,lambda:None,interactive=True)
+                assert again['status']==expected and sum(r.url.path.endswith('/export') for r in requests)==1
             return
         assert result['status']=='verification_required'
         assert sum(r.url.path.endswith('/sms/send.json') for r in requests)==1  # sent before any input tool

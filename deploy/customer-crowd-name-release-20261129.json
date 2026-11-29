@@ -1,0 +1,22 @@
+{
+  "feature": "temporary_customer_crowd_short_random_name",
+  "files": {
+    "galaxy-cli/src/galaxy_cli/youzan_segment/jobs.py": "c66f71d7f9402b353afa441565a7367a5bcab16c758740c38e6f646cbe582645",
+    "galaxy-cli/tests/test_customer_segment_jobs.py": "ae67dc50aa9f95c55a526953c51733565c778d4759b78e16edbf56e26544e954",
+    "designs/有赞客户分群基础层.txt": "ab54d3314b65ab4d7a4b9f6c9bb456128eb9be64f9eced0d2e9f388404e48708"
+  },
+  "status": "deployed",
+  "deployed_at": "2026-11-29T00:31:43.057252+08:00",
+  "backup": "/opt/galaxy-ai/backups/customer-crowd-name-20261129-003143",
+  "tests_passed": 52,
+  "service_restarted": false,
+  "health": {
+    "status": "ok",
+    "service": "galaxy-ai",
+    "version": "0.1.0",
+    "storage": "mysql+account-files"
+  },
+  "login_and_verification_unchanged": true,
+  "temporary_name_length": 28,
+  "platform_name_limit": 30
+}

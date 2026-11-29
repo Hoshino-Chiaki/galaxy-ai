@@ -1,0 +1,53 @@
+{
+  "feature": "youzan.customer-segment",
+  "files": {
+    "backend/xingxu/ai.py": "fc8b34b1111038a8f73b60360feae669c62a628a8562e458d6e2ce9bfa5eed06",
+    "backend/xingxu/tools.py": "55918169e797c6c45adbe1af4925d55f996cbf5b98a26d6e0078ae6c04e54f9a",
+    "backend/xingxu/tool_cache.py": "22e0195b4d5089408a35286a58454f42007b339446b53d33abe8f8e8a6cba741",
+    "backend/xingxu/youzan/commands.py": "974408d5492cb4a3c7576072fb178e7b4cb4a61f40c50afff3a86c6876255a79",
+    "backend/xingxu/youzan/tool_runtime.py": "7f6adc7f91769f6c87f3577c131ee675aa3d7f2505805d1d66d413f58570dfdb",
+    "backend/xingxu/youzan/http.py": "e0f46a46b747568fb3cbfe0d3ae78fbe6468040349865c00fae975f0a812f881",
+    "backend/xingxu/youzan/service.py": "5fe1d5060857d55ddc0be1762c36dbc7b12f3529891dede958d0cecfa40cdd2c",
+    "backend/xingxu/youzan/sessions.py": "e824bf98a5f54d71867c359943f2a05e7510eb485cccd885436f6318fb3eac5e",
+    "backend/xingxu/youzan/customer_export_context.py": "58a31f5050d14b117f755d20c69e73ece54bd4cae6db98982f45d5cf66d4970f",
+    "galaxy-cli/src/galaxy_cli/tools/youzan/customer_segment.py": "3e15b6222c4644856514fc6e47636f06c56a632d7c6c9736e46572ed2168fe93",
+    "backend/tests/test_customer_segment_gateway.py": "63b4d651f2e16936ab12f69d7214cb08fd1f155fe0ee7ac7bef78c96a876edf6",
+    "backend/tests/test_customer_export_context.py": "9c0fbcb31029744f20a63fa065211c8a6538d89d3397e301ae56b582db248c57",
+    "backend/tests/test_multi_shop.py": "eb79f1e35d19263e7f5eabdbb9530f990bc4ca6bac84d9b94af34c41e77f9407",
+    "galaxy-cli/tests/test_customer_segment.py": "559e3d30c856b3f12ed886373e06aa0b3f48b144a095579ce386d177574cf721",
+    "galaxy-cli/tests/test_customer_segment_jobs.py": "c2d4cc100af9bbd99135f1bcead7c58ca705d2b787d0b2ca166e6ef49f9f94bd",
+    "galaxy-cli/tests/test_customer_segment_context.py": "93c3b1d6d46c9f3041116eb15426137dde10346e81a95840cbbc2888935f211c",
+    "galaxy-cli/tests/test_cli.py": "82a5ced89b2522f0b7983e90e07fed6c39a00785cace2218e05c37e9a5127e72",
+    "galaxy-cli/tests/test_youzan.py": "cbc8b025a05b288011c4a6259592a8954a407bd01cbec1edac34399f08a4a6e1",
+    "galaxy-cli/tests/fixtures/customer_segment.json": "25d624b2c004e92da738f08f8374adfeb11ced9ab561da786926d3e652d8eede",
+    "designs/有赞客户分群基础层.txt": "192b8014378846a5c8b2198f14c810876f678b7c699960244401e7fde68035ce",
+    "galaxy-cli/src/galaxy_cli/youzan_segment/__init__.py": "ebe786727af53808db3022a6758fa76753dc92de50875c4fa684141fcaa43ba3",
+    "galaxy-cli/src/galaxy_cli/youzan_segment/catalog.py": "d317559bfd6f0305ee8980a5b87cf1bcfb5233237248217d2c0db2acf2397191",
+    "galaxy-cli/src/galaxy_cli/youzan_segment/client.py": "d6f12b1ec0398d58054ce5e7c8c72ccc5ceb7a16f9992923d556acb838564764",
+    "galaxy-cli/src/galaxy_cli/youzan_segment/compiler.py": "814a5f547fe4cf25cd540b0e76a35bf019104e2c4ac36685c19015e23f1c84c8",
+    "galaxy-cli/src/galaxy_cli/youzan_segment/conditions.py": "dc96c25ebe46ab39175d1ae11665ae69a916aedcc1b2f2cf626a5ce488295c70",
+    "galaxy-cli/src/galaxy_cli/youzan_segment/export_options.py": "472b4a1442adb1702b4c73425d1eac413ec821a29840424239879e0c343e87f7",
+    "galaxy-cli/src/galaxy_cli/youzan_segment/field_guide.py": "ff37cde5085c0d645f1260fb4087c5ec02153c869edad839c7112a5ad981e538",
+    "galaxy-cli/src/galaxy_cli/youzan_segment/jobs.py": "316725b0ca34719f13241f5099c53cc93c1ba12bd70e24dd3f242853b2979506"
+  },
+  "status": "deployed",
+  "deployed_at": "2026-11-28T23:57:55.936187+08:00",
+  "backup": "/opt/galaxy-ai/backups/customer-segment-20261128-235752",
+  "health": {
+    "status": "ok",
+    "service": "galaxy-ai",
+    "version": "0.1.0",
+    "storage": "mysql+account-files"
+  },
+  "login_and_verification_unchanged": true,
+  "verified_at": "2026-11-28T23:59:21.621504+08:00",
+  "verification": {
+    "source_hashes": "passed",
+    "cli_live_help": "passed",
+    "plain_export_field_codes": "passed",
+    "count_only_rule": "passed",
+    "permissions_and_single_shop_scope": "passed",
+    "real_crowds_created": 0,
+    "real_exports_created": 0
+  }
+}

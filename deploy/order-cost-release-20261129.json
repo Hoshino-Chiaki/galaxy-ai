@@ -1,0 +1,163 @@
+{
+  "created_at": "2026-11-29T18:25:21.828282+08:00",
+  "release": "order-cost-20261129",
+  "files": [
+    {
+      "path": "galaxy-cli/src/galaxy_cli/gjp/order_schema.py",
+      "sha256": "b542fa8098b6e4cb76a84eefa1a9a7a52d05549f03f789e6f9994e0df45f357f",
+      "expected_server_sha256": null
+    },
+    {
+      "path": "galaxy-cli/src/galaxy_cli/gjp/order_cost.py",
+      "sha256": "2334ea4ec92e95c06fabb181407d7c9da637e9807ad3673c60e1bf0748134b4b",
+      "expected_server_sha256": null
+    },
+    {
+      "path": "galaxy-cli/src/galaxy_cli/gjp/order_profit.py",
+      "sha256": "4d9afc89927fc0070d887964830582f6b393958168c70892629576e72e9b608f",
+      "expected_server_sha256": null
+    },
+    {
+      "path": "galaxy-cli/src/galaxy_cli/tools/gjp/order_cost.py",
+      "sha256": "8c4cf38b3d7d6026234565732ab526617bb4ad8167d356935cd0aa51fd46b68f",
+      "expected_server_sha256": null
+    },
+    {
+      "path": "galaxy-cli/src/galaxy_cli/tools/gjp/order_profit.py",
+      "sha256": "6c6014b03f526fafc304765700e162dea23078e1dd93f688ee257b8d86f9836a",
+      "expected_server_sha256": null
+    },
+    {
+      "path": "galaxy-cli/src/galaxy_cli/gjp/schemas.py",
+      "sha256": "b897d8f94201cc66701e51a2450d2b6f5a6ceab23d0d229bf59dc149a2836b7a",
+      "expected_server_sha256": "11b7f873010d446d4a626559e0165ad091ee8c7081565f809aec9587dc7122f2"
+    },
+    {
+      "path": "galaxy-cli/src/galaxy_cli/cli.py",
+      "sha256": "6af01c7afd167aeac0a1f69445a1f2abe638fdc6d1d3f4e440c52d9cab481cda",
+      "expected_server_sha256": "b6915d9361a67b3581961b821b11506feeea5b4ebd4ed1a831fbc7a4e1cc153f"
+    },
+    {
+      "path": "backend/xingxu/guanjia/cost_source.py",
+      "sha256": "930ff997e0ff289ccc377f9459545a7cd5c9f6dab878efd5e077f9978d60518c",
+      "expected_server_sha256": "7bda74c71914d9d7f944ad778cd380683e9e940a62c7f95beaa27abdc6026086"
+    },
+    {
+      "path": "backend/xingxu/permission_policy.py",
+      "sha256": "b42df8ca1e0fadca6ede88700ddf146bffb7917ac5232c7104736dbf968ad7ec",
+      "expected_server_sha256": "abfa9bf1f3e151aadb714b0f1b1af5c185eabcb029fcc28826e4f7e109690b06"
+    },
+    {
+      "path": "backend/xingxu/auth.py",
+      "sha256": "0236e4f0a1766b6da84f28ca500f7415b76f2b21f5b04e98c47f74c57a2c1de7",
+      "expected_server_sha256": "7f793ad12156012625207d960d503e4938142a16c59378cfe0bd1e018d76faeb"
+    },
+    {
+      "path": "backend/xingxu/skill_policy.py",
+      "sha256": "88e33c1c296cf9e1de3bebf0203cd1ff833397c40364dc8b9eb6969ea7037f82",
+      "expected_server_sha256": "1b80ef1d5f69d4bbcf45aaf42780fb3c0ec0090313955b09b1989dd95c0d80dc"
+    },
+    {
+      "path": "backend/xingxu/tools.py",
+      "sha256": "6138c05a2e5fff3a280e0dc70ab2c0b9dc8761ded9f93f8ebe952dc9e313cd47",
+      "expected_server_sha256": "41a9e93cf0ab57395ff2fb6629e6cee8c9782da28d7928fa62751dae905f9e4d"
+    },
+    {
+      "path": "backend/xingxu/dsh_runtime.py",
+      "sha256": "fba68ea9c97bd8bd0c53e0b4a0bd7f2cfb0a66d5576ec174ea34034abd1117ca",
+      "expected_server_sha256": "bf948df91393d16f1246b04b08a4c2447b193c67349d3d2d41ef38a5af7eb8b6"
+    },
+    {
+      "path": "backend/xingxu/tool_cache.py",
+      "sha256": "0c35db7f30f9d67d162f37a6ae2d6219c3bfb17c3d77a1cc8abd0fb6fcb40462",
+      "expected_server_sha256": "e9c7ffc86015fc9007927a96e575e70ffd21b0712eaad2bbe53214fc76d666fe"
+    },
+    {
+      "path": "backend/xingxu/ai.py",
+      "sha256": "25ec9236e7aff0e377b2010b872eb18f9075e4500e69efbb69fb03c108ee8a59",
+      "expected_server_sha256": "8cdcbad38d6a5912510cda7ada757f4737fab16f14d2ffd4901ee4896ed37c99"
+    },
+    {
+      "path": "galaxy-cli/tests/test_order_cost_profit.py",
+      "sha256": "847923ceb725b4847a5b0011a0ff85994d21b723560d5bcadfcf16b6cbcd0086",
+      "expected_server_sha256": null
+    },
+    {
+      "path": "backend/tests/test_gjp_order_cost.py",
+      "sha256": "8fc669919a032c02a90ec852f85cc8766654c6f25f0f3f6d94264b533903bccc",
+      "expected_server_sha256": null
+    },
+    {
+      "path": "galaxy-cli/tests/test_cli.py",
+      "sha256": "ca3e8851450d9d3b1d42ba5d3e0c6a5026db9a290175cd984c3a3b1a0118ce97",
+      "expected_server_sha256": "c5962944b6e3f4eff0531831be7dee34234aa34a5a4f7a7d71bb76e4b66fb01e"
+    },
+    {
+      "path": "skill-packages/weekly-finance-report/SKILL.md",
+      "sha256": "8c6ddae13ca75485f08817eb4dca0f8eb4525eae2b6de3758c2d80de0bb3f124",
+      "expected_server_sha256": null
+    },
+    {
+      "path": "skill-packages/weekly-finance-report/references/执行流程.md",
+      "sha256": "2d0c6d6bc53c1b86619c62cbea081164befad9ba0049f100494c3d8ea052b456",
+      "expected_server_sha256": null
+    },
+    {
+      "path": "designs/订单实际成本与财务毛利工具.md",
+      "sha256": "b1d0071533c79a73a12c888e131788d120e98e46df8889804b393e6adcfea127",
+      "expected_server_sha256": null
+    }
+  ],
+  "verification": {
+    "tests_passed": 97,
+    "subtests_passed": 6,
+    "order_number": "E20261129175408045102147",
+    "book": "HYYUN1479004",
+    "bill_number": "LSD-2026-11-29-0463",
+    "cost": "49.40",
+    "revenue": "90.00",
+    "gross_profit": "40.60",
+    "gross_margin_percent": "45.11"
+  },
+  "skill": {
+    "id": "5abc7762-1184-4076-83ad-b97ef26dd630",
+    "expected_revision": "e7e2b3de74c653c221f928e0dfb83cea5fab83a38671cc98feb7872b1f9b9bd7",
+    "owner": {
+      "id": "2bdea979-82bd-46f2-adf1-a0a834f8ada2",
+      "username": "chiaki",
+      "workspace_id": "default"
+    }
+  },
+  "deployed": true,
+  "deployment_verification": {
+    "source_files_verified": 21,
+    "protected_login_files_unchanged": 6,
+    "backup": "/opt/galaxy-ai/backups/order-cost-20261129-182634",
+    "skill_revision": "6c620c70acf93677760dc2cb03dd5fd9ef36c9c8f404e2a91d0f192380b788e8",
+    "skill_files_verified": 6
+  },
+  "live_verification": {
+    "manual_http_status": 200,
+    "order_cost_duration_ms": 1680,
+    "order_profit_duration_ms": 1368,
+    "cost": "49.40",
+    "gross_profit": "40.60",
+    "gross_margin_percent": "45.11",
+    "cost_receipt": "/account-cache/gjp/order-cost/fa771ce79ceb44c19a9b41e083020e21.jsonl",
+    "profit_receipt": "/account-cache/gjp/order-profit/205cf8e16c0f406c8e23bfbb344dfa9d.jsonl"
+  },
+  "skill_metadata_ownership_repair": {
+    "cause": "Deployment updated skill storage.json as root; atomic replacement created root-owned mode 0600 metadata unreadable by galaxy-ai.",
+    "path": "backend/private/accounts/chiaki/skills/files/storage.json",
+    "owner": "galaxy-ai:galaxy-ai",
+    "mode": "0600",
+    "verified_http_200_json": [
+      "/api/v1/skills",
+      "/api/v1/skills/5abc7762-1184-4076-83ad-b97ef26dd630",
+      "/api/v1/chat/conversations",
+      "/api/v1/chat/jobs"
+    ],
+    "chat_skill_context_preparation_verified": true,
+    "deployment_helper": "Preserve previous metadata UID/GID and mode after atomic replacement; verify APIs as galaxy-ai, not root."
+  }
+}

@@ -25,6 +25,8 @@ class FeishuBot:
         self.monitor = None
         self.bot_ids = {}
         self.ai_slot = execution_slot(ai)
+        from .meeting_replies import MeetingReplies
+        self.meeting_replies = MeetingReplies(self)
 
     def apps(self):
         with self.feishu.repo.transaction(write=False) as state:
@@ -68,8 +70,10 @@ class FeishuBot:
 
     def start(self):
         self.monitor = asyncio.create_task(self.watch())
+        self.meeting_replies.start()
 
     async def close(self):
+        await self.meeting_replies.close()
         if self.monitor:
             self.monitor.cancel()
             await asyncio.gather(self.monitor, return_exceptions=True)
@@ -234,6 +238,11 @@ class FeishuBot:
                 claimed = True
             user, raw = self.principal(workspace, app, message)
             self.principals[key] = user['id']
+            if message.get('message_type') == 'video_chat' and message.get('chat_type') == 'p2p':
+                from .meeting_messages import join_shared_meeting
+                await join_shared_meeting(self, workspace, app, message, user, raw)
+                state_name = 'completed'
+                return
             if message.get('message_type') != 'text':
                 raise AuthFailure('feishu_text_required', '当前入口先支持文字消息，请发送文字问题。', 422)
             text = json.loads(message['content']).get('text', '').strip()
@@ -250,14 +259,7 @@ class FeishuBot:
             if message.get('chat_type') == 'group':
                 scope_parts.insert(0, 'group')
             scope = hashlib.sha256(json.dumps(scope_parts).encode()).hexdigest()
-            async with self.ai_slot:
-                if getattr(self.ai, 'runtime_name', None) == 'dsh':
-                    from ..dsh_runtime import worker_request
-                    while True:
-                        runtime = await worker_request({'command': 'status'})
-                        if runtime.get('ok') and not runtime.get('active') and not self.ai.running:
-                            break
-                        await asyncio.sleep(1)
+            async with execution_slot(self.ai, ('feishu', workspace, app['app_id'], scope)):
                 user, latest = self.principal(workspace, app, message)
                 if latest['auth_version'] != raw['auth_version']:
                     raise AuthFailure('forbidden', '账号安全设置已变化，请重新发送消息。', 403)
@@ -314,6 +316,7 @@ class FeishuBot:
             self.principals.pop(key, None)
 
     async def disconnect(self, user):
+        await self.meeting_replies.disconnect(user)
         tasks = [task for key, task in self.jobs.items() if self.principals.get(key) == user['id']]
         for task in tasks:
             task.cancel()

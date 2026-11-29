@@ -25,17 +25,16 @@ def test_default_employee_discovery_normalization_and_no_cache():
     assert not cacheable('excel.inspect', args)
 
 
-def test_excel_prompt_is_injected_for_employee_and_editable_in_category(setup):
+def test_excel_instructions_are_on_demand_not_injected(setup):
     from xingxu.tool_prompts import ToolPrompts
+    from xingxu.tool_manual import ToolManual
     from xingxu.tools import COMMAND_PERMISSIONS
-    from galaxy_cli.excel.prompt import EXCEL_SYSTEM_PROMPT
     _, _, employee, directory = setup
-    prompts = ToolPrompts(directory)
-    messages = prompts.messages(employee['user'], COMMAND_PERMISSIONS)
-    content = next(m['content'] for m in messages if '【工具分类：excel】' in m['content'])
-    for required in ('header_row','record_path','multiple=error','multiple="join"','status_column','file publish','numeric、blank、invalid'):
+    assert ToolPrompts(directory).messages(employee['user'], COMMAND_PERMISSIONS) == []
+    content = ToolManual().get(employee['user'], 'excel.transform')['markdown']
+    for required in ('header_row', 'record_path', 'multiple=error', 'multiple="join"',
+                     'status_column', 'file publish', 'numeric、blank、invalid'):
         assert required in content
-    assert next(c for c in prompts.settings(employee['user'])['categories'] if c['category']=='excel')['prompt'] == EXCEL_SYSTEM_PROMPT
 
 
 def test_employee_transform_publish_and_scope(setup):

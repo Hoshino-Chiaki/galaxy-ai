@@ -1,6 +1,7 @@
 from ...jushuitan.orders import Client, INPUT, OUTPUT
 
 DESCRIPTION = ('查询当前员工绑定的聚水潭供应链订单（供应商视角），只读。使用 jushuitan order-search --input JSON。'
+    '如果需要按大量线上订单号取完整结果，优先用 file.column-list 生成列表文件，再一次调用 jushuitan.order-batch 自动分批翻页；本工具用于筛选、单页或计数，不要将几千个订单拆成50个反复调用它。'
     '全部筛选可选；online_order_nos 为线上订单号字符串数组（优先用它精确定位），distribution_online_order_nos 为分销线上订单号数组，'
     'order_ids 为聚水潭内部订单号数组；三者不能混用。product_name 商品名称，shop_ids 店铺内部ID数组，supplier_ids 供应商内部ID数组；'
     'buyer_nicknames 买家昵称数组，phones 手机号数组，receivers 收货人数组，tracking_nos 快递单号数组。'

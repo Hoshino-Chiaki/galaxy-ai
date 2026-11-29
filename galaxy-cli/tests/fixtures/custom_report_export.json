@@ -1,0 +1,1519 @@
+{
+  "metadata": {
+    "dimensionFilterList": [
+      {
+        "dimensionId": 426,
+        "fieldCode": "kdt_id",
+        "fieldName": "分店店铺ID",
+        "rootFieldName": ""
+      },
+      {
+        "dimensionId": 741,
+        "fieldCode": "join_type",
+        "fieldName": "经营模式",
+        "rootFieldName": ""
+      },
+      {
+        "dimensionId": 1130,
+        "fieldCode": "par_finance_order_src_code",
+        "fieldName": "一级销售渠道",
+        "rootFieldName": "销售渠道"
+      },
+      {
+        "dimensionId": 662,
+        "fieldCode": "goods_sales_type",
+        "fieldName": "商品销售类型",
+        "rootFieldName": ""
+      },
+      {
+        "dimensionId": 518,
+        "fieldCode": "goods_type",
+        "fieldName": "商品类型",
+        "rootFieldName": ""
+      },
+      {
+        "dimensionId": 571,
+        "fieldCode": "goods_dist_flag",
+        "fieldName": "是否分销商品",
+        "rootFieldName": ""
+      },
+      {
+        "dimensionId": 557,
+        "fieldCode": "cat_level1_id",
+        "fieldName": "商品一级分类",
+        "rootFieldName": "商品分类"
+      },
+      {
+        "dimensionId": 560,
+        "fieldCode": "brand_level1_id",
+        "fieldName": "商品一级品牌",
+        "rootFieldName": "商品品牌"
+      }
+    ],
+    "dimensionList": [
+      {
+        "dimClassId": 1,
+        "dimClassName": "店铺",
+        "dimExtendFieldList": [
+          {
+            "extendFieldChName": "店铺名称",
+            "extendFieldName": "team_name",
+            "id": 15
+          },
+          {
+            "extendFieldChName": "合伙人名称",
+            "extendFieldName": "partner_name",
+            "id": 46
+          }
+        ],
+        "fieldAlias": "分店店铺ID",
+        "fieldCode": "kdt_id",
+        "fieldDesc": "",
+        "fieldName": "分店店铺ID",
+        "id": 426
+      },
+      {
+        "dimClassId": 1,
+        "dimClassName": "店铺",
+        "dimExtendFieldList": [],
+        "fieldAlias": "",
+        "fieldCode": "join_type",
+        "fieldDesc": "",
+        "fieldName": "经营模式",
+        "id": 741
+      },
+      {
+        "dimClassId": 4,
+        "dimClassName": "订单",
+        "dimExtendFieldList": [],
+        "fieldAlias": "",
+        "fieldCode": "par_finance_order_src_code",
+        "fieldDesc": "",
+        "fieldName": "一级销售渠道",
+        "id": 1130
+      },
+      {
+        "dimClassId": 4,
+        "dimClassName": "订单",
+        "dimExtendFieldList": [],
+        "fieldAlias": "订单来源",
+        "fieldCode": "finance_order_src_code",
+        "fieldDesc": "",
+        "fieldName": "二级销售渠道",
+        "id": 520,
+        "parentDimensionId": 1130
+      },
+      {
+        "dimClassId": 7,
+        "dimClassName": "商品",
+        "dimExtendFieldList": [
+          {
+            "extendFieldChName": "商品名称",
+            "extendFieldName": "goods_title",
+            "id": 27
+          },
+          {
+            "extendFieldChName": "商品编码",
+            "extendFieldName": "goods_no",
+            "id": 29
+          },
+          {
+            "extendFieldChName": "商品零售价",
+            "extendFieldName": "goods_price",
+            "id": 30
+          },
+          {
+            "extendFieldChName": "商品状态",
+            "extendFieldName": "goods_sold_status",
+            "id": 31
+          }
+        ],
+        "fieldAlias": "总部商品ID",
+        "fieldCode": "hq_goods_id",
+        "fieldDesc": "商品名称",
+        "fieldName": "商品ID(总部)",
+        "id": 572
+      },
+      {
+        "dimClassId": 7,
+        "dimClassName": "商品",
+        "dimExtendFieldList": [
+          {
+            "extendFieldChName": "商品名称",
+            "extendFieldName": "goods_title",
+            "id": 62
+          },
+          {
+            "extendFieldChName": "商品编码",
+            "extendFieldName": "goods_no",
+            "id": 63
+          },
+          {
+            "extendFieldChName": "规格编码",
+            "extendFieldName": "sku_code",
+            "id": 64
+          },
+          {
+            "extendFieldChName": "商品规格",
+            "extendFieldName": "sku_desc",
+            "id": 65
+          },
+          {
+            "extendFieldChName": "成本价(元)",
+            "extendFieldName": "sku_cost_price",
+            "id": 66
+          },
+          {
+            "extendFieldChName": "SKU零售价",
+            "extendFieldName": "sku_price",
+            "id": 67
+          }
+        ],
+        "fieldAlias": "",
+        "fieldCode": "hq_sku_id",
+        "fieldDesc": "导出时会同时映射：商品名称、商品ID、商品编码、sku编码、sku规格、sku成本价、sku售价",
+        "fieldName": "商品SKU(总部)",
+        "id": 1001,
+        "parentDimensionId": 572
+      },
+      {
+        "dimClassId": 7,
+        "dimClassName": "商品",
+        "dimExtendFieldList": [
+          {
+            "extendFieldChName": "商品名称",
+            "extendFieldName": "goods_title",
+            "id": 52
+          },
+          {
+            "extendFieldChName": "商品编码",
+            "extendFieldName": "goods_no",
+            "id": 53
+          },
+          {
+            "extendFieldChName": "商品零售价",
+            "extendFieldName": "goods_price",
+            "id": 54
+          },
+          {
+            "extendFieldChName": "商品状态",
+            "extendFieldName": "goods_sold_status",
+            "id": 55
+          }
+        ],
+        "fieldAlias": "",
+        "fieldCode": "goods_id",
+        "fieldDesc": "商品名称",
+        "fieldName": "商品ID(分店)",
+        "id": 937,
+        "parentDimensionId": 426
+      },
+      {
+        "dimClassId": 7,
+        "dimClassName": "商品",
+        "dimExtendFieldList": [
+          {
+            "extendFieldChName": "商品名称",
+            "extendFieldName": "goods_title",
+            "id": 40
+          },
+          {
+            "extendFieldChName": "商品编码",
+            "extendFieldName": "goods_no",
+            "id": 41
+          },
+          {
+            "extendFieldChName": "规格编码",
+            "extendFieldName": "sku_code",
+            "id": 42
+          },
+          {
+            "extendFieldChName": "商品规格",
+            "extendFieldName": "sku_desc",
+            "id": 43
+          },
+          {
+            "extendFieldChName": "SKU零售价",
+            "extendFieldName": "sku_price",
+            "id": 45
+          }
+        ],
+        "fieldAlias": "",
+        "fieldCode": "sku_id",
+        "fieldDesc": "规格id",
+        "fieldName": "商品SKU(分店)",
+        "id": 1035,
+        "parentDimensionId": 937
+      },
+      {
+        "dimClassId": 7,
+        "dimClassName": "商品",
+        "dimExtendFieldList": [],
+        "fieldAlias": "商品销售名称",
+        "fieldCode": "sales_goods_name",
+        "fieldDesc": "",
+        "fieldName": "商品名称(订单快照)",
+        "id": 519
+      },
+      {
+        "dimClassId": 7,
+        "dimClassName": "商品",
+        "dimExtendFieldList": [],
+        "fieldAlias": "商品条码",
+        "fieldCode": "spu_no",
+        "fieldDesc": "商品条码",
+        "fieldName": "商品条码",
+        "id": 556
+      },
+      {
+        "dimClassId": 7,
+        "dimClassName": "商品",
+        "dimExtendFieldList": [],
+        "fieldAlias": "商品类型",
+        "fieldCode": "goods_type",
+        "fieldDesc": "商品类型 ",
+        "fieldName": "商品类型",
+        "id": 518
+      },
+      {
+        "dimClassId": 7,
+        "dimClassName": "商品",
+        "dimExtendFieldList": [],
+        "fieldAlias": "",
+        "fieldCode": "goods_sales_type",
+        "fieldDesc": "商品销售类型 1-单品,2-套餐商品,3-组合商品,10-套餐明细单品,11-组合明细单品(实物商品)",
+        "fieldName": "商品销售类型",
+        "id": 662
+      },
+      {
+        "dimClassId": 7,
+        "dimClassName": "商品",
+        "dimExtendFieldList": [],
+        "fieldAlias": "商品一级分类",
+        "fieldCode": "cat_level1_id",
+        "fieldDesc": "商品一级分类",
+        "fieldName": "商品一级分类",
+        "id": 557
+      },
+      {
+        "dimClassId": 7,
+        "dimClassName": "商品",
+        "dimExtendFieldList": [],
+        "fieldAlias": "商品二级分类",
+        "fieldCode": "cat_level2_id",
+        "fieldDesc": "商品二级分类",
+        "fieldName": "商品二级分类",
+        "id": 558,
+        "parentDimensionId": 557
+      },
+      {
+        "dimClassId": 7,
+        "dimClassName": "商品",
+        "dimExtendFieldList": [],
+        "fieldAlias": "",
+        "fieldCode": "cat_level3_id",
+        "fieldDesc": "商品三级分类",
+        "fieldName": "商品三级分类",
+        "id": 1128,
+        "parentDimensionId": 558
+      },
+      {
+        "dimClassId": 7,
+        "dimClassName": "商品",
+        "dimExtendFieldList": [],
+        "fieldAlias": "",
+        "fieldCode": "cat_level4_id",
+        "fieldDesc": "商品四级分类",
+        "fieldName": "商品四级分类",
+        "id": 1129,
+        "parentDimensionId": 1128
+      },
+      {
+        "dimClassId": 7,
+        "dimClassName": "商品",
+        "dimExtendFieldList": [],
+        "fieldAlias": "商品一级品牌",
+        "fieldCode": "brand_level1_id",
+        "fieldDesc": "商品一级品牌",
+        "fieldName": "商品一级品牌",
+        "id": 560
+      },
+      {
+        "dimClassId": 7,
+        "dimClassName": "商品",
+        "dimExtendFieldList": [],
+        "fieldAlias": "商品二级品牌",
+        "fieldCode": "brand_level2_id",
+        "fieldDesc": "商品二级品牌",
+        "fieldName": "商品二级品牌",
+        "id": 561,
+        "parentDimensionId": 560
+      },
+      {
+        "dimClassId": 7,
+        "dimClassName": "商品",
+        "dimExtendFieldList": [],
+        "fieldAlias": "",
+        "fieldCode": "brand_level3_id",
+        "fieldDesc": "",
+        "fieldName": "商品三级品牌\t",
+        "id": 1138,
+        "parentDimensionId": 561
+      },
+      {
+        "dimClassId": 7,
+        "dimClassName": "商品",
+        "dimExtendFieldList": [],
+        "fieldAlias": "",
+        "fieldCode": "brand_level4_id",
+        "fieldDesc": "",
+        "fieldName": "商品四级品牌\t",
+        "id": 1139,
+        "parentDimensionId": 1138
+      },
+      {
+        "dimClassId": 7,
+        "dimClassName": "商品",
+        "dimExtendFieldList": [
+          {
+            "extendFieldChName": "商品分组名称",
+            "extendFieldName": "tag_title",
+            "id": 47
+          }
+        ],
+        "fieldAlias": "",
+        "fieldCode": "tag_id",
+        "fieldDesc": "",
+        "fieldName": "商品分组ID",
+        "id": 1126,
+        "parentDimensionId": 426
+      },
+      {
+        "dimClassId": 7,
+        "dimClassName": "商品",
+        "dimExtendFieldList": [],
+        "fieldAlias": "是否分销商品",
+        "fieldCode": "goods_dist_flag",
+        "fieldDesc": "",
+        "fieldName": "是否分销商品",
+        "id": 571
+      },
+      {
+        "dimClassId": 6,
+        "dimClassName": "客户",
+        "dimExtendFieldList": [],
+        "fieldAlias": "",
+        "fieldCode": "is_new_payment_customer_order",
+        "fieldDesc": "客户：访问店铺页面并登录状态下的用户\n-新客户：过去2年没有购买，在统计时间内首次在店铺支付的客户\n-老客户：过去2年在店铺购买过，在统计时间内再次支付的客户\n-游客：未登录客户",
+        "fieldName": "新老成交客户类型",
+        "id": 960
+      },
+      {
+        "dimClassId": 8,
+        "dimClassName": "其他",
+        "dimExtendFieldList": [],
+        "fieldAlias": "小时",
+        "fieldCode": "hourly",
+        "fieldDesc": "",
+        "fieldName": "小时",
+        "id": 423
+      }
+    ],
+    "indexList": [
+      {
+        "businessDomainId": 1,
+        "businessDomainName": "订单域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "NUMBER",
+        "id": 1517,
+        "indexChAlias": "支付人数",
+        "indexDescOuter": "统计时间内，支付成功的客户数，一人多次支付记为一次。\n-拼团在成团时计入支付订单；定金预售在尾款支付时计入支付订单；货到支付在发货时计入支付订单\n-包含退款订单\n-不含0元抽奖、储值卡/礼品卡订单\n-考虑账号合并",
+        "indexName": "paid_order_uv",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 1,
+        "businessDomainName": "订单域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "NUMBER",
+        "id": 1519,
+        "indexChAlias": "支付件数",
+        "indexDescOuter": "统计时间内， 成功支付订单的商品件数之和。\n-拼团在成团时计入支付订单；定金预售在尾款支付时计入支付订单；货到支付在发货时计入支付订单；\n-包含退款订单\n-不含0元抽奖、储值卡/礼品卡订单",
+        "indexName": "paid_sku_cnt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 1,
+        "businessDomainName": "订单域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 721,
+        "indexChAlias": "订单返现金额",
+        "indexDescOuter": "统计时间内，订单支付后给买家返现的金额（退款里面的一种）",
+        "indexName": "paid_order_cashback_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 7,
+        "businessDomainName": "商品域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "NUMBER",
+        "id": 727,
+        "indexChAlias": "商品销量",
+        "indexDescOuter": "按客户支付完成时间统计的，订单的商品销售数量，套餐和组合商品为组合后数量，称重商品数量统计为1件。\n-包含商品下单、购买优惠券、购买权益卡\n-不包含储值卡销售、储值充值",
+        "indexName": "paid_order_sku_cnt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 7,
+        "businessDomainName": "商品域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 728,
+        "indexChAlias": "商品销售金额",
+        "indexDescOuter": "统计时间范围内，商品折扣后支付金额\n-不剔除退款金额\n-不包含提货卡、礼品卡销售、储值充值、商品返现\n-不含运费和打包费",
+        "indexName": "paid_order_sku_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 7,
+        "businessDomainName": "商品域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 729,
+        "indexChAlias": "商品售价金额",
+        "indexDescOuter": "统计时间内，销售商品折前金额。商品售价金额=商品销售金额+商品优惠金额\n-不包含退款金额\n-不包含提货卡、礼品卡销售、储值充值、商品返现、运费和打包费",
+        "indexName": "paid_order_origin_sku_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 7,
+        "businessDomainName": "商品域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1497,
+        "indexChAlias": "商品优惠金额",
+        "indexDescOuter": "统计时间内，商品销售订单发生的优惠金额，单位：元\n-不包含提货卡、礼品卡销售、储值充值、商品返现，运费和打包费",
+        "indexName": "PAID_ORDER_PREFERENTIAL_SKU_AMT",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 7,
+        "businessDomainName": "商品域",
+        "compositeExp": "商品销量 - 商品退货数量",
+        "filterDesc": "",
+        "formattedTemplate": "NUMBER",
+        "id": 1492,
+        "indexChAlias": "商品净销量",
+        "indexDescOuter": "商品销售数量-商品退款数量\n-剔除退款商品数量\n-不含提货卡、礼品卡销售、储值充值、商品返现\n-不含运费和打包费\n-商品净销量 = 商品销量 - 商品退货数量",
+        "indexName": "GOODS_NET_SALES_CNT",
+        "indexType": "COMPOSITE"
+      },
+      {
+        "businessDomainId": 7,
+        "businessDomainName": "商品域",
+        "compositeExp": "商品销售金额(元) - 商品退款金额(元)",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1072,
+        "indexChAlias": "商品净销售金额",
+        "indexDescOuter": "统计时间内，商品销售金额减去商品退款金额\n-不含退款金额\n-不含提货卡、礼品卡销售、储值充值、商品返现\n-不含运费和打包费\n-商品净销售金额 = 商品销售金额(元) - 商品退款金额(元)",
+        "indexName": "goods_net_sales_amt",
+        "indexType": "COMPOSITE"
+      },
+      {
+        "businessDomainId": 7,
+        "businessDomainName": "商品域",
+        "compositeExp": "商品售价金额 - 商品退款原价金额",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1494,
+        "indexChAlias": "商品净售价金额",
+        "indexDescOuter": "统计时间范围内，销售商品折前金额。\n-剔除退款金额\n-不含提货卡、礼品卡销售、储值充值、商品返现\n-不含运费和打包费\n商品净售价金额=商品净销售金额+商品优惠金额\n-商品净售价金额 = 商品售价金额 - 商品退款原价金额",
+        "indexName": "GOODS_NET_SALES_ORIGIN_AMT",
+        "indexType": "COMPOSITE"
+      },
+      {
+        "businessDomainId": 7,
+        "businessDomainName": "商品域",
+        "compositeExp": "商品销售优惠金额 - 商品退款优惠金额 - 订单返现金额 + 订单返现金额",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1499,
+        "indexChAlias": "商品净优惠金额",
+        "indexDescOuter": "统计时间内，商品净优惠金额是该商品销售订单发生的优惠金额减去该商品退款发生的优惠金额，单位：元\n-扣除退款订单数\n-不包含提货卡、礼品卡销售、储值充值、商品返现，运费和打包费\n-商品净优惠金额 = 商品销售优惠金额 - 商品退款优惠金额 - 订单返现金额 + 订单返现金额",
+        "indexName": "GOODS_NET_SALES_PREFERENTIAL_AMT",
+        "indexType": "COMPOSITE"
+      },
+      {
+        "businessDomainId": 7,
+        "businessDomainName": "商品域",
+        "compositeExp": "( 商品销售金额(元) - 商品退款金额(元) )/( 商品售价金额 - 商品退款原价金额 )",
+        "filterDesc": "",
+        "formattedTemplate": "PERCENT",
+        "id": 1504,
+        "indexChAlias": "商品折扣率",
+        "indexDescOuter": "统计时间内，商品折扣率是商品净优惠金额与商品净售价金额的比值。\n-商品折扣率 = ( 商品销售金额(元) - 商品退款金额(元) )/( 商品售价金额 - 商品退款原价金额 )",
+        "indexName": "GOODS_DISCOUNT_RATE",
+        "indexType": "COMPOSITE"
+      },
+      {
+        "businessDomainId": 7,
+        "businessDomainName": "商品域",
+        "compositeExp": "商品销售金额(元) / 商品销售数量",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1503,
+        "indexChAlias": "商品平均价格",
+        "indexDescOuter": "统计时间内， 商品销售金额与商品销售数量的比值，单位：元\n-商品平均价格 = 商品销售金额(元) / 商品销售数量",
+        "indexName": "GOODS_AVG_PRICE",
+        "indexType": "COMPOSITE"
+      },
+      {
+        "businessDomainId": 7,
+        "businessDomainName": "商品域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "NUMBER",
+        "id": 734,
+        "indexChAlias": "商品退货数量",
+        "indexDescOuter": "统计时间内，商家同意退款的退款单对应的商品退货数量，套餐和组合商品为组合后数量，称重商品数量统计为1件。\n-以商家同意退款的时间点为准\n-不包含提货卡、礼品卡退卡、储值退款、商品返现\n-不包含运费和打包费",
+        "indexName": "exclude_cashback_refunded_sku_cnt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 7,
+        "businessDomainName": "商品域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 733,
+        "indexChAlias": "商品退款金额",
+        "indexDescOuter": "统计时间内，商品成功退款金额\n-以成功退款时间点为准\n-不包含提货卡、礼品卡销售、储值充值、商品返现\n-不包含运费和打包费",
+        "indexName": "exclude_cashback_refunded_sku_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 7,
+        "businessDomainName": "商品域",
+        "compositeExp": "商品退货数量 / 商品销售数量",
+        "filterDesc": "",
+        "formattedTemplate": "PERCENT",
+        "id": 1533,
+        "indexChAlias": "商品退货率",
+        "indexDescOuter": "统计时间内，成功退货的商品退货数量与商品销售数量的比值，套餐和组合商品为组合后数量，称重商品数量统计为1件。\n-以成功退款时间为准\n-不包含提货卡、礼品卡退卡、储值退款、商品返现\n-不包含运费和打包费\n-商品退货率 = 商品退货数量 / 商品销售数量",
+        "indexName": "goods_refund_rate",
+        "indexType": "COMPOSITE"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "NUMBER",
+        "id": 1478,
+        "indexChAlias": "报损数量",
+        "indexDescOuter": "统计时间内，报损的商品数量",
+        "indexName": "loss_out_num",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1479,
+        "indexChAlias": "商品报损零售金额",
+        "indexDescOuter": "统计时间内，报损的商品零售金额",
+        "indexName": "loss_out_retail_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1480,
+        "indexChAlias": "商品报损成本金额",
+        "indexDescOuter": "统计时间内，报损的商品成本金额",
+        "indexName": "loss_out_cost_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "商品报损成本金额 / 报损数量",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1647,
+        "indexChAlias": "报损平均成本单价(元)",
+        "indexDescOuter": "统计时间内，平均成本单价是报损成本与报损数量的比值，单位：元。\n-报损平均成本单价(元) = 商品报损成本金额 / 报损数量",
+        "indexName": "loss_avg_out_cost_amt",
+        "indexType": "COMPOSITE"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "销售出库金额 / 销售出库数量",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1648,
+        "indexChAlias": "报损平均销售单价(元)",
+        "indexDescOuter": "统计时间内，平均销售单价是销售出库金额与销售数量的比值，单位：元。\n-报损平均销售单价(元) = 销售出库金额 / 销售出库数量",
+        "indexName": "sale_avg_amt",
+        "indexType": "COMPOSITE"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "NUMBER",
+        "id": 1645,
+        "indexChAlias": "销售出库数量(供货给网店)",
+        "indexDescOuter": "销售出库数量是网店销售出库数量与门店销售出库数量之和\n销售出库数量=网店销售出库数量+门店销售出库数量\n-只含供货给网店的商品\n",
+        "indexName": "sale_out_num",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1646,
+        "indexChAlias": "销售出库金额(供货给网店)",
+        "indexDescOuter": "统计时间范围内门店商品销售出库金额 - 销售退货入库金额\n-只含供货给网店的商品\n",
+        "indexName": "sale_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "报损数量 /( 报损数量 + 销售出库数量 )",
+        "filterDesc": "",
+        "formattedTemplate": "PERCENT",
+        "id": 1651,
+        "indexChAlias": "报损率(数量)",
+        "indexDescOuter": "统计时间内，报损率是商品报损数量与报损数量和销售出库数量之和的比值\n-报损率(数量) = 报损数量 /( 报损数量 + 销售出库数量 )",
+        "indexName": "loss_num_rate",
+        "indexType": "COMPOSITE"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "商品报损零售金额 /( 商品报损零售金额 + 销售出库金额 )",
+        "filterDesc": "",
+        "formattedTemplate": "PERCENT",
+        "id": 1650,
+        "indexChAlias": "报损率(金额)",
+        "indexDescOuter": "统计时间内，报损率是报损零售金额与报损零售金额 和销售金额之和的比值\n-报损率(金额) = 商品报损零售金额 /( 商品报损零售金额 + 销售出库金额 )",
+        "indexName": "loss_amt_rate",
+        "indexType": "COMPOSITE"
+      },
+      {
+        "businessDomainId": 9,
+        "businessDomainName": "物流域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "NUMBER",
+        "id": 1727,
+        "indexChAlias": "商品发货数量",
+        "indexDescOuter": "按发货时间统计的，发货的商品数量",
+        "indexName": "fulfill_cnt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 9,
+        "businessDomainName": "物流域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1726,
+        "indexChAlias": "商品发货金额",
+        "indexDescOuter": "按发货时间统计的，发货商品的买家支付金额\n-不含运费",
+        "indexName": "fulfill_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 9,
+        "businessDomainName": "物流域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "NUMBER",
+        "id": 1725,
+        "indexChAlias": "商品发货退回数量",
+        "indexDescOuter": "按发货时间统计的，发货退回的商品数量",
+        "indexName": "refund_fulfill_cnt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 9,
+        "businessDomainName": "物流域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1724,
+        "indexChAlias": "商品发货退回金额",
+        "indexDescOuter": "按发货时间统计的，发货退回商品的退款金额\n-不含运费",
+        "indexName": "refund_fulfill_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 9,
+        "businessDomainName": "物流域",
+        "compositeExp": "商品发货数量 - 商品发货退回数量",
+        "filterDesc": "",
+        "formattedTemplate": "NUMBER",
+        "id": 1728,
+        "indexChAlias": "商品净发货数量",
+        "indexDescOuter": "统计时间范围内，发货数量-发货退回数量\n-商品净发货数量 = 商品发货数量 - 商品发货退回数量",
+        "indexName": "net_fulfill_cnt",
+        "indexType": "COMPOSITE"
+      },
+      {
+        "businessDomainId": 9,
+        "businessDomainName": "物流域",
+        "compositeExp": "商品发货金额 - 商品发货退回金额",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1729,
+        "indexChAlias": "商品净发货金额",
+        "indexDescOuter": "统计时间范围内，发货金额-发货退回金额\n-商品净发货金额 = 商品发货金额 - 商品发货退回金额",
+        "indexName": "net_fulfill_amt",
+        "indexType": "COMPOSITE"
+      },
+      {
+        "businessDomainId": 9,
+        "businessDomainName": "物流域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "NUMBER",
+        "id": 1730,
+        "indexChAlias": "支付-发货平均时长",
+        "indexDescOuter": "统计周期内，发生发货动作的包裹，（发货时间-支付时间）总时长/发货的包裹数 ；货到付款订单用发货时间代替支付时间。单位：小时\n支付-发货平均时长 = 支付-发货时长(小时) / 发货包裹数",
+        "indexName": "paid_fulfill_duration",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "NUMBER",
+        "id": 1744,
+        "indexChAlias": "总销售出库数量",
+        "indexDescOuter": "统计时间内，按销售出库、退货入库时间统计的，商品销售数量",
+        "indexName": "gross_sales_cnt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1745,
+        "indexChAlias": "总销售出库金额",
+        "indexDescOuter": "按销售出库、退货入库时间统计的，商品销售金额",
+        "indexName": "gross_sales_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1746,
+        "indexChAlias": "销售成本金额",
+        "indexDescOuter": "按销售出库、退货入库时间统计的，商品出入库成本",
+        "indexName": "gross_cost_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1747,
+        "indexChAlias": "销售毛利额",
+        "indexDescOuter": "按销售出库、退货入库时间统计的毛利额\n-毛利额(业务单元)=销售额(业务单元)-成本(业务单元)",
+        "indexName": "gross_profit_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "销售毛利额 / 总销售出库金额",
+        "filterDesc": "",
+        "formattedTemplate": "PERCENT",
+        "id": 1749,
+        "indexChAlias": "销售毛利率",
+        "indexDescOuter": "统计时间内，按销售出库、退货入库时间统计的毛利额和销售额的比值\n-销售毛利率 = 销售毛利额 / 总销售出库金额",
+        "indexName": "gross_profit_rate",
+        "indexType": "COMPOSITE"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "NUMBER",
+        "id": 1790,
+        "indexChAlias": "近30天日均库存数量",
+        "indexDescOuter": "所选日期往前30天内平均每天的库存量，\n30天日均库存=(昨日日均库存*29+当日库存)/30",
+        "indexName": "avg_end_inv_cnt_30day",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "NUMBER",
+        "id": 1791,
+        "indexChAlias": "近30天日均配送数量",
+        "indexDescOuter": "所选日期往前30天内平均每天的配送量，\n30天日均配送=(昨日日均配送*29+当日配送)/30",
+        "indexName": "avg_delivery_inv_cnt_30day",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "NUMBER",
+        "id": 1792,
+        "indexChAlias": "近30天日均销量",
+        "indexDescOuter": "统计时间往前30天内平均每天的销量\n30天日均销量=(昨日日均销量*29+当日销量)/30",
+        "indexName": "avg_sales_inv_cnt_30day",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1793,
+        "indexChAlias": "30天日均库存额(含税)",
+        "indexDescOuter": "所选日期往前30天内平均每天的库存金额，包括采购成本和税费\n-30天日均库存金额(含税)=(昨日日均库存金额(含税)*29+当日库存金额(含税))/30",
+        "indexName": "avg_end_inv_tax_amt_30day",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1794,
+        "indexChAlias": "30天日均库存额(不含税)",
+        "indexDescOuter": "所选日期往前30天内平均每天的库存金额，只包括采购成本，不含税费\n-30天日均库存金额(不含税)=(昨日日均库存金额(不含税)*29+当日库存金额(不含税))/30",
+        "indexName": "avg_end_inv_tax_excluded_amt_30day",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1795,
+        "indexChAlias": "30天日均配送额(含税)",
+        "indexDescOuter": "所选日期往前30天内平均每天的配送金额，包含税费\n30天日均配送金额(含税)=(昨日日均配送金额(含税)*29+当日配送金额(含税))/30",
+        "indexName": "avg_delivery_inv_tax_amt_30day",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1796,
+        "indexChAlias": "30天日均配送额(不含税)",
+        "indexDescOuter": "所选日期往前30天内平均每天的配送金额，不含税费\n30天日均配送金额(不含税)=(昨日日均配送金额(不含税)*29+当日配送金额(不含税))/30",
+        "indexName": "avg_delivery_inv_tax_excluded_amt_30day",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1797,
+        "indexChAlias": "30天日均销售额(含税)",
+        "indexDescOuter": "所选日期往前30天内平均每天的销售金额，包含税费\n30天日均销售金额(含税)=(昨日日均销售金额(含税)*29+当日销售金额(含税))/30",
+        "indexName": "avg_sales_inv_tax_amt_30day",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1798,
+        "indexChAlias": "30天日均销售额(不含税)",
+        "indexDescOuter": "所选日期往前30天内平均每天的销售金额，不含税费\n30天日均销售金额(不含税)=(昨日日均销售金额(不含税)*29+当日销售金额(不含税))/30",
+        "indexName": "avg_sales_inv_tax_excluded_amt_30day",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "NUMBER",
+        "id": 1742,
+        "indexChAlias": "期初库存数量",
+        "indexDescOuter": "统计时间内的期初（如月初、年初）持有的库存数量",
+        "indexName": "begin_inv_cnt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1767,
+        "indexChAlias": "期初库存金额(含税)",
+        "indexDescOuter": "统计时间内的期初（如月初、年初）持有的库存商品的总价值，该价值包含了商品的采购成本和税费",
+        "indexName": "begin_inv_tax_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1768,
+        "indexChAlias": "期初库存金额(不含税)",
+        "indexDescOuter": "统计时间内的期初（如月初、年初）持有的库存商品的总价值，该价值只包含了商品的采购成本，不含税费",
+        "indexName": "begin_inv_tax_excluded_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "NUMBER",
+        "id": 1743,
+        "indexChAlias": "期末库存数量",
+        "indexDescOuter": "统计时间内的期末（如月末、年末）持有的库存数量",
+        "indexName": "end_inv_cnt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1568,
+        "indexChAlias": "期末库存金额(含税)",
+        "indexDescOuter": "统计时间内的期末（如月末、年末）持有的库存商品的总价值，该价值包含了商品的采购成本和税费",
+        "indexName": "end_inventory_cost",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1770,
+        "indexChAlias": "期末库存金额(不含税)",
+        "indexDescOuter": "统计时间内的期末（如月末、年末）持有的库存商品的总价值，该价值只包含了商品的采购成本，不含税费",
+        "indexName": "end_inv_tax_excluded_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "NUMBER",
+        "id": 1750,
+        "indexChAlias": "采购入库数量",
+        "indexDescOuter": "统计时间内，采购入库的商品数量\n-包含入库调整数据",
+        "indexName": "purchase_in_inv_cnt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1751,
+        "indexChAlias": "采购入库金额(含税)",
+        "indexDescOuter": "所选时间范围内，采购入库的商品成本金额\n-包含税费\n-包含入库调整数据\n",
+        "indexName": "purchase_in_inv_tax_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1752,
+        "indexChAlias": "采购入库金额(不含税)",
+        "indexDescOuter": "所选时间范围内，采购入库的商品成本金额\n-不含税费\n-包含入库调整数据",
+        "indexName": "purchase_in_inv_tax_excluded_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1755,
+        "indexChAlias": "采购退库金额(不含税)",
+        "indexDescOuter": "所选时间范围内，采购退厂出库的成本金额\n-不含税费",
+        "indexName": "purchase_out_inv_tax_excluded_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "NUMBER",
+        "id": 1756,
+        "indexChAlias": "退货入库数量",
+        "indexDescOuter": "统计时间内，退货入库的商品数量",
+        "indexName": "sales_in_inv_cnt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1758,
+        "indexChAlias": "退货入库金额(不含税)",
+        "indexDescOuter": "统计时间内，退货入库的商品成本金额\n-不含税费",
+        "indexName": "sales_in_inv_tax_excluded_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "NUMBER",
+        "id": 1759,
+        "indexChAlias": "发货出库数量",
+        "indexDescOuter": "统计时间内，销售出库的商品数量",
+        "indexName": "sales_out_inv_cnt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1761,
+        "indexChAlias": "发货出库金额(不含税)",
+        "indexDescOuter": "统计时间内，销售出库的成本金额\n-不含税费",
+        "indexName": "sales_out_inv_tax_excluded_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "NUMBER",
+        "id": 1762,
+        "indexChAlias": "调拨入库数量",
+        "indexDescOuter": "统计时间内，总部、其他分店调拨、配销给此库存单元的商品入库数量\n",
+        "indexName": "distribution_in_inv_cnt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1763,
+        "indexChAlias": "调拨入库金额(含税)",
+        "indexDescOuter": "统计时间内，总部、其他分店调拨、配销给此库存单元的商品入库成本\n-包含税费\n",
+        "indexName": "distribution_in_inv_tax_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1764,
+        "indexChAlias": "调拨入库金额(不含税)",
+        "indexDescOuter": "统计时间内，总部、其他分店调拨、配销给此库存单元的商品入库成本\n-不含税费",
+        "indexName": "distribution_in_inv_tax_excluded_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "NUMBER",
+        "id": 1765,
+        "indexChAlias": "调拨出库数量",
+        "indexDescOuter": "统计时间内，此库存单元调拨、配销给其他库存单元的商品出库数量\n",
+        "indexName": "distribution_out_inv_cnt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1766,
+        "indexChAlias": "调拨出库金额(含税)",
+        "indexDescOuter": "所选时间范围内，此库存单元调拨、配销给其他库存单元的商品出库成本\n-不含税费\n",
+        "indexName": "distribution_out_inv_tax_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1771,
+        "indexChAlias": "调拨出库金额(不含税)",
+        "indexDescOuter": "统计时间内，此库存单元调拨、配销给其他库存单元的商品出库成本\n-不包含税费",
+        "indexName": "distribution_out_inv_tax_excluded_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "NUMBER",
+        "id": 1772,
+        "indexChAlias": "原料出库数量",
+        "indexDescOuter": "统计时间内，原材料加工出库的商品数量",
+        "indexName": "materials_out_inv_cnt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1773,
+        "indexChAlias": "原料出库金额(含税)",
+        "indexDescOuter": "所选时间范围内，原材料加工出库的商品成本金额\n-包含税费",
+        "indexName": "materials_out_inv_tax_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1774,
+        "indexChAlias": "原料出库金额(不含税)",
+        "indexDescOuter": "所选时间范围内，原材料加工出库的商品成本金额\n-不含税费",
+        "indexName": "materials_out_inv_tax_excluded_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "NUMBER",
+        "id": 1775,
+        "indexChAlias": "成品入库数量",
+        "indexDescOuter": "统计时间内，产成品加工入库的商品数量",
+        "indexName": "materials_in_inv_cnt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1776,
+        "indexChAlias": "成品入库金额(含税)",
+        "indexDescOuter": "统计时间，产成品加工入库的商品成本金额\n-包含税费",
+        "indexName": "materials_in_inv_tax_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1777,
+        "indexChAlias": "成品入库金额(不含税)",
+        "indexDescOuter": "统计时间，产成品加工入库的商品成本金额\n-不含税费",
+        "indexName": "materials_in_inv_tax_excluded_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "NUMBER",
+        "id": 1778,
+        "indexChAlias": "报损出库数量",
+        "indexDescOuter": "统计时间内，报损、领用及其他自定义出库的商品数量",
+        "indexName": "reported_losses_out_inv_cnt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1779,
+        "indexChAlias": "报损出库金额(含税)",
+        "indexDescOuter": "统计时间内，报损、领用及其他自定义出库的商品成本金额\n-包含税费",
+        "indexName": "reported_losses_out_inv_tax_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1780,
+        "indexChAlias": "报损出库金额(不含税)",
+        "indexDescOuter": "统计时间内，报损、领用及其他自定义出库的商品成本金额\n-不含税费",
+        "indexName": "reported_losses_out_inv_tax_excluded_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "NUMBER",
+        "id": 1781,
+        "indexChAlias": "报溢入库数量",
+        "indexDescOuter": "所选时间范围内，报溢及其他自定义入库的商品数量",
+        "indexName": "reported_profit_in_inv_cnt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1782,
+        "indexChAlias": "报溢入库金额(含税)",
+        "indexDescOuter": "所选时间范围内，报溢及其他自定义入库的成本金额\n-包含税费",
+        "indexName": "reported_profit_in_inv_tax_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1783,
+        "indexChAlias": "报溢入库金额(不含税)",
+        "indexDescOuter": "所选时间范围内，报溢及其他自定义入库的成本金额\n-不含税费",
+        "indexName": "reported_profit_in_inv_tax_excluded_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "NUMBER",
+        "id": 1784,
+        "indexChAlias": "盘亏出库数量",
+        "indexDescOuter": "所选时间范围内，盘点后，盘亏出库的商品数量",
+        "indexName": "losses_out_inv_cnt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1785,
+        "indexChAlias": "盘亏出库金额(含税)",
+        "indexDescOuter": "统计时间内，盘点后，盘亏出库的成本金额\n-包含税费",
+        "indexName": "losses_out_inv_tax_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1786,
+        "indexChAlias": "盘亏出库金额(不含税)",
+        "indexDescOuter": "统计时间内，盘点后，盘亏出库的成本金额\n-不含税费",
+        "indexName": "losses_out_inv_tax_excluded_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "NUMBER",
+        "id": 1787,
+        "indexChAlias": "盘盈入库数量",
+        "indexDescOuter": "所选时间范围内，盘点后，盘亏入库的商品数量",
+        "indexName": "profit_in_inv_cnt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1788,
+        "indexChAlias": "盘盈入库金额(含税)",
+        "indexDescOuter": "所选时间范围内，盘点后，盘盈入库的商品成本金额\n-包含税费",
+        "indexName": "profit_in_inv_tax_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1789,
+        "indexChAlias": "盘盈入库金额(不含税)",
+        "indexDescOuter": "所选时间范围内，盘点后，盘盈入库的商品成本金额\n-不包含税费\n",
+        "indexName": "profit_in_inv_tax_excluded_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "NUMBER",
+        "id": 1753,
+        "indexChAlias": "采购退库数量",
+        "indexDescOuter": "统计时间内，采购退厂出库的商品数量",
+        "indexName": "purchase_out_inv_cnt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1754,
+        "indexChAlias": "采购退库金额(含税)",
+        "indexDescOuter": "所选时间范围内，采购退厂出库的成本金额\n-包含税费",
+        "indexName": "purchase_out_inv_tax_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1757,
+        "indexChAlias": "退货入库金额(含税)",
+        "indexDescOuter": "所选时间范围内，商品退货入库的成本金额\n-包含税费",
+        "indexName": "sales_in_inv_tax_amt",
+        "indexType": "ATOMIC"
+      },
+      {
+        "businessDomainId": 12,
+        "businessDomainName": "进出存/成本域",
+        "compositeExp": "",
+        "filterDesc": "",
+        "formattedTemplate": "MONEY",
+        "id": 1760,
+        "indexChAlias": "总发货出库金额(含税)",
+        "indexDescOuter": "统计时间内，销售出库的成本金额\n-包含税费",
+        "indexName": "sales_out_inv_tax_amt",
+        "indexType": "ATOMIC"
+      }
+    ]
+  },
+  "submitted_report_id": 968489,
+  "running_log": {
+    "id": 48255,
+    "dataType": 2,
+    "hqKdtId": 94598170,
+    "reportName": "123",
+    "status": 1,
+    "executeParam": "{\"business\": \"RETAIL\", \"businessDay\": false, \"crm\": false, \"dateType\": 1, \"dimensions\": [{\"fieldName\": \"cat_level1_id\", \"noDrillDimsion\": false}], \"endDay\": 20261128, \"export\": false, \"exportSumData\": false, \"hqKdtId\": 94598170, \"indexs\": [{\"name\": \"paid_order_sku_cnt\"}], \"kdtIdList\": [], \"sessionKdtId\": 94598170, \"shopType\": 7, \"startDay\": 20261122, \"withDebugInfo\": false, \"withMoMData\": false, \"withTotalSize\": false, \"withTrendData\": true, \"withYoYData\": false}"
+  },
+  "ready_log": {
+    "id": 48255,
+    "dataType": 2,
+    "hqKdtId": 94598170,
+    "reportName": "123",
+    "status": 2,
+    "executeParam": "{\"business\": \"RETAIL\", \"businessDay\": false, \"crm\": false, \"dateType\": 1, \"dimensions\": [{\"fieldName\": \"cat_level1_id\", \"noDrillDimsion\": false}], \"endDay\": 20261128, \"export\": false, \"exportSumData\": false, \"hqKdtId\": 94598170, \"indexs\": [{\"name\": \"paid_order_sku_cnt\"}], \"kdtIdList\": [], \"sessionKdtId\": 94598170, \"shopType\": 7, \"startDay\": 20261122, \"withDebugInfo\": false, \"withMoMData\": false, \"withTotalSize\": false, \"withTrendData\": true, \"withYoYData\": false}"
+  },
+  "delete_confirmed": true,
+  "after_delete": {
+    "items": [],
+    "paginator": {
+      "page": 1,
+      "pageSize": 10,
+      "totalCount": 0
+    }
+  },
+  "report_delete_request": {
+    "id": 968489
+  },
+  "report_delete_confirmed": true,
+  "reports_after_delete": {
+    "items": [],
+    "paginator": {
+      "page": 1,
+      "pageSize": 10,
+      "totalCount": 0
+    }
+  }
+}

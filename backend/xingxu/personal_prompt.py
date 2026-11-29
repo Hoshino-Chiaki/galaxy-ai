@@ -1,5 +1,8 @@
 """Personal instructions and a separate, quota-limited attachment library."""
 import json
+import threading
+import time
+from contextlib import contextmanager
 
 from galaxy_cli.file_scope import root_directory, child_directory
 from .account_storage import atomic_json, locked, read_json
@@ -8,6 +11,22 @@ from .file_storage import FileStorage, MIB
 
 PERMISSION = 'ai:prompt:configure'
 QUOTA_BYTES = 25 * MIB
+_quota_locks = threading.local()
+
+
+@contextmanager
+def prompt_skill_lock(files, user):
+    path = files.account_root(user) / '.prompt-skill-quota.lock'
+    held = getattr(_quota_locks, 'held', set())
+    if str(path) in held:
+        yield
+        return
+    with locked(path):
+        _quota_locks.held = held | {str(path)}
+        try:
+            yield
+        finally:
+            _quota_locks.held = held
 
 
 class PromptFiles:
@@ -38,12 +57,28 @@ class PersonalPrompt(FileStorage):
     def legacy_bytes(self, user):
         return 0
 
+    @contextmanager
+    def state(self, user):
+        with prompt_skill_lock(self.files.files, user):
+            with super().state(user) as records:
+                yield records
+
+    def usage(self, user, records):
+        value = super().usage(user, records)
+        path = self.files.files.account_root(user) / 'skills/files/storage.json'
+        other = read_json(path, {'files': {}})['files']
+        value['used_bytes'] += sum(r['size'] for r in other.values() if r['status'] == 'ready')
+        value['reserved_bytes'] += sum(r['size'] for r in other.values()
+            if r['status'] != 'ready' and r.get('expires_at', 0) > time.time())
+        value['available_bytes'] = max(0, QUOTA_BYTES - value['used_bytes'] - value['reserved_bytes'])
+        return value
+
     def reserve(self, user, filename, size, **kwargs):
         try:
             return super().reserve(user, filename, size, **kwargs)
         except AuthFailure as error:
             if error.code == 'storage_quota':
-                raise AuthFailure('storage_quota', '提示词附件合计最多 25 MB，包含正在上传的文件。请先删除不需要的附件。', 413) from None
+                raise AuthFailure('storage_quota', '本文件与已有提示词附件、Skill及正在上传的内容合计超过 25 MB。请先删除不需要的附件后重试；单个文件没有另外的大小限制。', 413) from None
             raise
 
     def snapshot(self, user):

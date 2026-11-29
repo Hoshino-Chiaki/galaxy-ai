@@ -22,7 +22,7 @@ MARKETING = {1:'有赞客推广',2:'三方应用推广',3:'分销员推广',4:'�
 INTEGER = {'type':'integer','minimum':0}
 PAGE = {'page':{'type':'integer','minimum':1},'page_size':{'type':'integer','minimum':1}}
 STAMP = {'anyOf':[{'type':'string','minLength':10,'maxLength':19},{'type':'integer','minimum':1000000000000,'maximum':9999999999999}]}
-FILTERS = {**PAGE,'search_label':{'enum':list(SEARCH)},'search_field':{'type':'string','minLength':1,'maxLength':10000},
+FILTERS = {**PAGE,'search_label':{'enum':list(SEARCH),'description':'搜索类型，按订单号查填order_nos；不是实际订单号。'},'search_field':{'type':'string','minLength':1,'maxLength':10000,'description':'实际搜索值。按订单号查时填实际订单号，多个用逗号分隔；不要填order_nos这个类型名称。'},
  'time_type':{'enum':list(TIMES)},'start_time':STAMP,'end_time':STAMP,'sort':{'enum':[0,1]},
  'goods_title':{'type':'string','minLength':1,'maxLength':200},'brand_id_list':IDS,'sale_way':INTEGER,'shop_kdt_ids':IDS,
  'order_type':INTEGER,'order_state':{'enum':list(STATES)},'order_state_list':{'type':'array','minItems':1,'uniqueItems':True,'items':{'enum':list(STATES)}},
@@ -36,11 +36,13 @@ INPUT = {'type':'object','oneOf':[object_schema({'action':{'const':'query'},**FI
 ENDPOINTS = {'search':'youzan.retail.trademanager.order.list.search/1.0.1',
  'conditions':'youzan.retail.trade.manager.ordersearch.condition.fetch/1.0.0',
  'brands':'youzan.retail.product.brandnew.querypage/1.0.0','tables':'youzan.retail.shop.global.retail.table.list/1.0.0'}
-DESCRIPTION = ('查询有赞订单：galaxy-cli youzan order-search options/query --input JSON，分类 youzan，需 youzan:order:read，服务器自动使用当前员工、目标店铺的会话，不接受凭证或任意接口。'
+DESCRIPTION = ('查询有赞具体订单的信息、状态、商品与支付等完整接口字段，适用于指定订单号、少量订单核对或补查退款原单；galaxy-cli youzan order-search options/query --input JSON，分类 youzan，需 youzan:order:read，服务器自动使用当前员工、目标店铺的会话，不接受凭证或任意接口。'
+ '整月、全年分段或大量订单的销售统计优先使用 youzan.order-export，显式选 template=“系统标准模板”取得官方CSV；财务激励补充使用“AI财务订单表1”。只有导出缺少所需字段、任务是指定订单详情或明确需要接口原始字段时使用本查询，不为大批量分析逐页调用或编写逐单查询脚本。'
  'options 可选 section=basic/shops/brands/sales_channels/order_types/payment_methods/order_sources/tables（默认 basic）；basic 返回固定筛选枚举；sales_channels 返回页面支持的渠道值，不代表当前店铺已开通；其余项从当前店铺获取真实候选，品牌可 page/page_size，桌号可传 shop_kdt_ids。ID、支付方式、订单类型、来源和渠道值从真实候选选择，不根据名称猜值。'
  '候选结果解析：shops 的 data 是 id/name 数组；订单类型、支付方式、订单来源的 data 是 display/paramValue/displayAtSaleWay 数组，paramValue 分别转为 order_type、buy_way 的整数或 order_sources 的字符串；销售渠道 data 的 channelId 用于 sale_way，enabled_status=unknown 表示未核验开通状态；品牌保留 data.items/paginator。'
- 'query 所有筛选可选，不填写代表不限制：page 默认1、page_size默认20；time_type=book_time下单/ship_time发货/pay_time支付/success_time交易完成，默认book_time；start_time/end_time 必须同时提供，接受北京时间 YYYY-MM-DD、YYYY-MM-DD HH:mm:ss 或13位毫秒时间戳，日期结束包含全天；sort=0由近到远/1由远到近，仅下单时间支持。'
- '订单搜索用 search_field 和可选 search_label（默认order_nos）：order_nos订单编号（最多100个，逗号分隔）、outer_transaction_number外部单号、user_name收货人姓名、tel收货人手机号、offline_order_no离线单号、buyer_phone买家手机号、fulfill_no发货单号、express_no物流单号、sku_no商品编码、bar_code商品条码、buyer_phone_last_4/receiver_phone_last_4手机号后四位、out_pay_no支付流水号。商品编码/条码的适用性以当前店铺版本为准。'
+ 'query 所有筛选可选，不填写代表不限制：page 默认1、page_size默认20；time_type=book_time下单/ship_time发货/pay_time支付/success_time交易完成，默认book_time；start_time/end_time 可同时省略，若传则必须成对提供，接受北京时间 YYYY-MM-DD、YYYY-MM-DD HH:mm:ss 或13位毫秒时间戳，日期结束包含全天；sort=0由近到远/1由远到近，仅下单时间支持。'
+ '订单搜索：search_label填写搜索类型，search_field填写实际搜索值。按源订单号补查示例（--input内，示例订单号须替换为本次实际值）：{"search_label":"order_nos","search_field":"实际源订单号1,实际源订单号2","all_pages":true}；action由query子命令设置。按编号补查不加本周或其他时间范围，保留已确认的外层shops。order_nos只是search_label的枚举值，不是独立参数；不传order_nos/order_no/search_value等未注册字段，也不能把search_field填成order_nos。'
+ 'search_label 可选类型（默认order_nos）：order_nos订单编号（search_field中最多100个，逗号分隔）、outer_transaction_number外部单号、user_name收货人姓名、tel收货人手机号、offline_order_no离线单号、buyer_phone买家手机号、fulfill_no发货单号、express_no物流单号、sku_no商品编码、bar_code商品条码、buyer_phone_last_4/receiver_phone_last_4手机号后四位、out_pay_no支付流水号。商品编码/条码的适用性以当前店铺版本为准。参数报错先按示例修正，不猜字段或根据订单号推断日期后改拉整天订单。'
  '其他可选：goods_title商品名称、brand_id_list品牌ID字符串数组、sale_way销售渠道、shop_kdt_ids有数据权限的分店ID字符串数组、order_type订单类型、order_state单个状态或互斥的order_state_list状态数组（3待付款/5待发货/6已发货/50待成团等/100成功/99关闭/600001售后中/600002退款结束）。'
  'feedback_state售后状态600001售后中/250售后结束；express_type配送0快递/1自提/2同城/600001快递或同城；buy_way支付方式；is_reminder_status是否催单、has_star是否加星为布尔；marketing_type推广1有赞客/2三方应用/3分销员/4导购员；table_id桌号ID；order_sources订单来源值字符串数组；real_pay_min/real_pay_max为实付金额上下限，按网页输入整数元。所有条件同时生效，全部选项应省略字段，不传-1。'
  '默认返回完整原始单页订单JSON，保留所有业务字段；仅隐藏会话凭证。code=200且success不为false才成功；data.data为当前页订单，data.total为满足全部条件的总数，data.page_no/page_size为分页。总数不是本页数量。'
@@ -53,6 +55,8 @@ def timestamp(value,end=False):
 
 
 def normalize(arguments):
+    if isinstance(arguments,dict) and (set(arguments)&{'order_nos','order_no','search_value'} or arguments.get('search_field')=='order_nos'):
+        invalid('按订单号查询请用 {"search_label":"order_nos","search_field":"实际订单号1,实际订单号2"}；search_label是类型，search_field是实际值，order_nos不是独立参数。补查原单可省略start_time/end_time，已确认店铺放在外层shops。')
     if not isinstance(arguments,dict) or not Draft202012Validator(INPUT).is_valid(arguments):
         invalid('订单查询请使用 options/query 和已说明字段；全部筛选省略，不接受 -1、凭证、任意地址或未支持字段。')
     result=copy.deepcopy(arguments)

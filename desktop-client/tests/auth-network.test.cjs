@@ -3,6 +3,7 @@ const assert = require('node:assert/strict')
 const vm = require('node:vm')
 const fs = require('node:fs')
 const path = require('node:path')
+const { createRequire } = require('node:module')
 const { EventEmitter } = require('node:events')
 
 function harness() {
@@ -25,6 +26,7 @@ function harness() {
     return request
   } }
   const filename = path.resolve(__dirname, '../electron/auth.cjs')
+  const sourceRequire = createRequire(filename)
   const context = { module: { exports: {} }, __dirname: path.dirname(filename), URL, Buffer,
     setTimeout: callback => { callback(); return 0 },
     require(name) {
@@ -32,7 +34,7 @@ function harness() {
       if (name === 'node:https') return https
       if (name === './backend.json') return { baseUrl: 'https://fixture.invalid' }
       if (name === './upload.cjs' || name === './storage-transfer.cjs') return {}
-      return require(name)
+      return sourceRequire(name)
     } }
   // Expose transport only inside the test VM, without expanding application IPC.
   vm.runInNewContext(fs.readFileSync(filename, 'utf8') + '\nmodule.exports.testRequest = request;', context)

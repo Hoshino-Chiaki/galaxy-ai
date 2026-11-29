@@ -10,6 +10,7 @@ from ..auth import AuthFailure
 from ..browser import ResponseLimitExceeded, open_session, read_page
 from .constants import MESSAGES, CRM_URL, SHOP_LIST_URL, SHOP_PAGE_URL
 from .csrf import extract_csrf
+from .customer_export_context import capture_customer_export_context
 
 
 async def read_youzan_page(client, url, *, headers=None, params=None):
@@ -128,6 +129,8 @@ class YouzanHttpClient:
                         record["_category_session"] = {"origin": "https://" + parts.hostname,
                             "cookies": {cookie.name: cookie.value for cookie in client.cookies.jar
                                         if cookie.name in cookie_names and cookie.domain.lstrip('.') in {"youzan.com", "store.youzan.com", "crm.youzan.com"}}}
+                        record["_category_session"]["customer_export"] = capture_customer_export_context(
+                            client, url, csrf, record["kdt_id"])
                         return csrf
                     raise AuthFailure("unexpected_redirect", MESSAGES["unexpected_redirect"], 502)
         except (httpx.HTTPError, TimeoutError, ValueError):

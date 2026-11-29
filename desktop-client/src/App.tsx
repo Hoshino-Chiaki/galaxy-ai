@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { ArrowRight, Check, Eye, EyeOff, LoaderCircle,
-  LockKeyhole, Maximize2, Minus, Pause, Play, UserRound, X } from 'lucide-react'
+import { ArrowRight, BarChart3, Check, Eye, EyeOff, Link2, LoaderCircle,
+  LockKeyhole, Maximize2, Minus, Sparkles, TrendingUp, UserRound, X, Zap } from 'lucide-react'
 import Workspace from './Workspace'
 
 const preferenceKey = 'xingxu.login.preferences.v1'
@@ -20,6 +20,13 @@ async function writePreferences(value: LoginPreferences) {
   localStorage.setItem(preferenceKey, JSON.stringify(preferences))
 }
 
+const brandPillars = [
+  { icon: Link2, title: '连接业务', desc: '打通有赞、聚水潭、飞书与管家婆' },
+  { icon: BarChart3, title: '洞察经营', desc: '看清全局数据，及时发现门店机会' },
+  { icon: Zap, title: '智能执行', desc: '生成任务、协同分配、高效推动落地' },
+  { icon: TrendingUp, title: '持续增长', desc: '从客户、门店、员工到利润稳步提升' },
+] as const
+
 export default function App() {
   const [account, setAccount] = useState('')
   const [password, setPassword] = useState('')
@@ -30,9 +37,6 @@ export default function App() {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [fieldError, setFieldError] = useState<'account' | 'password' | null>(null)
-  const [paused, setPaused] = useState(false)
-  const [videoUnavailable, setVideoUnavailable] = useState(false)
-  const video = useRef<HTMLVideoElement>(null)
   const accountRef = useRef<HTMLInputElement>(null)
   const passwordRef = useRef<HTMLInputElement>(null)
   const mounted = useRef(true)
@@ -83,11 +87,6 @@ export default function App() {
     return () => clearTimeout(timeout)
   }, [account, remember, ready])
 
-  useEffect(() => {
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
-    if (reduced.matches) { video.current?.pause(); setPaused(true) }
-  }, [])
-
   const userId = session?.user.id
   useEffect(() => {
     if (!userId || !window.desktop) return
@@ -105,7 +104,7 @@ export default function App() {
   }, [userId])
 
   useEffect(() => {
-    document.title = session ? 'galaxy ai' : 'galaxy ai · 登录'
+    document.title = session ? '挚 AI' : '挚 AI · 登录'
   }, [userId])
 
   async function submit(event: FormEvent) {
@@ -129,13 +128,6 @@ export default function App() {
     finally { if (mounted.current) setSubmitting(false) }
   }
 
-  async function toggleVideo() {
-    if (!video.current) return
-    if (paused) {
-      try { await video.current.play(); setPaused(false) } catch { setVideoUnavailable(true) }
-    } else { video.current.pause(); setPaused(true) }
-  }
-
   async function logout() {
     if (!window.desktop || submitting) return
     setSubmitting(true); setError('')
@@ -148,14 +140,6 @@ export default function App() {
   }
 
   return <div className={`app-shell${session ? ' authenticated' : ''}`}>
-    {!session && <div className="scene" aria-hidden="true">
-      <video ref={video} className={videoUnavailable ? 'video-hidden' : ''} autoPlay muted loop playsInline
-        preload="auto" poster="./bg-poster.jpg" onError={() => setVideoUnavailable(true)}>
-        <source src="./bg.mp4" type="video/mp4" />
-      </video>
-      <div className="scene-shade" /><div className="scene-grain" />
-    </div>}
-
     <header className="titlebar">
       {window.desktop && <div className="window-controls">
         <button type="button" aria-label="最小化" onClick={() => window.desktop?.minimize()}><Minus size={15} /></button>
@@ -166,40 +150,93 @@ export default function App() {
 
     {session ? <Workspace key={session.user.id} user={session.user} onLogout={logout} signingOut={submitting} error={error} onProfileChange={profile => setSession(current => current ? { ...current, user: { ...current.user, name: profile.name, avatar: profile.avatar } } : current)} /> : <div className="page">
       <main className="login-layout">
-        <section className="login-card" aria-labelledby="login-heading">
-          <div className="login-brand">galaxy ai</div>
-          <h1 id="login-heading">登录</h1>
-          <form onSubmit={submit} noValidate>
-            <div className="field-group"><label className="sr-only" htmlFor="account">账号</label>
-              <div className={`input-wrap ${fieldError === 'account' ? 'invalid' : ''}`}><UserRound size={17} strokeWidth={1.6} />
-                <input ref={accountRef} id="account" name="account" autoComplete="username" placeholder="账号"
-                  value={account} maxLength={160} disabled={!ready || submitting} aria-invalid={fieldError === 'account'}
-                  aria-describedby={error ? 'login-feedback' : undefined}
-                  onChange={e => { setAccount(e.target.value); setError(''); setFieldError(null) }} /></div>
+        <section className="login-showcase" aria-label="品牌介绍">
+          <div className="login-showcase-top">
+            <div className="login-brand-lockup">
+              <img src="./brand/brand-mark-z.png" alt="" />
+              <div><strong>挚 AI</strong><span>ZHI AI</span></div>
             </div>
-            <div className="field-group"><label className="sr-only" htmlFor="password">密码</label>
-              <div className={`input-wrap ${fieldError === 'password' ? 'invalid' : ''}`}><LockKeyhole size={17} strokeWidth={1.6} />
-                <input ref={passwordRef} id="password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password"
-                  placeholder="密码" value={password} maxLength={256} disabled={submitting}
-                  aria-invalid={fieldError === 'password'} aria-describedby={error ? 'login-feedback' : undefined}
-                  onChange={e => { setPassword(e.target.value); setError(''); setFieldError(null) }} />
-                <button type="button" className="show-password" aria-label={showPassword ? '隐藏密码' : '显示密码'}
-                  aria-pressed={showPassword} onClick={() => setShowPassword(value => !value)}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button>
+            <span className="login-category"><Sparkles size={13} />连锁企业 AI 经营操作系统</span>
+            <h2>让每一家门店，<br />都拥有智能经营伙伴。</h2>
+          </div>
+
+          <div className="login-pillars">
+            {brandPillars.map(({ icon: Icon, title, desc }) => (
+              <div className="login-pillar" key={title}>
+                <span className="login-pillar-icon"><Icon size={16} /></span>
+                <div>
+                  <strong>{title}</strong>
+                  <span>{desc}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="login-assistant-preview">
+            <img src="./brand/assistant-avatar.png" alt="小挚" />
+            <div>
+              <strong>员工助手 · 小挚</strong>
+              <span>“小挚，帮我查看今天各门店的经营情况，并给出重点行动建议。”</span>
+            </div>
+          </div>
+        </section>
+
+        <section className="login-form-stage" aria-labelledby="login-heading">
+          <div className="login-card">
+            <div className="login-card-header">
+              <img className="login-card-mark" src="./brand/app-icon.png" alt="" />
+              <div>
+                <h1 id="login-heading">欢迎登录挚 AI</h1>
+                <p>请使用公司分配的员工账号与密码登录工作台</p>
               </div>
             </div>
-            <div className="form-options"><label className="remember"><input type="checkbox" name="remember" checked={remember} disabled={!ready || submitting}
-              onChange={e => setRemember(e.target.checked)} /><span className="checkbox-mark"><Check size={11} strokeWidth={3} /></span><span>记住登录</span></label></div>
-            <button className="login-button" type="submit" disabled={submitting || !ready}>
-              <span>{submitting ? '正在连接' : '登 录'}</span>{submitting ? <LoaderCircle className="spin" size={18} /> : <ArrowRight size={19} />}
-            </button>
-            <div id="login-feedback" className="feedback" role="status" aria-live="polite">{error}</div>
-          </form>
+
+            <form onSubmit={submit} noValidate>
+              <div className="field-group">
+                <label className="field-label" htmlFor="account">员工账号</label>
+                <div className={`input-wrap ${fieldError === 'account' ? 'invalid' : ''}`}>
+                  <UserRound size={18} strokeWidth={1.7} />
+                  <input ref={accountRef} id="account" name="account" autoComplete="username" placeholder="请输入员工账号"
+                    value={account} maxLength={160} disabled={!ready || submitting} aria-invalid={fieldError === 'account'}
+                    aria-describedby={error ? 'login-feedback' : undefined}
+                    onChange={e => { setAccount(e.target.value); setError(''); setFieldError(null) }} />
+                </div>
+              </div>
+
+              <div className="field-group">
+                <label className="field-label" htmlFor="password">登录密码</label>
+                <div className={`input-wrap ${fieldError === 'password' ? 'invalid' : ''}`}>
+                  <LockKeyhole size={18} strokeWidth={1.7} />
+                  <input ref={passwordRef} id="password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password"
+                    placeholder="请输入登录密码" value={password} maxLength={256} disabled={submitting}
+                    aria-invalid={fieldError === 'password'} aria-describedby={error ? 'login-feedback' : undefined}
+                    onChange={e => { setPassword(e.target.value); setError(''); setFieldError(null) }} />
+                  <button type="button" className="show-password" aria-label={showPassword ? '隐藏密码' : '显示密码'}
+                    aria-pressed={showPassword} onClick={() => setShowPassword(value => !value)}>
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="form-options">
+                <label className="remember">
+                  <input type="checkbox" name="remember" checked={remember} disabled={!ready || submitting}
+                    onChange={e => setRemember(e.target.checked)} />
+                  <span className="checkbox-mark"><Check size={12} strokeWidth={3} /></span>
+                  <span>记住登录账号</span>
+                </label>
+              </div>
+
+              <button className="login-button" type="submit" disabled={submitting || !ready}>
+                <span>{submitting ? '正在连接工作台…' : '登 录'}</span>
+                {submitting ? <LoaderCircle className="spin" size={18} /> : <ArrowRight size={18} />}
+              </button>
+
+              <div id="login-feedback" className="feedback" role="status" aria-live="polite">{error}</div>
+            </form>
+          </div>
         </section>
       </main>
-
-      <button type="button" className="video-control" onClick={toggleVideo} disabled={videoUnavailable}
-            aria-label={paused ? '播放背景视频' : '暂停背景视频'} title={paused ? '播放背景视频' : '暂停背景视频'}>
-            {paused ? <Play size={12} /> : <Pause size={12} />}</button>
     </div>}
   </div>
 }

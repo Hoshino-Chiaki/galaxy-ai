@@ -63,7 +63,7 @@ class YouzanTests(unittest.TestCase):
             with contextlib.redirect_stdout(out):
                 code = main(arguments)
             self.assertEqual(code, 0)
-            self.assertNotIn('input_schema', out.getvalue())
+            self.assertTrue(all(set(row) == {'tool', 'category', 'description'} for row in json.loads(out.getvalue())['data']))
             self.assertIn('data', json.loads(out.getvalue()))
 
     def test_date_ranges_and_filter_mapping(self):

@@ -1,0 +1,55 @@
+{
+  "feature": "shared-personal-skills-mentions",
+  "files": {
+    "backend/xingxu/skills.py": "e56d6132e4ab94b6303f805dffe6fc544b45f2cabf177828d1f381fb02d2da3d",
+    "backend/xingxu/skill_routes.py": "3e823e872544c4db862c4a416e6168098314507a3da8df5a317cd4bcbceb5134",
+    "backend/xingxu/ai.py": "ae1f4cf889038b2cf27f793d8580d2248ea5ee01a11d5aaf9e349fab87ba2e30",
+    "galaxy-cli/src/galaxy_cli/tools/skill/use.py": "cd564e3c757c8e5bce8f5bc163a01f495130374a3d8db12ab3791679f125bfe8",
+    "backend/tests/test_shared_skills.py": "643b7ae501e9f7390ecba2cc94a94f6960fb4909e4d6486b1fee21b555668ed8",
+    "designs/前端AI对接-Skills公共个人与@激活.txt": "00ae7e133d6f022a6e79980bfa180c27bccae68536cff8505991ff79238533ef",
+    "designs/前端AI对接-Skills与Kimi.txt": "7a1f0fec6f67f089bd0905e9cf06947f2878bfe60da7d986e9a381168501e9cb",
+    "designs/个人Skills后端与Kimi.txt": "f03427bbc3321620c78e73a64c27c53aa096dc1b5e19d08beb95764a22d29bb8"
+  },
+  "protected": {
+    "backend/xingxu/youzan/login.py": "10d915bad3b3a26fe594a2d2f44c95ef52d7aaaf885309d72c98cb90c495803e",
+    "backend/xingxu/youzan/service.py": "5fe1d5060857d55ddc0be1762c36dbc7b12f3529891dede958d0cecfa40cdd2c",
+    "backend/xingxu/youzan/sessions.py": "e824bf98a5f54d71867c359943f2a05e7510eb485cccd885436f6318fb3eac5e",
+    "backend/xingxu/youzan/order_sms.py": "9fbfece4ad3446c6e91131451dc9b6eeacf40529d4faf9a424e8ef9ce35daff9",
+    "backend/youzan/order-sms.cjs": "d9eff31ae42e33496985d476eb9c3b64de0016a005f31ca9a03de4634769f0b2",
+    "session_research/youzan-login.cjs": "325f5cc78439b12954f4fc71cb649b3b15ec61be1aa2318526e8d07f5049fbdb"
+  },
+  "base_files": {
+    "backend/xingxu/ai.py": "2183b3920e6bb0d0df2273ff3c619de02e31bdf374782b8f2c9f2675e4c122d6",
+    "backend/xingxu/skills.py": "466d4e0e932d641aaec2bf03172891d16256ba6684f2e986d67cfec2daa95ec8",
+    "backend/xingxu/skill_routes.py": "848d1c570903780ec0e1306366996037a502dfb7cc238f7c4a8a26563411781a",
+    "galaxy-cli/src/galaxy_cli/tools/skill/use.py": "76e0fb56f7b59c300a3e441887f0a43acf5d1eb21601fd9f8f0a5ca195d08b2f",
+    "designs/前端AI对接-Skills与Kimi.txt": "8d47e393a8e89d9db54d85f7718964cef77ae71fc2024bee4d3e5a39e1d6807d",
+    "designs/个人Skills后端与Kimi.txt": "cdf69d523777a81697c40b6a388ff5e4b549e320829d5ee699e0202a09b0aa2b"
+  },
+  "status": "deployed",
+  "backup": "/opt/galaxy-ai/backups/shared-skills-20261129-132444",
+  "health": {
+    "status": "ok",
+    "service": "galaxy-ai",
+    "version": "0.1.0",
+    "storage": "mysql+account-files"
+  },
+  "tests_passed": 159,
+  "subtests_passed": 12,
+  "source_sync": "verified",
+  "frontend_modified": false,
+  "client_version_unchanged": "1.0.2",
+  "existing_private_skills_published": false,
+  "business_credentials_shared": false,
+  "deployed_at": "2026-11-29 13:24:48 +0800",
+  "production_verification": {
+    "shared_access": true,
+    "private_isolation": true,
+    "reader_snapshot": true,
+    "mention_selection_recorded": true,
+    "readonly_guard": true,
+    "business_tools_called": 0,
+    "paid_model_calls": 0,
+    "temporary_probe_removed": true
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "feature": "youzan.customer-get CRM compatibility",
+  "files": {
+    "galaxy-cli/src/galaxy_cli/youzan_customer_detail.py": "fe24d7a939a83dbd71b11213b52df97e8aeff70ebc5e8fed4a7b65bb0a16e167",
+    "galaxy-cli/src/galaxy_cli/youzan_segment/client.py": "3f02b255fd4b9757fcdfc5b4130289bb20bbeb1044901d9b8d8c544b9b8fa658",
+    "galaxy-cli/src/galaxy_cli/tools/youzan/customer_get.py": "f5b797847a875086b51cb6cbd85668b7782a570214632bccbb586d297b3921bf",
+    "galaxy-cli/src/galaxy_cli/tools/youzan/customer_search.py": "4fca71c2f4b585ea5b73fe3ec9b6345209dd517d543b2e5e77811fcf137e7c3d",
+    "galaxy-cli/tests/test_customer_get.py": "470adcc10bc4212fe6e98c5ec09967e8cb9703ed1a9959dd011a861dd6a7d3b8",
+    "galaxy-cli/tests/test_customer_get_crm.py": "44c04a02ba3718cbfc3dd97948501e9b6be0e44e9326c19b77d1b689369f71cb"
+  },
+  "previous_hashes": {
+    "galaxy-cli/src/galaxy_cli/tools/youzan/customer_get.py": "91c014b56f22b5561f14380d001c89a68d9fb12f2d5613f821e9aae2c6c964ed",
+    "galaxy-cli/src/galaxy_cli/tools/youzan/customer_search.py": "c5804789375f7d562ced5e974092b0ed773ede1227417e36eb531c75d0553061",
+    "galaxy-cli/src/galaxy_cli/youzan_segment/client.py": "d6f12b1ec0398d58054ce5e7c8c72ccc5ceb7a16f9992923d556acb838564764",
+    "galaxy-cli/src/galaxy_cli/youzan_customer_detail.py": null,
+    "galaxy-cli/tests/test_customer_get.py": "b5de6e21db7d086b6e10a2789ed5787b5c6aa73d93a63bf3a4dc3079f4611720",
+    "galaxy-cli/tests/test_customer_get_crm.py": null
+  },
+  "tests": {
+    "passed": 176,
+    "subtests_passed": 19,
+    "known_baseline_test_deselected": 1
+  },
+  "status": "deployed",
+  "backup": "/opt/galaxy-ai/backups/customer-detail-crm-20261129-001814",
+  "deployed_at": "2026-11-29T00:18:15.649827+08:00",
+  "health": {
+    "status": "ok",
+    "service": "galaxy-ai",
+    "version": "0.1.0",
+    "storage": "mysql+account-files"
+  },
+  "service_restarted": false,
+  "login_and_verification_unchanged": true,
+  "verified_at": "2026-11-29T00:19:23.686519+08:00",
+  "verification": {
+    "real_cli_customer_get": "passed",
+    "target": "same_customer_from_latest_chiaki_conversation",
+    "customer_code": 0,
+    "relations_code": 0,
+    "behavior_code": 0,
+    "relation_records": 2,
+    "behavior_records": 152,
+    "behavior_type_counts": {
+      "browse": 99,
+      "purchase": 33,
+      "search": 20
+    },
+    "saved_credentials_unchanged": true,
+    "source_files_match_local": true
+  }
+}

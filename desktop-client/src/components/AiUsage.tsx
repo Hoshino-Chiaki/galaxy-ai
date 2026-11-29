@@ -24,11 +24,11 @@ function Trend({ data, first, last }: { data: Report['daily']; first: string; la
   const coordinates = points.map((point, index) => [36 + (points.length > 1 ? index / (points.length - 1) : .5) * (width - 60), 20 + (1 - point.total / max) * (height - 40)])
   const path = coordinates.map(([x, y], index) => `${index ? 'L' : 'M'} ${x} ${y}`).join(' ')
   return <div className="usage-trend-plot"><div className="usage-trend-range"><span>{compact(max)}</span><span>Token</span></div><svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${first} 至 ${last} Token 用量趋势`}>
-    <defs><linearGradient id="usage-line" x1="0" x2="1"><stop stopColor="#61b8c4" /><stop offset="1" stopColor="#a69bcf" /></linearGradient><linearGradient id="usage-area" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#69b6c1" stopOpacity=".22" /><stop offset="1" stopColor="#69b6c1" stopOpacity="0" /></linearGradient></defs>
-    {[20, 65, 110].map(y => <line key={y} x1="28" x2="745" y1={y} y2={y} stroke="#ffffff0b" strokeDasharray="3 6" />)}
+    <defs><linearGradient id="usage-line" x1="0" x2="1"><stop stopColor="#6D4CFF" /><stop offset="1" stopColor="#3B82F6" /></linearGradient><linearGradient id="usage-area" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#6D4CFF" stopOpacity=".18" /><stop offset="1" stopColor="#6D4CFF" stopOpacity="0" /></linearGradient></defs>
+    {[20, 65, 110].map(y => <line key={y} x1="28" x2="745" y1={y} y2={y} stroke="#EAE6F6" strokeDasharray="3 6" />)}
     {coordinates.length > 1 && <path d={`${path} L ${coordinates.at(-1)![0]} ${height - 10} L ${coordinates[0][0]} ${height - 10} Z`} fill="url(#usage-area)" />}
     <path d={path} fill="none" stroke="url(#usage-line)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
-    {coordinates.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={points.length > 45 ? 2 : 3.5} fill="#9dcbd2"><title>{points[i].date} · {number(points[i].total)} Token</title></circle>)}
+    {coordinates.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={points.length > 45 ? 2.5 : 4} fill="#6D4CFF"><title>{points[i].date} · {number(points[i].total)} Token</title></circle>)}
   </svg><div className="usage-trend-dates"><span>{first}</span><span>{last}</span></div></div>
 }
 
@@ -50,7 +50,7 @@ export default function AiUsage() {
     setRange({ start: value === 'today' ? now : value === 'week' ? shift(now, -6) : now.slice(0, 8) + '01', end: now })
   }
   const max = Math.max(1, ...(data?.users.map(u => u.input_tokens + u.output_tokens) || []))
-  return <section className="console-panel usage-panel" aria-label="AI 用量统计"><header className="usage-header"><div><ChartNoAxesCombined size={17} /><span>AI 用量</span><small>按 Galaxy 账号归账</small></div><button className="console-ghost" type="button" aria-label="刷新 AI 用量" disabled={loading} onClick={() => setRefresh(value => value + 1)}><RefreshCw size={14} className={loading ? 'spin' : ''} /></button></header>
+  return <section className="console-panel usage-panel" aria-label="AI 用量统计"><header className="usage-header"><div><ChartNoAxesCombined size={18} /><span>AI 用量</span><small>按 挚 AI 账号归账</small></div><button className="console-ghost" type="button" aria-label="刷新 AI 用量" disabled={loading} onClick={() => setRefresh(value => value + 1)}><RefreshCw size={14} className={loading ? 'spin' : ''} /></button></header>
     <div className="console-scroll"><div className="console-body usage-body"><div className="usage-filters"><div className="usage-presets">{[['today', '今天'], ['week', '近 7 天'], ['month', '本月']].map(([key, text]) => <button key={key} type="button" className={preset === key ? 'selected' : ''} onClick={() => choose(key)}>{text}</button>)}</div><div className="usage-date"><input type="date" aria-label="用量开始日期" value={range.start} max={range.end} onChange={event => { setPreset('custom'); setRange(value => ({ ...value, start: event.target.value })) }} /><span>—</span><input type="date" aria-label="用量结束日期" value={range.end} min={range.start} onChange={event => { setPreset('custom'); setRange(value => ({ ...value, end: event.target.value })) }} /></div><label className="usage-source"><select aria-label="用量来源" value={source} onChange={event => setSource(event.target.value)}><option value="">全部入口</option>{Object.entries(labels).map(([key, text]) => <option key={key} value={key}>{text}</option>)}</select><ChevronDown size={12} /></label></div>
       {error && <div className="usage-error" role="alert">{error}</div>}
       {loading ? <div className="usage-loading" role="status"><LoaderCircle size={23} className="spin" />正在读取实际用量</div> : data && <>

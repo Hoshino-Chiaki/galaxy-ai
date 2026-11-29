@@ -1,0 +1,1073 @@
+{
+  "dimensionFilterList": [
+    {
+      "dimensionId": 426,
+      "fieldCode": "kdt_id",
+      "fieldName": "分店店铺ID",
+      "rootFieldName": ""
+    },
+    {
+      "dimensionId": 571,
+      "fieldCode": "goods_dist_flag",
+      "fieldName": "是否分销商品",
+      "rootFieldName": ""
+    },
+    {
+      "dimensionId": 584,
+      "fieldCode": "log_src_channel_lv1_name",
+      "fieldName": "一级来源渠道",
+      "rootFieldName": "流量来源渠道"
+    },
+    {
+      "dimensionId": 578,
+      "fieldCode": "province",
+      "fieldName": "省份",
+      "rootFieldName": "省市区"
+    }
+  ],
+  "dimensionList": [
+    {
+      "dimClassId": 1,
+      "dimClassName": "店铺",
+      "dimExtendFieldList": [
+        {
+          "extendFieldChName": "店铺名称",
+          "extendFieldName": "team_name",
+          "id": 15
+        },
+        {
+          "extendFieldChName": "合伙人名称",
+          "extendFieldName": "partner_name",
+          "id": 46
+        }
+      ],
+      "fieldAlias": "分店店铺ID",
+      "fieldCode": "kdt_id",
+      "fieldDesc": "",
+      "fieldName": "分店店铺ID",
+      "id": 426
+    },
+    {
+      "dimClassId": 7,
+      "dimClassName": "商品",
+      "dimExtendFieldList": [
+        {
+          "extendFieldChName": "商品名称",
+          "extendFieldName": "goods_title",
+          "id": 27
+        },
+        {
+          "extendFieldChName": "商品编码",
+          "extendFieldName": "goods_no",
+          "id": 29
+        },
+        {
+          "extendFieldChName": "商品零售价",
+          "extendFieldName": "goods_price",
+          "id": 30
+        },
+        {
+          "extendFieldChName": "商品状态",
+          "extendFieldName": "goods_sold_status",
+          "id": 31
+        }
+      ],
+      "fieldAlias": "总部商品ID",
+      "fieldCode": "hq_goods_id",
+      "fieldDesc": "商品名称",
+      "fieldName": "商品ID(总部)",
+      "id": 572
+    },
+    {
+      "dimClassId": 7,
+      "dimClassName": "商品",
+      "dimExtendFieldList": [
+        {
+          "extendFieldChName": "商品名称",
+          "extendFieldName": "goods_title",
+          "id": 52
+        },
+        {
+          "extendFieldChName": "商品编码",
+          "extendFieldName": "goods_no",
+          "id": 53
+        },
+        {
+          "extendFieldChName": "商品零售价",
+          "extendFieldName": "goods_price",
+          "id": 54
+        },
+        {
+          "extendFieldChName": "商品状态",
+          "extendFieldName": "goods_sold_status",
+          "id": 55
+        }
+      ],
+      "fieldAlias": "",
+      "fieldCode": "goods_id",
+      "fieldDesc": "商品名称",
+      "fieldName": "商品ID(分店)",
+      "id": 937,
+      "parentDimensionId": 426
+    },
+    {
+      "dimClassId": 7,
+      "dimClassName": "商品",
+      "dimExtendFieldList": [],
+      "fieldAlias": "是否分销商品",
+      "fieldCode": "goods_dist_flag",
+      "fieldDesc": "",
+      "fieldName": "是否分销商品",
+      "id": 571
+    },
+    {
+      "dimClassId": 6,
+      "dimClassName": "客户",
+      "dimExtendFieldList": [
+        {
+          "extendFieldChName": "客户昵称",
+          "extendFieldName": "customer_nickname",
+          "id": 11
+        },
+        {
+          "extendFieldChName": "客户姓名",
+          "extendFieldName": "customer_name",
+          "id": 12
+        },
+        {
+          "extendFieldChName": "客户手机号",
+          "extendFieldName": "mobile",
+          "id": 13
+        }
+      ],
+      "fieldAlias": "",
+      "fieldCode": "user_id",
+      "fieldDesc": "",
+      "fieldName": "客户ID",
+      "id": 740
+    },
+    {
+      "dimClassId": 6,
+      "dimClassName": "客户",
+      "dimExtendFieldList": [],
+      "fieldAlias": "",
+      "fieldCode": "is_new_payment_customer_order",
+      "fieldDesc": "客户：访问店铺页面并登录状态下的用户\n-新客户：过去2年没有购买，在统计时间内首次在店铺支付的客户\n-老客户：过去2年在店铺购买过，在统计时间内再次支付的客户\n-游客：未登录客户",
+      "fieldName": "新老成交客户类型",
+      "id": 960
+    },
+    {
+      "dimClassId": 6,
+      "dimClassName": "客户",
+      "dimExtendFieldList": [],
+      "fieldAlias": "新老用户类型",
+      "fieldCode": "is_new_uuid",
+      "fieldDesc": "老用户：过去有访问的用户；新用户：过去没有访问的用户，用户包括游客和登录用户",
+      "fieldName": "新老访问客户类型",
+      "id": 589
+    },
+    {
+      "dimClassId": 6,
+      "dimClassName": "客户",
+      "dimExtendFieldList": [],
+      "fieldAlias": "省份",
+      "fieldCode": "province",
+      "fieldDesc": "",
+      "fieldName": "省份",
+      "id": 578
+    },
+    {
+      "dimClassId": 3,
+      "dimClassName": "流量",
+      "dimExtendFieldList": [],
+      "fieldAlias": "一级来源渠道",
+      "fieldCode": "log_src_channel_lv1_name",
+      "fieldDesc": "",
+      "fieldName": "一级来源渠道",
+      "id": 584
+    },
+    {
+      "dimClassId": 3,
+      "dimClassName": "流量",
+      "dimExtendFieldList": [],
+      "fieldAlias": "二级来源渠道",
+      "fieldCode": "log_src_channel_lv2_name",
+      "fieldDesc": "",
+      "fieldName": "二级来源渠道",
+      "id": 583,
+      "parentDimensionId": 584
+    },
+    {
+      "dimClassId": 3,
+      "dimClassName": "流量",
+      "dimExtendFieldList": [],
+      "fieldAlias": "三级来源渠道",
+      "fieldCode": "log_src_channel_lv3_name",
+      "fieldDesc": "",
+      "fieldName": "三级来源渠道",
+      "id": 582,
+      "parentDimensionId": 583
+    },
+    {
+      "dimClassId": 3,
+      "dimClassName": "流量",
+      "dimExtendFieldList": [],
+      "fieldAlias": "四级来源渠道",
+      "fieldCode": "log_src_channel_lv4_name",
+      "fieldDesc": "",
+      "fieldName": "四级来源渠道",
+      "id": 581,
+      "parentDimensionId": 582
+    },
+    {
+      "dimClassId": 5,
+      "dimClassName": "营销",
+      "dimExtendFieldList": [],
+      "fieldAlias": "是否参加营销活动",
+      "fieldCode": "is_ump",
+      "fieldDesc": "",
+      "fieldName": "是否参加营销活动",
+      "id": 586
+    },
+    {
+      "dimClassId": 8,
+      "dimClassName": "其他",
+      "dimExtendFieldList": [],
+      "fieldAlias": "小时",
+      "fieldCode": "hourly",
+      "fieldDesc": "",
+      "fieldName": "小时",
+      "id": 423
+    }
+  ],
+  "indexList": [
+    {
+      "businessDomainId": 2,
+      "businessDomainName": "营销域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "MONEY",
+      "id": 1527,
+      "indexChAlias": "优惠金额(不扣除退款)",
+      "indexDescOuter": "统计时间内，通过营销插件实际产生的优惠金额之和（比如优惠券优惠金额、拼团优惠金额、限时折扣优惠金额）\n-不剔除退款订单",
+      "indexName": "paid_order_preferential_amt",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 1,
+      "businessDomainName": "订单域",
+      "compositeExp": "商品销售数量 / 支付订单数",
+      "filterDesc": "",
+      "formattedTemplate": "NUMBER",
+      "id": 1532,
+      "indexChAlias": "连带率",
+      "indexDescOuter": "连带率是商品销售数量与订单支付笔数的比率，即平均每订单售卖商品件数\n-连带率 = 商品销售数量 / 支付订单数",
+      "indexName": "associated_purchase_rate",
+      "indexType": "COMPOSITE"
+    },
+    {
+      "businessDomainId": 1,
+      "businessDomainName": "订单域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "NUMBER",
+      "id": 567,
+      "indexChAlias": "下单人数",
+      "indexDescOuter": "统计时间内，成功下单的客户数，一人多次下单记为一次。\n-包含退款订单\n-不含0元抽奖、储值卡/礼品卡订单",
+      "indexName": "placed_order_uv",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 1,
+      "businessDomainName": "订单域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "MONEY",
+      "id": 1174,
+      "indexChAlias": "支付金额",
+      "indexDescOuter": "统计时间内，所有支付订单金额之和。\n-拼团在成团时计入支付订单；定金预售在尾款支付时计入支付订单；货到支付在发货时计入支付订单\n-包含退款订单\n-不含0元抽奖、储值卡/礼品卡订单\n-包含美团、视频号小店等三方订单",
+      "indexName": "paid_order_amt",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 1,
+      "businessDomainName": "订单域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "NUMBER",
+      "id": 1517,
+      "indexChAlias": "支付人数",
+      "indexDescOuter": "统计时间内，支付成功的客户数，一人多次支付记为一次。\n-拼团在成团时计入支付订单；定金预售在尾款支付时计入支付订单；货到支付在发货时计入支付订单\n-包含退款订单\n-不含0元抽奖、储值卡/礼品卡订单\n-考虑账号合并",
+      "indexName": "paid_order_uv",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 1,
+      "businessDomainName": "订单域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "NUMBER",
+      "id": 1519,
+      "indexChAlias": "支付件数",
+      "indexDescOuter": "统计时间内， 成功支付订单的商品件数之和。\n-拼团在成团时计入支付订单；定金预售在尾款支付时计入支付订单；货到支付在发货时计入支付订单；\n-包含退款订单\n-不含0元抽奖、储值卡/礼品卡订单",
+      "indexName": "paid_sku_cnt",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 1,
+      "businessDomainName": "订单域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "NUMBER",
+      "id": 723,
+      "indexChAlias": "支付笔数",
+      "indexDescOuter": "统计时间内，成功付款的订单数\n-以客户支付完成时间统计\n-不剔除退款订单\n-不含储值充值、购买储值卡订单",
+      "indexName": "paid_order_cnt",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 1,
+      "businessDomainName": "订单域",
+      "compositeExp": "支付金额 / 支付人数",
+      "filterDesc": "",
+      "formattedTemplate": "MONEY",
+      "id": 1680,
+      "indexChAlias": "客单价",
+      "indexDescOuter": "统计时间内，每位支付客户平均支付的金额。\n-不含0元抽奖、储值卡/礼品卡订单\n-包含美团、视频号小店等三方订单\n-包含退款订单\n-客单价 = 支付金额 / 支付人数",
+      "indexName": "customer_price",
+      "indexType": "COMPOSITE"
+    },
+    {
+      "businessDomainId": 1,
+      "businessDomainName": "订单域",
+      "compositeExp": "支付金额 / 支付笔数",
+      "filterDesc": "",
+      "formattedTemplate": "MONEY",
+      "id": 1531,
+      "indexChAlias": "笔单价",
+      "indexDescOuter": "统计时间内，每笔订单平均支付的金额。\n-不含0元抽奖、储值卡/礼品卡订单\n-包含美团、视频号小店等三方订单\n-包含退款订单\n-笔单价 = 支付金额 / 支付笔数",
+      "indexName": "unit_price",
+      "indexType": "COMPOSITE"
+    },
+    {
+      "businessDomainId": 1,
+      "businessDomainName": "订单域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "MONEY",
+      "id": 721,
+      "indexChAlias": "订单返现金额",
+      "indexDescOuter": "统计时间内，订单支付后给买家返现的金额（退款里面的一种）",
+      "indexName": "paid_order_cashback_amt",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 7,
+      "businessDomainName": "商品域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "NUMBER",
+      "id": 1441,
+      "indexChAlias": "被访问商品数",
+      "indexDescOuter": "统计时间内，商品详情页浏览次数大于0的商品数量。",
+      "indexName": "viewed_goods_cnt",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 7,
+      "businessDomainName": "商品域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "NUMBER",
+      "id": 1574,
+      "indexChAlias": "动销商品数",
+      "indexDescOuter": "统计时间内，销量不为0的商品数量\n-包含CRM、美团、视频号小店等三方订单",
+      "indexName": "sold_goods_cnt",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 7,
+      "businessDomainName": "商品域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "NUMBER",
+      "id": 1476,
+      "indexChAlias": "商品曝光量",
+      "indexDescOuter": "统计时间内，商品在店铺首页、列表页、商品分组页、 微页面、搜索结果页以及商品页底部关联商品区域中的展示次数。（直接进入详情页或微页面中通过图片链接到商品不会统计）",
+      "indexName": "goods_impressions_pv",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 7,
+      "businessDomainName": "商品域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "NUMBER",
+      "id": 1477,
+      "indexChAlias": "商品曝光人数",
+      "indexDescOuter": "统计时间内，看到商品在店铺首页、列表页、商品分组页、微页面、搜索结果页以及商品页底部关联商品区域中展示的人数。\n-直接进入详情页或微页面中通过图片链接到商品不会统计",
+      "indexName": "goods_impressions_uv",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 7,
+      "businessDomainName": "商品域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "NUMBER",
+      "id": 1439,
+      "indexChAlias": "商品访客数",
+      "indexDescOuter": "统计时间内，店铺商品详情页面被访问的去重人数，一个人在统计时间范围内访问多次只记为一个。",
+      "indexName": "goods_visit_uv",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 7,
+      "businessDomainName": "商品域",
+      "compositeExp": "",
+      "filterDesc": "-只含商品详情页",
+      "formattedTemplate": "NUMBER",
+      "id": 1442,
+      "indexChAlias": "商品浏览量",
+      "indexDescOuter": "统计时间内，店铺页面（如：店铺主页、商详情页、会员主页等）被访问的次数，一人访问多次记为多次。\n-只含商品详情页",
+      "indexName": "goods_visit_pv",
+      "indexType": "DERIVE"
+    },
+    {
+      "businessDomainId": 7,
+      "businessDomainName": "商品域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "NUMBER",
+      "id": 1487,
+      "indexChAlias": "加购人数",
+      "indexDescOuter": "统计时间内，添加商品进购物车的人数，一人多次加购记为一次",
+      "indexName": "add_cart_uv",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 7,
+      "businessDomainName": "商品域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "NUMBER",
+      "id": 1488,
+      "indexChAlias": "加购件数",
+      "indexDescOuter": "统计时间内，被加入购物车的商品件数。 ",
+      "indexName": "add_cart_sku_cnt",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 7,
+      "businessDomainName": "商品域",
+      "compositeExp": "加购人数 / 访客数",
+      "filterDesc": "",
+      "formattedTemplate": "PERCENT",
+      "id": 1633,
+      "indexChAlias": "访问-加购转化率",
+      "indexDescOuter": "统计时间内， 加购物车人数与访客数的比值。一个人访问多次记为1次，一个人加购多次记为1次。\n-访问-加购转化率 = 加购人数 / 访客数",
+      "indexName": "self_sale_uv_add_cart_rate",
+      "indexType": "COMPOSITE"
+    },
+    {
+      "businessDomainId": 7,
+      "businessDomainName": "商品域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "NUMBER",
+      "id": 727,
+      "indexChAlias": "商品销量",
+      "indexDescOuter": "按客户支付完成时间统计的，订单的商品销售数量，套餐和组合商品为组合后数量，称重商品数量统计为1件。\n-包含商品下单、购买优惠券、购买权益卡\n-不包含储值卡销售、储值充值",
+      "indexName": "paid_order_sku_cnt",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 7,
+      "businessDomainName": "商品域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "MONEY",
+      "id": 728,
+      "indexChAlias": "商品销售金额",
+      "indexDescOuter": "统计时间范围内，商品折扣后支付金额\n-不剔除退款金额\n-不包含提货卡、礼品卡销售、储值充值、商品返现\n-不含运费和打包费",
+      "indexName": "paid_order_sku_amt",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 7,
+      "businessDomainName": "商品域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "MONEY",
+      "id": 729,
+      "indexChAlias": "商品售价金额",
+      "indexDescOuter": "统计时间内，销售商品折前金额。商品售价金额=商品销售金额+商品优惠金额\n-不包含退款金额\n-不包含提货卡、礼品卡销售、储值充值、商品返现、运费和打包费",
+      "indexName": "paid_order_origin_sku_amt",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 7,
+      "businessDomainName": "商品域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "MONEY",
+      "id": 1497,
+      "indexChAlias": "商品优惠金额",
+      "indexDescOuter": "统计时间内，商品销售订单发生的优惠金额，单位：元\n-不包含提货卡、礼品卡销售、储值充值、商品返现，运费和打包费",
+      "indexName": "PAID_ORDER_PREFERENTIAL_SKU_AMT",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 7,
+      "businessDomainName": "商品域",
+      "compositeExp": "商品销量 - 商品退货数量",
+      "filterDesc": "",
+      "formattedTemplate": "NUMBER",
+      "id": 1492,
+      "indexChAlias": "商品净销量",
+      "indexDescOuter": "商品销售数量-商品退款数量\n-剔除退款商品数量\n-不含提货卡、礼品卡销售、储值充值、商品返现\n-不含运费和打包费\n-商品净销量 = 商品销量 - 商品退货数量",
+      "indexName": "GOODS_NET_SALES_CNT",
+      "indexType": "COMPOSITE"
+    },
+    {
+      "businessDomainId": 7,
+      "businessDomainName": "商品域",
+      "compositeExp": "商品销售金额(元) - 商品退款金额(元)",
+      "filterDesc": "",
+      "formattedTemplate": "MONEY",
+      "id": 1072,
+      "indexChAlias": "商品净销售金额",
+      "indexDescOuter": "统计时间内，商品销售金额减去商品退款金额\n-不含退款金额\n-不含提货卡、礼品卡销售、储值充值、商品返现\n-不含运费和打包费\n-商品净销售金额 = 商品销售金额(元) - 商品退款金额(元)",
+      "indexName": "goods_net_sales_amt",
+      "indexType": "COMPOSITE"
+    },
+    {
+      "businessDomainId": 7,
+      "businessDomainName": "商品域",
+      "compositeExp": "商品售价金额 - 商品退款原价金额",
+      "filterDesc": "",
+      "formattedTemplate": "MONEY",
+      "id": 1494,
+      "indexChAlias": "商品净售价金额",
+      "indexDescOuter": "统计时间范围内，销售商品折前金额。\n-剔除退款金额\n-不含提货卡、礼品卡销售、储值充值、商品返现\n-不含运费和打包费\n商品净售价金额=商品净销售金额+商品优惠金额\n-商品净售价金额 = 商品售价金额 - 商品退款原价金额",
+      "indexName": "GOODS_NET_SALES_ORIGIN_AMT",
+      "indexType": "COMPOSITE"
+    },
+    {
+      "businessDomainId": 7,
+      "businessDomainName": "商品域",
+      "compositeExp": "商品销售优惠金额 - 商品退款优惠金额 - 订单返现金额 + 订单返现金额",
+      "filterDesc": "",
+      "formattedTemplate": "MONEY",
+      "id": 1499,
+      "indexChAlias": "商品净优惠金额",
+      "indexDescOuter": "统计时间内，商品净优惠金额是该商品销售订单发生的优惠金额减去该商品退款发生的优惠金额，单位：元\n-扣除退款订单数\n-不包含提货卡、礼品卡销售、储值充值、商品返现，运费和打包费\n-商品净优惠金额 = 商品销售优惠金额 - 商品退款优惠金额 - 订单返现金额 + 订单返现金额",
+      "indexName": "GOODS_NET_SALES_PREFERENTIAL_AMT",
+      "indexType": "COMPOSITE"
+    },
+    {
+      "businessDomainId": 7,
+      "businessDomainName": "商品域",
+      "compositeExp": "( 商品销售金额(元) - 商品退款金额(元) )/( 商品售价金额 - 商品退款原价金额 )",
+      "filterDesc": "",
+      "formattedTemplate": "PERCENT",
+      "id": 1504,
+      "indexChAlias": "商品折扣率",
+      "indexDescOuter": "统计时间内，商品折扣率是商品净优惠金额与商品净售价金额的比值。\n-商品折扣率 = ( 商品销售金额(元) - 商品退款金额(元) )/( 商品售价金额 - 商品退款原价金额 )",
+      "indexName": "GOODS_DISCOUNT_RATE",
+      "indexType": "COMPOSITE"
+    },
+    {
+      "businessDomainId": 7,
+      "businessDomainName": "商品域",
+      "compositeExp": "商品销售金额(元) / 商品销售数量",
+      "filterDesc": "",
+      "formattedTemplate": "MONEY",
+      "id": 1503,
+      "indexChAlias": "商品平均价格",
+      "indexDescOuter": "统计时间内， 商品销售金额与商品销售数量的比值，单位：元\n-商品平均价格 = 商品销售金额(元) / 商品销售数量",
+      "indexName": "GOODS_AVG_PRICE",
+      "indexType": "COMPOSITE"
+    },
+    {
+      "businessDomainId": 7,
+      "businessDomainName": "商品域",
+      "compositeExp": "商品访客数 / 访客数",
+      "filterDesc": "",
+      "formattedTemplate": "PERCENT",
+      "id": 1440,
+      "indexChAlias": "商品访问转化率",
+      "indexDescOuter": "统计时间内， 访问商品的访客数与访问店铺页面的访客数的比值。\n-商品访问转化率 = 商品访客数 / 访客数",
+      "indexName": "goods_visit_rate",
+      "indexType": "COMPOSITE"
+    },
+    {
+      "businessDomainId": 7,
+      "businessDomainName": "商品域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "NUMBER",
+      "id": 734,
+      "indexChAlias": "商品退货数量",
+      "indexDescOuter": "统计时间内，商家同意退款的退款单对应的商品退货数量，套餐和组合商品为组合后数量，称重商品数量统计为1件。\n-以商家同意退款的时间点为准\n-不包含提货卡、礼品卡退卡、储值退款、商品返现\n-不包含运费和打包费",
+      "indexName": "exclude_cashback_refunded_sku_cnt",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 7,
+      "businessDomainName": "商品域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "MONEY",
+      "id": 733,
+      "indexChAlias": "商品退款金额",
+      "indexDescOuter": "统计时间内，商品成功退款金额\n-以成功退款时间点为准\n-不包含提货卡、礼品卡销售、储值充值、商品返现\n-不包含运费和打包费",
+      "indexName": "exclude_cashback_refunded_sku_amt",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 7,
+      "businessDomainName": "商品域",
+      "compositeExp": "商品退货数量 / 商品销售数量",
+      "filterDesc": "",
+      "formattedTemplate": "PERCENT",
+      "id": 1533,
+      "indexChAlias": "商品退货率",
+      "indexDescOuter": "统计时间内，成功退货的商品退货数量与商品销售数量的比值，套餐和组合商品为组合后数量，称重商品数量统计为1件。\n-以成功退款时间为准\n-不包含提货卡、礼品卡退卡、储值退款、商品返现\n-不包含运费和打包费\n-商品退货率 = 商品退货数量 / 商品销售数量",
+      "indexName": "goods_refund_rate",
+      "indexType": "COMPOSITE"
+    },
+    {
+      "businessDomainId": 3,
+      "businessDomainName": "客户域",
+      "compositeExp": "",
+      "filterDesc": "-不含供货订单\n-客户只包含会员",
+      "formattedTemplate": "NUMBER",
+      "id": 1591,
+      "indexChAlias": "支付会员数",
+      "indexDescOuter": "统计时间内，支付成功的客户数，一人多次支付记为一次。\n-拼团在成团时计入支付订单；定金预售在尾款支付时计入支付订单；货到支付在发货时计入支付订单\n-包含退款订单\n-不含0元抽奖、储值卡/礼品卡订单\n-考虑账号合并\n-不含供货订单\n-客户只包含会员",
+      "indexName": "self_sale_memb_paid_order_uv",
+      "indexType": "DERIVE"
+    },
+    {
+      "businessDomainId": 3,
+      "businessDomainName": "客户域",
+      "compositeExp": "",
+      "filterDesc": "-不含供货订单\n-客户只包含会员",
+      "formattedTemplate": "MONEY",
+      "id": 1580,
+      "indexChAlias": "会员支付金额",
+      "indexDescOuter": "统计时间内，所有支付订单金额之和。\n-拼团在成团时计入支付订单；定金预售在尾款支付时计入支付订单；货到支付在发货时计入支付订单\n-包含退款订单\n-不含0元抽奖、储值卡/礼品卡订单\n-包含美团、视频号小店等三方订单\n-不含供货订单\n-客户只包含会员",
+      "indexName": "self_sale_memb_paid_order_amt",
+      "indexType": "DERIVE"
+    },
+    {
+      "businessDomainId": 3,
+      "businessDomainName": "客户域",
+      "compositeExp": "会员支付金额 / 支付会员数",
+      "filterDesc": "",
+      "formattedTemplate": "MONEY",
+      "id": 1606,
+      "indexChAlias": "会员客单价",
+      "indexDescOuter": "统计时间内，每个会员平均支付的金额。\n-不含供货订单\n-包含退款订单\n-会员客单价 = 会员支付金额 / 支付会员数",
+      "indexName": "self_sale_memb_customer_price",
+      "indexType": "COMPOSITE"
+    },
+    {
+      "businessDomainId": 3,
+      "businessDomainName": "客户域",
+      "compositeExp": "支付笔数 / 支付人数",
+      "filterDesc": "",
+      "formattedTemplate": "NUMBER",
+      "id": 1717,
+      "indexChAlias": "人均消费频次",
+      "indexDescOuter": "统计时间内，每个客户平均支付订单数。\n-不含供货订单\n-包含退款订单\n-人均消费频次 = 支付笔数 / 支付人数",
+      "indexName": "consume_frequency",
+      "indexType": "COMPOSITE"
+    },
+    {
+      "businessDomainId": 3,
+      "businessDomainName": "客户域",
+      "compositeExp": "",
+      "filterDesc": "-不含供货订单\n-新客户：过去2年没有购买，在统计时间内首次在店铺支付的客户",
+      "formattedTemplate": "NUMBER",
+      "id": 1587,
+      "indexChAlias": "新支付客户数",
+      "indexDescOuter": "统计时间内，支付成功的客户数，一人多次支付记为一次。\n-拼团在成团时计入支付订单；定金预售在尾款支付时计入支付订单；货到支付在发货时计入支付订单\n-包含退款订单\n-不含0元抽奖、储值卡/礼品卡订单\n-考虑账号合并\n-不含供货订单\n-新客户：过去2年没有购买，在统计时间内首次在店铺支付的客户",
+      "indexName": "new_self_sale_paid_order_uv_2year",
+      "indexType": "DERIVE"
+    },
+    {
+      "businessDomainId": 3,
+      "businessDomainName": "客户域",
+      "compositeExp": "",
+      "filterDesc": "-不含供货订单\n-老客户：过去2年在店铺购买过，在统计时间内再次支付的客户",
+      "formattedTemplate": "NUMBER",
+      "id": 1588,
+      "indexChAlias": "老支付客户数",
+      "indexDescOuter": "统计时间内，支付成功的客户数，一人多次支付记为一次。\n-拼团在成团时计入支付订单；定金预售在尾款支付时计入支付订单；货到支付在发货时计入支付订单\n-包含退款订单\n-不含0元抽奖、储值卡/礼品卡订单\n-考虑账号合并\n-不含供货订单\n-老客户：过去2年在店铺购买过，在统计时间内再次支付的客户",
+      "indexName": "old_self_sale_paid_order_uv_2year",
+      "indexType": "DERIVE"
+    },
+    {
+      "businessDomainId": 2,
+      "businessDomainName": "营销域",
+      "compositeExp": "营销支付件数 / 营销支付订单数",
+      "filterDesc": "",
+      "formattedTemplate": "PERCENT",
+      "id": 1618,
+      "indexChAlias": "营销连带率",
+      "indexDescOuter": "统计时间内，通过营销插件活动完成支付的商品件数和支付订单数的比值，反映客户平均单次消费的产品件数。\n-只包含5种营销插件订单：优惠券、多人拼团、秒杀、限时折扣以及满减送\n-营销连带率 = 营销支付件数 / 营销支付订单数",
+      "indexName": "ump_associated_purchase_rate",
+      "indexType": "COMPOSITE"
+    },
+    {
+      "businessDomainId": 4,
+      "businessDomainName": "流量域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "NUMBER",
+      "id": 731,
+      "indexChAlias": "访客数",
+      "indexDescOuter": "统计时间内，店铺页面（如：店铺主页、商详情页、会员主页等）被访问的人数，一人访问多次记为一次。",
+      "indexName": "uv",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 4,
+      "businessDomainName": "流量域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "NUMBER",
+      "id": 1363,
+      "indexChAlias": "新访客数",
+      "indexDescOuter": "在统计时间内的店铺访客中，此前从未访问过店铺的为新访客。若所选时间超过1天，某访客可能第一次为新访客，之后为老访客。",
+      "indexName": "new_uv",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 4,
+      "businessDomainName": "流量域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "NUMBER",
+      "id": 730,
+      "indexChAlias": "浏览量",
+      "indexDescOuter": "统计时间内，店铺页面（如：店铺主页、商详情页、会员主页等）被访问的次数，一人访问多次记为多次。",
+      "indexName": "pv",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 4,
+      "businessDomainName": "流量域",
+      "compositeExp": "浏览量 / 访客数",
+      "filterDesc": "",
+      "formattedTemplate": "NUMBER",
+      "id": 1382,
+      "indexChAlias": "人均浏览量",
+      "indexDescOuter": "统计时间内，平均每个访客所浏览的页面量。\n-人均浏览量 = 浏览量 / 访客数",
+      "indexName": "avg_pv_uv_rate",
+      "indexType": "COMPOSITE"
+    },
+    {
+      "businessDomainId": 4,
+      "businessDomainName": "流量域",
+      "compositeExp": "停留时长(秒) / 访客数",
+      "filterDesc": "",
+      "formattedTemplate": "NUMBER",
+      "id": 1384,
+      "indexChAlias": "平均停留时长",
+      "indexDescOuter": "统计时间内，所有访客浏览某一页面时所花费的平均时长，单位为秒。\n-平均停留时长 = 停留时长(秒) / 访客数",
+      "indexName": "avg_keep_duration",
+      "indexType": "COMPOSITE"
+    },
+    {
+      "businessDomainId": 4,
+      "businessDomainName": "流量域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "NUMBER",
+      "id": 1365,
+      "indexChAlias": "停留时长(秒)",
+      "indexDescOuter": "统计时间内，来访您店铺的所有访客总的停留时长，单位为秒",
+      "indexName": "visit_duration_sec",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 4,
+      "businessDomainName": "流量域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "NUMBER",
+      "id": 1364,
+      "indexChAlias": "一跳人数",
+      "indexDescOuter": "筛选时间内，访客只访问了一个店铺页面就离开店铺的人数",
+      "indexName": "one_page_uv",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 4,
+      "businessDomainName": "流量域",
+      "compositeExp": "一跳人数 / 访客数",
+      "filterDesc": "",
+      "formattedTemplate": "PERCENT",
+      "id": 1383,
+      "indexChAlias": "跳失率",
+      "indexDescOuter": "统计时间内，访客只访问了一个店铺页面就离开的访客数占总访客数的比例，该值越低表示流量的质量越好。\n-跳失率 = 一跳人数 / 访客数",
+      "indexName": "one_page_uv_rate",
+      "indexType": "COMPOSITE"
+    },
+    {
+      "businessDomainId": 4,
+      "businessDomainName": "流量域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "NUMBER",
+      "id": 1367,
+      "indexChAlias": "分享访问人数",
+      "indexDescOuter": "统计时间内，通过他人分享链接访问产生的访客数，日去重、多天累加。一个人在同一天内访问多次只记为一人。“分享”指的是微信内点击右上方“...”分享到朋友圈、分享给好友；小程序海报、分销员海报分享不计算在内",
+      "indexName": "shared_by_display_uv",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 4,
+      "businessDomainName": "流量域",
+      "compositeExp": "",
+      "filterDesc": "限定为分享出去的页面",
+      "formattedTemplate": "NUMBER",
+      "id": 1388,
+      "indexChAlias": "分享访问次数",
+      "indexDescOuter": "统计时间内，店铺页面（如：店铺主页、商详情页、会员主页等）被访问的次数，一人访问多次记为多次。\n限定为分享出去的页面",
+      "indexName": "shared_by_display_pv",
+      "indexType": "DERIVE"
+    },
+    {
+      "businessDomainId": 9,
+      "businessDomainName": "物流域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "NUMBER",
+      "id": 1727,
+      "indexChAlias": "商品发货数量",
+      "indexDescOuter": "按发货时间统计的，发货的商品数量",
+      "indexName": "fulfill_cnt",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 9,
+      "businessDomainName": "物流域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "MONEY",
+      "id": 1726,
+      "indexChAlias": "商品发货金额",
+      "indexDescOuter": "按发货时间统计的，发货商品的买家支付金额\n-不含运费",
+      "indexName": "fulfill_amt",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 9,
+      "businessDomainName": "物流域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "NUMBER",
+      "id": 1725,
+      "indexChAlias": "商品发货退回数量",
+      "indexDescOuter": "按发货时间统计的，发货退回的商品数量",
+      "indexName": "refund_fulfill_cnt",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 9,
+      "businessDomainName": "物流域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "MONEY",
+      "id": 1724,
+      "indexChAlias": "商品发货退回金额",
+      "indexDescOuter": "按发货时间统计的，发货退回商品的退款金额\n-不含运费",
+      "indexName": "refund_fulfill_amt",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 9,
+      "businessDomainName": "物流域",
+      "compositeExp": "商品发货数量 - 商品发货退回数量",
+      "filterDesc": "",
+      "formattedTemplate": "NUMBER",
+      "id": 1728,
+      "indexChAlias": "商品净发货数量",
+      "indexDescOuter": "统计时间范围内，发货数量-发货退回数量\n-商品净发货数量 = 商品发货数量 - 商品发货退回数量",
+      "indexName": "net_fulfill_cnt",
+      "indexType": "COMPOSITE"
+    },
+    {
+      "businessDomainId": 9,
+      "businessDomainName": "物流域",
+      "compositeExp": "商品发货金额 - 商品发货退回金额",
+      "filterDesc": "",
+      "formattedTemplate": "MONEY",
+      "id": 1729,
+      "indexChAlias": "商品净发货金额",
+      "indexDescOuter": "统计时间范围内，发货金额-发货退回金额\n-商品净发货金额 = 商品发货金额 - 商品发货退回金额",
+      "indexName": "net_fulfill_amt",
+      "indexType": "COMPOSITE"
+    },
+    {
+      "businessDomainId": 9,
+      "businessDomainName": "物流域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "NUMBER",
+      "id": 1730,
+      "indexChAlias": "支付-发货平均时长",
+      "indexDescOuter": "统计周期内，发生发货动作的包裹，（发货时间-支付时间）总时长/发货的包裹数 ；货到付款订单用发货时间代替支付时间。单位：小时\n支付-发货平均时长 = 支付-发货时长(小时) / 发货包裹数",
+      "indexName": "paid_fulfill_duration",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 5,
+      "businessDomainName": "分销员域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "NUMBER",
+      "id": 1423,
+      "indexChAlias": "新增分销员数",
+      "indexDescOuter": "统计时间内，新增的未被清退的分销员总数",
+      "indexName": "salesman_new_salesman_uv",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 5,
+      "businessDomainName": "分销员域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "NUMBER",
+      "id": 1425,
+      "indexChAlias": "新增下级分销员",
+      "indexDescOuter": "统计时间内，新增的没有被清退的下级分销员",
+      "indexName": "salesman_invite_salesman_uv",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 5,
+      "businessDomainName": "分销员域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "NUMBER",
+      "id": 1424,
+      "indexChAlias": "分销员绑定客户数",
+      "indexDescOuter": "统计时间内，店铺中新增分销员绑定的客户数量。\n-包含失效的客户",
+      "indexName": "salesman_bind_customer_uv",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 5,
+      "businessDomainName": "分销员域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "MONEY",
+      "id": 1427,
+      "indexChAlias": "分销员支出佣金",
+      "indexDescOuter": "统计时间内，店铺结算的分销员佣金总和（佣金+邀请奖励）",
+      "indexName": "salesman_commission_amt",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 5,
+      "businessDomainName": "分销员域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "NUMBER",
+      "id": 1428,
+      "indexChAlias": "分销员支出积分",
+      "indexDescOuter": "统计时间内，店铺结算的积分总和（佣金+邀请奖励）",
+      "indexName": "salesman_commission_sku_points",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 5,
+      "businessDomainName": "分销员域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "NUMBER",
+      "id": 1429,
+      "indexChAlias": "分销员商品分享次数",
+      "indexDescOuter": "统计时间内，点击该商品的商品推广页「分享赚钱」按钮&商品详情页「赚」字按钮&分销员中心「预计赚」按钮的「微信好友」、「小程序码」「保存图文」、「保存海报」、「二维码」「复制链接」次数",
+      "indexName": "salesman_share_goods_cnt",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 5,
+      "businessDomainName": "分销员域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "NUMBER",
+      "id": 1430,
+      "indexChAlias": "分销员商品分享浏览量",
+      "indexDescOuter": "统计时间内，这个分销员分享的商品链接的访问次数，一人访问多次记为多次。",
+      "indexName": "salesman_share_goods_visit_pv",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 5,
+      "businessDomainName": "分销员域",
+      "compositeExp": "",
+      "filterDesc": "",
+      "formattedTemplate": "NUMBER",
+      "id": 1426,
+      "indexChAlias": "分销员商品分享人数",
+      "indexDescOuter": "统计时间内，分销员分享的商品链接的访问人数，一人多次访问记为一次",
+      "indexName": "salesman_share_goods_visit_uv",
+      "indexType": "ATOMIC"
+    },
+    {
+      "businessDomainId": 6,
+      "businessDomainName": "分销域",
+      "compositeExp": "",
+      "filterDesc": "-只含分销商品详情页",
+      "formattedTemplate": "NUMBER",
+      "id": 1443,
+      "indexChAlias": "分销浏览量",
+      "indexDescOuter": "统计时间内，店铺页面（如：店铺主页、商详情页、会员主页等）被访问的次数，一人访问多次记为多次。\n-只含分销商品详情页",
+      "indexName": "dist_goods_pv",
+      "indexType": "DERIVE"
+    },
+    {
+      "businessDomainId": 6,
+      "businessDomainName": "分销域",
+      "compositeExp": "",
+      "filterDesc": "-只含分销商品详情页",
+      "formattedTemplate": "NUMBER",
+      "id": 1444,
+      "indexChAlias": "分销访客数",
+      "indexDescOuter": "统计时间内，店铺页面（如：店铺主页、商详情页、会员主页等）被访问的人数，一人访问多次记为一次。\n-只含分销商品详情页",
+      "indexName": "dist_goods_uv",
+      "indexType": "DERIVE"
+    },
+    {
+      "businessDomainId": 7,
+      "businessDomainName": "商品域",
+      "compositeExp": "支付人数 / 商品访客数",
+      "filterDesc": "",
+      "formattedTemplate": "PERCENT",
+      "id": 1722,
+      "indexChAlias": "商品访问-支付转化率",
+      "indexDescOuter": "统计时间内，完成支付的客户数与访问客户数的比值。\n-不含供货订单\n-商品访问-支付转化率 = 支付人数 / 商品访客数",
+      "indexName": "goods_uv_paid_rate",
+      "indexType": "COMPOSITE"
+    },
+    {
+      "businessDomainId": 7,
+      "businessDomainName": "商品域",
+      "compositeExp": "加购人数 / 商品访客数",
+      "filterDesc": "",
+      "formattedTemplate": "PERCENT",
+      "id": 1723,
+      "indexChAlias": "商品访问-加购转化率",
+      "indexDescOuter": "统计时间内，完成支付的客户数与访问客户数的比值。\n-不含供货订单\n-商品访问-加购转化率 = 加购人数 / 商品访客数",
+      "indexName": "goods_uv_cart_rate",
+      "indexType": "COMPOSITE"
+    }
+  ]
+}

@@ -84,6 +84,7 @@ def test_valid_dsh_checkpoint_sends_only_current_message(tmp_path):
             assert captured[0]['previous']=='previous-checkpoint'
             assert captured[0]['input']['resume'] is True and captured[0]['input']['prompt']=='继续当前任务'
             assert captured[0]['input']['context_window']==1048576
+            assert captured[0]['storage_limits']=={'dsh_account_storage_mb':512,'dsh_workspace_mb':128,'dsh_session_mb':64}
         finally:
             server.close();await server.wait_closed()
     asyncio.run(exercise())

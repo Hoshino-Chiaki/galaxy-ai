@@ -59,7 +59,7 @@ class ConversationContext:
         return {'version': 1, 'summary': self.summary, 'covered_messages': self.covered,
                 'through_message_id': self.history[self.covered - 1]['id']}
 
-    def restore_for_dsh(self, current):
+    def restore_for_dsh(self, current, *, tool_reference=None):
         """Restore original records; DSH alone owns its context compaction.
 
         A failed/cancelled turn may have no resumable DSH checkpoint. Rebuilding
@@ -67,9 +67,15 @@ class ConversationContext:
         those can discard the user's original workflow and recovery constraints.
         Tool calls remain historical JSON passed to DSH, never dispatched here.
         """
-        return (copy.deepcopy(current[:-1])
-                + history_messages(self.history, deepseek=self.deepseek)
-                + copy.deepcopy(current[-1:]))
+        from .dsh_history import recovery_message
+        restored = []
+        for item in self.history:
+            if item.get('role') == 'assistant' and item.get('tool_events'):
+                reference = tool_reference(item) if tool_reference else None
+                restored.append(recovery_message(item.get('content', ''), item['tool_events'], reference))
+            else:
+                restored.extend(history_messages([item], deepseek=self.deepseek))
+        return copy.deepcopy(current[:-1]) + restored + copy.deepcopy(current[-1:])
 
     def _assemble(self, prefix, current_turn, *, cutoff=None, summary=None):
         cutoff = self.covered if cutoff is None else cutoff

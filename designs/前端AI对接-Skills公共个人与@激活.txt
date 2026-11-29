@@ -1,0 +1,52 @@
+请在 /home/chiaki/Galaxy 的 desktop-client 中继续完成以下前端改动。后端已经适配，本轮只修改前端，不修改后端、登录流程、验证码、渠道会话或Skill只读限制。沿用已实现的Skills页面、现有组件和样式，不另做一套界面。
+本说明覆盖旧文档中“只有个人技能”的限制。其他已完成的Kimi、余额显示等功能保留。
+
+一、技能分成两块
+在Skills页面分为「公共技能（所有人）」和「个人技能」，按scope展示，而不是按上传者是不是自己来分组：自己上传的公共技能也放公共区。
+公共=同一个公司/工作区所有成员可见、可用；个人=仅本人可见。不要做跨公司共享。原有未带scope的旧技能默认个人，不自动公开。
+所有卡片保留上传者uploaded_by.name（uploaded_by.account）、上传时间、启用状态、只读标识。
+上传时明确选择「个人」或「公共」，默认个人。选择公共时说明“此技能及附件对本公司所有成员可见”。不让用户填写上传者、拥有者或公司ID。
+公共卡片的启停和删除根据can_manage显示；false时仅可查看/下载/使用，不展示可执行的维护按钮。服务器也会校验，不凭前端判断放行。个人只有本人维护；公共由上传者及现有管理员维护。暂不做技能转让、审核、市场或权限编辑器。
+
+二、接口变化
+GET /api/v1/skills，默认返回本人个人技能 + 本公司公共技能。
+也支持GET /api/v1/skills?scope=personal、scope=shared、scope=all。
+返回：
+{
+ skills:[Skill],
+ personal_skills:[Skill],
+ shared_skills:[Skill],
+ used_bytes,reserved_bytes,quota_bytes,available_bytes,
+ readonly:true
+}
+skills保留为旧版兼容的扁平数组；personal_skills和shared_skills可直接用于两个分区。
+Skill新增scope:"personal"|"shared"、can_manage:boolean；其余id/name/display_name/description/enabled/uploaded_by/revision/files等保持。
+容量仍按上传者计算：个人提示词附件 + 本人上传的个人/公共技能合计25MB。使用其他人上传的公共技能不会扣本人上传额度。不要把公共列表所有附件大小加成本人的已用空间。
+
+POST /api/v1/skills/uploads
+请求增加scope，例如：
+{filename:"财务整理.zip",size:实际字节数,scope:"shared"}
+不传scope兼容为personal。其余PUT二进制上传、取消上传、查看详情、附件下载、启停、删除的URL与之前一致。
+注意：electron/auth.cjs中的skills.upload要接收并校验scope，再通过现有storage-transfer.cjs传入上传上下文；每个文件的预留POST都要带该scope。当前通用upload函数只发送filename/size，不能只在UI加选择器而丢掉scope。复用现有上传流程，不把文件读成Base64，不改普通文件和个人提示词上传的行为。
+GET详情与附件允许读公共技能，私有技能仍只属于本人。启停/删除公共技能无维护权限时返回403；看不到的技能返回404；停用技能不能激活。
+
+三、聊天输入框用@选择并激活Skill
+输入@时在输入框附近显示候选列表，分为「公共技能」「个人技能」两组，仅列当前账号可见且已启用的技能。@后输入文字可按显示名称/用途筛选。
+候选显示技能名称、所属组，必要时显示上传者；同名技能也要能辨认。选中后形成可移除的@技能标签，底层绑定真实skill.id。不能只记录名称，也不能把任意@文字猜成技能ID。
+支持鼠标选择及方向键、Enter选择、Escape关闭；中文输入法组词期间不要误触选中或发送。邮箱等普通文本里的@不要强制替换成技能。未选择任何候选时保留原始文本。
+现有技能选择入口可以复用相同状态，不要维护两个互相不同步的selectedSkillIds。最多8个、按ID去重；选择技能不立即发起业务任务，用户发送问题时才激活。
+提交仍使用现有chat.send/任务提交链路，ChatInput携带skill_ids:[UUID]，例如：
+{message:"请整理上周业绩激励",skill_ids:["候选真实ID"],...现有对话参数}
+后端根据ID核验当前可见范围、启用状态并加载全文和所需资源，给AI增加“本轮用户通过@或选择器明确指定”的提示，优先遵循本次选择。不要在前端读取全部技能全文/附件塞进消息，也不要要求AI再根据名称猜哪一个技能。
+只输入@技能标签但没有实际问题时不自动发送。清除未发送标签可以移除对应ID；删除标签不能解除已经激活对话的只读限制。
+
+四、恢复与只读展示
+conversation.active_skills保持原结构，补充scope和activation_source（user表示用户明确选择，auto表示AI自动加载）；conversation.skill_readonly继续有效。
+读取旧对话缺少scope时按personal显示；缺少activation_source时按auto处理。发送失败、重试、编辑问题时保留已选ID；账号切换时清空当前候选、标签及技能详情。
+现有的“此对话已使用只读技能，需要修改业务系统请新建普通对话”说明继续保留。
+公共Skill共享的是操作规则及附件，不共享上传者的有赞/飞书等账号或业务权限，执行仍使用当前聊天者自己的授权。
+不要做“取消只读/借用上传者权限”的开关。
+
+五、验证与交回
+验证：公共/个人分组、旧技能仍个人、上传scope确实进入预留请求、上传者显示、can_manage按钮控制、其他成员能使用公共技能但看不到他人个人技能、@筛选/键盘/输入法/同名、选择后发送真实ID、失败重试和账号切换、已加载技能恢复与只读说明。
+只改前端，先不自行改版本号、发布或安装。完成后提供变动清单和构建/测试结果，由后端这边统一发布。
