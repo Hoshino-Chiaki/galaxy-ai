@@ -28,6 +28,10 @@ def provider_diagnostic(status, raw, request_bytes, secret=''):
         message = str(error.get('message', '')).lower()
         if status == 413 or any(term in message for term in ('maximum context', 'context length', 'context window', 'input too long', 'request too large', 'request body too large')):
             facts['provider_error_kind'] = 'input_too_large'
+        elif error.get('type') in ('overloaded_error', 'overloaded'):
+            facts['provider_error_kind'] = 'overloaded'
+        elif error.get('type') == 'rate_limit_error':
+            facts['provider_error_kind'] = 'rate_limited'
     except (ValueError, TypeError):
         pass
     return facts
@@ -35,6 +39,12 @@ def provider_diagnostic(status, raw, request_bytes, secret=''):
 
 def provider_message(facts):
     status = facts['provider_http_status']
+    if status == 200:
+        message = {'overloaded': 'DeepSeek 服务繁忙，本轮响应中断，请稍后重试。',
+                   'rate_limited': 'DeepSeek 请求受到限流，本轮响应中断，请稍后重试。',
+                   'input_too_large': 'DeepSeek 拒绝了过大的会话输入。'}.get(
+                       facts.get('provider_error_kind'), 'DeepSeek 在响应流中返回错误，本轮已停止。')
+        return message + ('（' + facts['provider_error_type'] + '）' if facts.get('provider_error_type') else '')
     message = {401: 'API Key 无效，请检查配置。', 403: 'API Key 无权访问当前模型。',
                402: 'DeepSeek 余额不足，请检查服务商余额。',
                429: 'AI 服务请求过多或额度不足，请稍后重试。'}.get(status)
@@ -49,11 +59,12 @@ def diagnostic(value):
     """Only fixed metadata crosses from the sandbox into trusted logs."""
     if not isinstance(value, dict):return {}
     result = {}
-    for key in ('code', 'stage', 'exception_type', 'finish_reason', 'detail', 'provider_error_type', 'provider_error_code', 'provider_error_kind'):
+    for key in ('code', 'stage', 'exception_type', 'finish_reason', 'detail', 'provider_error_type', 'provider_error_code', 'provider_error_kind',
+                'sdk_event_type', 'sdk_error_type', 'sdk_error_code'):
         item = value.get(key)
         if isinstance(item, str) and ATOM.fullmatch(item):result[key] = item
     for key in ('returncode', 'runtime_exit_code', 'rpc_code', 'stderr_bytes', 'provider_http_status', 'provider_request_bytes',
-                'limit_bytes', 'actual_bytes', 'file_count'):
+                'limit_bytes', 'actual_bytes', 'file_count', 'provider_got_final', 'provider_got_stop', 'sdk_error_events'):
         item = value.get(key)
         if type(item) is int and abs(item) <= 2**53:result[key] = item
     if isinstance(value.get('stderr_flags'), list):
@@ -68,7 +79,7 @@ def record(turn, error):
         'workspace_id': context.workspace_id, 'conversation_id': context.conversation_id,
         'error_code': error.code if isinstance(error.code, str) and ATOM.fullmatch(error.code) else 'dsh_failed',
         'completed_tool_calls': len(turn.events), 'model_calls': turn.model_calls,
-        'diagnostic': diagnostic(turn.failure_diagnostic),
+        'diagnostic': {**diagnostic(turn.failure_diagnostic), **diagnostic(getattr(error, 'upstream', {}))},
         'broker_errors': [{key: row[key] for key in ('route', 'code', 'at', 'file_id', 'provider_http_status',
                            'provider_request_bytes', 'provider_error_type', 'provider_error_code', 'provider_error_kind') if key in row}
             for row in getattr(turn, 'gateway_failures', [])[-8:]]}

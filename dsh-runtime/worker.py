@@ -47,10 +47,10 @@ def storage_limits(body):
 def failure(body, code, **facts):
     """Always retain correlated failure metadata, never raw sandbox stderr."""
     value = {'type': 'error', 'code': code}
-    for key in ('stage', 'detail', 'exception_type', 'finish_reason'):
+    for key in ('stage', 'detail', 'exception_type', 'finish_reason', 'sdk_event_type', 'sdk_error_type', 'sdk_error_code'):
         item = facts.get(key)
         if isinstance(item, str) and re.fullmatch(r'[A-Za-z_][A-Za-z0-9_.-]{0,79}', item):value[key] = item
-    for key in ('returncode', 'runtime_exit_code', 'rpc_code', 'stderr_bytes', 'limit_bytes', 'actual_bytes', 'file_count'):
+    for key in ('returncode', 'runtime_exit_code', 'rpc_code', 'stderr_bytes', 'limit_bytes', 'actual_bytes', 'file_count', 'sdk_error_events'):
         if type(facts.get(key)) is int:value[key] = facts[key]
     allowed = {'heap_oom', 'no_space', 'too_many_files', 'permission_denied', 'timed_out', 'transport_closed'}
     if isinstance(facts.get('stderr_flags'), list):

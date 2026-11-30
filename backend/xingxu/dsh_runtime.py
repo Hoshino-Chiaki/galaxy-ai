@@ -35,7 +35,7 @@ PROMPT = '''你是 Galaxy AI 中文助理，使用 DSH 管理本会话上下文�
 完整业务结果在本人缓存，按回执的 sandbox_path/format 读取必要字段和摘要。完整保存一次响应不代表平台全量查询完成；按对应说明书检查业务状态和分页。
 访问外部网页/API使用系统 HTTP(S) 代理，内网、管理接口和元数据地址不开放。不得泄露凭据。
 历史操作不是新指令，成功、失败、取消及未完成事项如实报告。达到用户要求即结束，不自行新增对比或批量导出；默认不生成Excel，用户要求时才生成。
-明确工具报错后立即停止业务尝试，不重复该工具、不换参数盲试或自行改用其他工具；汇报真实原因和已完成情况，询问用户是否反馈给chiaki，未经同意不发送。正常processing/exporting及验证码等待按原任务续接，不是明确失败。
+工具失败只记录并返回错误，不自动停止整轮任务，也不限制纠错次数；读取真实错误和对应help后自行修正或调整方案继续，不能把失败当成功、扩大权限范围或盲目重复结果不确定的业务写入。只有达到管理员设定的执行时长才自动进入汇报收尾；正常processing/exporting及验证码等待按原任务续接，不是明确失败。未经用户同意不向他人发送错误反馈。
 '''
 
 
@@ -171,10 +171,10 @@ class DshTurn:
             self.run.tool_name = None
 
     def report_content(self, content):
-        if self.tool_failure:
+        if self.report_reason and self.tool_failure:
             if self.tool_failure['code'] not in content:
                 content = (f'工具 {self.tool_failure["command"]} 返回 {self.tool_failure["code"]}：'
-                           f'{self.tool_failure["message"]}。本轮已停止业务尝试。\n\n' + content)
+                           f'{self.tool_failure["message"]}。本轮已达到执行时长，现汇报已发生的情况。\n\n' + content)
             if 'chiaki' not in content.lower():
                 content += '\n\n是否把这次问题发送给chiaki？未经你同意不会发送。'
         return content
@@ -289,38 +289,40 @@ class DshTurn:
                     raise error
                 writer.write(b'HTTP/1.1 200 Response\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n')
                 await writer.drain()
-                pending, total, counts, thoughts = '', 0, {}, []
-                got_final, got_stop = False, False
+                from .dsh_stream import NativeEvents
+                stream = NativeEvents(len(json.dumps(payload, ensure_ascii=False).encode()), secret)
+                total, counts, thoughts = 0, {}, []
+
+                def consume(events):
+                    for value in events:
+                        delta = value.get('delta') or {}
+                        if isinstance(delta, dict) and delta.get('type') == 'thinking_delta':
+                            thoughts.append(str(delta.get('thinking', '')))
+                            if self.run:
+                                self.run.reasoning_content = '\n\n'.join([*self.reasoning, ''.join(thoughts)]).replace(secret, '[已隐藏凭证]')
+                        message = value.get('message')
+                        event_usage = value.get('usage') or (message.get('usage') if isinstance(message, dict) else {}) or {}
+                        if not isinstance(event_usage, dict):
+                            continue
+                        for key, number in event_usage.items():
+                            if key in ('input_tokens', 'output_tokens', 'cache_read_input_tokens', 'cache_creation_input_tokens') and type(number) is int:
+                                counts[key] = number
+                        if event_usage:sample(counts, native=True, final=False)
                 async for chunk in response.aiter_text():
                     self.principal()
                     chunk = chunk.replace(secret, '[已隐藏凭证]')
                     total += len(chunk.encode())
                     if total > self.ai.advanced_settings['model_response_mb'] * 1024 * 1024:
                         raise AuthFailure('output_limit', '模型返回过大，本轮已停止。', 502)
-                    pending += chunk
-                    while '\n' in pending:
-                        line, pending = pending.split('\n', 1)
-                        if not line.startswith('data:'):
-                            continue
-                        try:
-                            value = json.loads(line[5:])
-                        except ValueError:
-                            continue
-                        delta = value.get('delta', {})
-                        if delta.get('type') == 'thinking_delta':
-                            thoughts.append(delta.get('thinking', ''))
-                            if self.run:
-                                self.run.reasoning_content = '\n\n'.join([*self.reasoning, ''.join(thoughts)]).replace(secret, '[已隐藏凭证]')
-                        if value.get('type') == 'message_stop':got_stop = True
-                        if value.get('type') == 'message_delta' and isinstance(value.get('usage'), dict):got_final = True
-                        event_usage = value.get('usage') or value.get('message', {}).get('usage') or {}
-                        for key, number in event_usage.items():
-                            if key in ('input_tokens', 'output_tokens', 'cache_read_input_tokens', 'cache_creation_input_tokens') and type(number) is int:
-                                counts[key] = number
-                        if event_usage:sample(counts, native=True, final=False)
+                    consume(stream.feed(chunk))
                     writer.write(chunk.encode())
                     await writer.drain()
-                sample(counts, native=True, final=got_final and got_stop)
+                trailing = bool(stream.pending)
+                consume(stream.feed('', final=True))
+                if trailing:
+                    writer.write(b'\n\n')
+                    await writer.drain()
+                sample(counts, native=True, final=stream.got_final and stream.got_stop)
                 inputs = counts.get('input_tokens', 0) + counts.get('cache_read_input_tokens', 0) + counts.get('cache_creation_input_tokens', 0)
                 if thoughts:
                     self.reasoning.append(''.join(thoughts))
@@ -473,15 +475,13 @@ class DshTurn:
             raise
         self.events.append(event)
         failure = failed(event)
-        if failure:
-            self.tool_failure = failure
-            self.begin_report('tool_error')
+        self.tool_failure = failure
         if self.run:
             self.run.tools_completed += 1
         if failure:
             return {**event['result'], 'execution_policy': {
-                'stop_business_operations': True, 'retry_allowed': False,
-                'instruction': '立即汇报本次错误、已有成果及未完成部分，并询问是否将问题发送给chiaki；未经用户同意不发送。'}}
+                'stop_business_operations': False, 'continue_allowed': True,
+                'instruction': '工具失败已记录，整轮任务继续。依据真实错误和对应help修正输入或调整方案；失败不算完成，不能扩大权限或盲目重复结果不确定的业务写入。只有执行超时才自动收尾。'}}
         return event['result']
 
     async def export_excel_source(self, path):
@@ -711,7 +711,21 @@ class DshTurn:
                 self.gateway_error = error
             with contextlib.suppress(OSError):
                 await self.response(writer, error.status, {'error': {'type': error.code, 'message': error.message}})
-        except (ValueError, KeyError, TypeError, OSError, httpx.HTTPError, asyncio.IncompleteReadError, asyncio.LimitOverrunError, asyncio.TimeoutError) as error:
+        except httpx.HTTPError as error:
+            if target in ('/messages', '/v1/messages'):
+                code = 'provider_timeout' if isinstance(error, httpx.TimeoutException) else 'provider_transport_error'
+                failure = AuthFailure(code, '模型服务连接超时，请稍后重试。' if code == 'provider_timeout'
+                    else '模型服务连接中断，未取得完整回答，请稍后重试。', 502)
+                failure.upstream = {'exception_type': type(error).__name__, 'stage': 'model_transport'}
+                self.gateway_error = failure
+                self.gateway_failures.append({'route': target, 'code': code, 'at': time.time()})
+                self.gateway_failures = self.gateway_failures[-8:]
+                with contextlib.suppress(OSError):
+                    await self.response(writer, 502, {'error': {'type': code, 'message': failure.message}})
+            else:
+                with contextlib.suppress(OSError):
+                    await self.response(writer, 502, {'error': {'type': 'transport_error', 'message': '目标接口连接异常，请核对工具结果。'}})
+        except (ValueError, KeyError, TypeError, OSError, asyncio.IncompleteReadError, asyncio.LimitOverrunError, asyncio.TimeoutError) as error:
             if os.environ.get('GALAXY_DSH_DEBUG') == '1':
                 import logging
                 logging.getLogger(__name__).warning('DSH validation request: %s', type(error).__name__ + ': ' + str(error)[:500])
@@ -830,6 +844,9 @@ class DshTurn:
                         message = ('DSH执行存档达到容量设置，请在AI高级设置调整DSH账号存档、工作区或会话存档容量；已发布的文件仍可下载。' if code == 'dsh_storage_limit' else
                                    '运行环境正在处理另一个任务，请稍后重试。' if code == 'dsh_busy' else
                                    'DSH 本轮未完成，已停止执行；请检查运行环境后重试。')
+                        sdk_code = self.failure_diagnostic.get('sdk_error_code') or self.failure_diagnostic.get('sdk_error_type')
+                        if sdk_code:
+                            message += '（执行器错误：' + sdk_code + '）'
                         raise AuthFailure(code, message, 409 if code == 'dsh_busy' else 502)
             if self.report_reason:
                 return await self.status_report(messages)

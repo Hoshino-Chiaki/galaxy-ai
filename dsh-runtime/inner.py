@@ -104,6 +104,43 @@ def error_metadata(error):
     return value
 
 
+def outcome_diagnostic(result):
+    """Keep SDK event categories and recognized error codes, never diagnostic text."""
+    known = {'context_length_exceeded', 'invalid_request_error', 'authentication_error',
+             'permission_error', 'rate_limit_error', 'overloaded_error', 'api_error',
+             'internal_error', 'timeout', 'request_timeout', 'cancelled'}
+    facts = {'sdk_error_events': 0}
+    events = getattr(result, 'events', ())
+    for event in events[-32:] if isinstance(events, (list, tuple)) else ():
+        if not isinstance(event, dict):
+            continue
+        kind = event.get('type', '')
+        if not isinstance(kind, str) or not any(term in kind.lower() for term in ('error', 'failed')):
+            continue
+        facts['sdk_error_events'] += 1
+        label = kind.replace('/', '_')
+        if re.fullmatch(r'[A-Za-z_][A-Za-z0-9_.-]{0,79}', label):
+            facts['sdk_event_type'] = label
+        error = event.get('error')
+        if isinstance(error, dict):
+            for field in ('type', 'code'):
+                value = error.get(field)
+                if isinstance(value, str) and value in known:
+                    facts['sdk_error_' + field] = value
+    # RunResult.final_response may contain a failure diagnostic; classify only
+    # known markers, since the complete text can embed prompts or tool output.
+    text = str(getattr(result, 'final_response', '')).lower()
+    for code, markers in (
+        ('context_length_exceeded', ('maximum context', 'context length exceeded')),
+        ('rate_limit_error', ('rate_limit_error', 'rate limit exceeded')),
+        ('overloaded_error', ('overloaded_error', 'server overloaded')),
+        ('request_timeout', ('request timed out', 'request timeout'))):
+        if any(marker in text for marker in markers):
+            facts.setdefault('sdk_error_code', code)
+            break
+    return facts
+
+
 def main():
     body = json.load(sys.stdin)
     server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Relay)
@@ -146,7 +183,7 @@ def main():
             result = session.run(body['prompt'], on_notification=notification)
             if result.finish_reason != 'completed' or not result.final_response.strip():
                 reason = result.finish_reason
-                emit({'type': 'error', 'code': 'dsh_turn_incomplete',
+                emit({'type': 'error', 'code': 'dsh_turn_incomplete', **outcome_diagnostic(result),
                     'finish_reason': reason if isinstance(reason, str) and re.fullmatch(r'[a-zA-Z_][a-zA-Z0-9_.-]{0,79}', reason) else 'unknown'})
                 return
             emit({'type': 'result', 'content': result.final_response, 'finish_reason': result.finish_reason})

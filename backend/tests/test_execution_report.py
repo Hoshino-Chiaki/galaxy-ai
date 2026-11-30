@@ -26,18 +26,23 @@ def error_event():
         'shops':[{'data':{'error':{'code':'invalid_report_download','message':'平台未返回允许的下载地址。'}}}]}}
 
 
-def test_nested_error_latches_and_blocks_other_tool_and_retries():
+@pytest.mark.parametrize('status,code', [('error','invalid_report_download'),('denied','command_denied'),
+                                       ('denied','permission_denied'),('denied','invalid_input')])
+def test_tool_failures_do_not_latch_or_limit_followup_attempts(status,code):
     async def check():
-        t=turn(error_event())
-        result=await t.cli({'args':['youzan','custom-report','--input','{"action":"resume","job_id":"x"}']})
-        assert t.report_reason=='tool_error' and t.tool_failure['code']=='invalid_report_download'
-        assert result['execution_policy']['retry_allowed'] is False
-        for args in (['youzan','custom-report'],['youzan','order-search'],['message','send']):
-            result=await t.cli({'args':args})
-            assert result['error']['code']=='task_report_required'
-        assert t.ai.dispatcher.execute.await_count==1
-        # No implicit authorization to send a message was introduced.
-        assert len(t.events)==1
+        event={'command':'galaxy-cli fixture','status':status,'result':{'error':{'code':code,'message':'fixture'}}}
+        t=turn(event)
+        for _ in range(5):
+            result=await t.cli({'args':['fixture']})
+            assert t.report_reason is None
+            assert result['execution_policy']['continue_allowed'] is True
+            assert result['execution_policy']['stop_business_operations'] is False
+        t.ai.dispatcher.execute.return_value={'command':'galaxy-cli help','status':'success','result':{'data':[]}}
+        result=await t.cli({'args':['help']})
+        assert t.ai.dispatcher.execute.await_count==6 and len(t.events)==6
+        assert t.tool_failure is None and t.report_reason is None
+        assert 'execution_policy' not in result
+        assert t.report_content('本次已完成。')=='本次已完成。'
     asyncio.run(check())
 
 
@@ -52,7 +57,7 @@ def test_normal_pending_states_do_not_latch_or_block_resume(status):
 
 
 def test_report_policy_removes_tools_disables_thinking_and_retains_original_input():
-    t=turn();t.system_prompt='当前账号规则';t.tool_failure=failed(error_event());t.begin_report('tool_error')
+    t=turn();t.system_prompt='当前账号规则';t.tool_failure=failed(error_event());t.begin_report('time_budget')
     original={'messages':[{'role':'user','content':'统计全年销售额'}],
               'tools':[{'name':'bash'}],'tool_choice':{'type':'auto'},'max_tokens':64000}
     value=t.with_system_policy(original)
@@ -86,7 +91,7 @@ def test_receipts_do_not_treat_pending_export_as_complete_or_include_customer_ro
 
 def test_fallback_reports_error_and_asks_but_never_sends():
     async def check():
-        t=turn();t.events=[error_event()];t.tool_failure=failed(t.events[0]);t.report_reason='tool_error'
+        t=turn();t.events=[error_event()];t.tool_failure=failed(t.events[0]);t.report_reason='time_budget'
         t.ai._model_message.side_effect=AuthFailure('provider_error','模型故障',502)
         result=await t.status_report([{'role':'user','content':'统计营养品'}])
         assert 'invalid_report_download' in result[0] and '是否把这次问题发送给chiaki' in result[0]
@@ -171,7 +176,7 @@ def test_ai_accepts_budget_report_without_new_checkpoint(tmp_path):
 
 
 def test_error_report_always_names_error_and_offers_feedback():
-    t=turn();t.tool_failure=failed(error_event())
+    t=turn();t.tool_failure=failed(error_event());t.begin_report('time_budget')
     result=t.report_content('目前没有完整结果。')
     assert 'invalid_report_download' in result and 'chiaki' in result
     assert '目前没有完整结果' in result
