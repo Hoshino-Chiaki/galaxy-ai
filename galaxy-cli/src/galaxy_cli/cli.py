@@ -42,8 +42,8 @@ def main(argv=None):
                 or args.command == 'youzan' and args.target in NAMES or args.command in {'youzan.'+name for name in NAMES}
                 or args.command == 'task' and args.target == 'har' or args.command == 'task.har'
                 or args.command == 'feishu' and args.target == 'product-classify' or args.command == 'feishu.product-classify'
-                or args.command == 'gjp' and args.target in ('inventory-cost', 'order-cost', 'order-profit')
-                or args.command in ('gjp.inventory-cost', 'gjp.order-cost', 'gjp.order-profit'))
+                or args.command == 'gjp' and args.target in ('inventory-cost', 'order-cost', 'order-profit', 'stock-batch')
+                or args.command in ('gjp.inventory-cost', 'gjp.order-cost', 'gjp.order-profit', 'gjp.stock-batch'))
             if args.input is not None or not supported:
                 raise ToolError('invalid_arguments', '该命令不支持管道输入。')
             frame = read_context()

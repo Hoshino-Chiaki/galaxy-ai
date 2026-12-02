@@ -59,6 +59,7 @@ COMMAND_PERMISSIONS.update({'erp.' + name: 'users:manage' for name in ('employee
 COMMAND_PERMISSIONS['erp.employee-password']='users:password:update'
 COMMAND_PERMISSIONS.update({'gjp.' + name: 'guanjia:configure' for name in ('inventory', 'organizations', 'product-info')})
 COMMAND_PERMISSIONS['gjp.inventory-cost'] = 'guanjia:inventory-cost:read'
+COMMAND_PERMISSIONS['gjp.stock-batch'] = 'guanjia:inventory:read'
 COMMAND_PERMISSIONS.update({'gjp.order-cost': 'guanjia:order-cost:read', 'gjp.order-profit': 'guanjia:order-cost:read'})
 COMMAND_PERMISSIONS.update({'excel.inspect': 'excel:process', 'excel.transform': 'excel:process'})
 COMMAND_PERMISSIONS.update({'schedule.'+name:permission for name,permission in SCHEDULE_PERMISSIONS.items()})
@@ -73,6 +74,9 @@ COMMAND_PERMISSIONS.update({'task.request-upload': 'task:upload', 'task.har': 't
 
 
 def required_permissions(command, canonical):
+    if command == 'gjp.stock-batch':
+        value = strict_json(canonical[canonical.index('--input')+1])
+        return {'guanjia:inventory:read'} | ({'file:read'} if 'source' in value else set())
     if command in ('gjp.order-cost', 'gjp.order-profit'):
         value = strict_json(canonical[canonical.index('--input') + 1])
         return {'guanjia:order-cost:read'} | ({'file:read'} if 'source' in value or command == 'gjp.order-profit' else set())
@@ -472,7 +476,7 @@ class GalaxyDispatcher:
         try:
             stdout, _stderr, return_code, _ = await asyncio.wait_for(
                 readers,
-                timeout=None if all_order_pages or name in ('youzan.customer-segment', 'gjp.order-cost') else 180 if name in ('gjp.inventory-cost', 'gjp.order-profit', 'excel.inspect', 'excel.transform','file.column-list','feishu.product-classify', 'youzan.custom-report') or catalog_context is not None else 40 if file_context is not None else self.timeout if credentials is None else 180 if arguments[0] == 'feishu' else 90 if arguments[0] == 'jushuitan' else 90 if arguments[:2] == ['youzan', 'business-report'] else 60 if arguments[:2] == ["youzan", "customer-get"] else 40)
+                timeout=None if all_order_pages or name in ('youzan.customer-segment', 'gjp.order-cost') else 180 if name in ('gjp.inventory-cost', 'gjp.order-profit', 'gjp.stock-batch', 'excel.inspect', 'excel.transform','file.column-list','feishu.product-classify', 'youzan.custom-report') or catalog_context is not None else 40 if file_context is not None else self.timeout if credentials is None else 180 if arguments[0] == 'feishu' else 90 if arguments[0] == 'jushuitan' else 90 if arguments[:2] == ['youzan', 'business-report'] else 60 if arguments[:2] == ["youzan", "customer-get"] else 40)
             try:
                 result = (await asyncio.to_thread(strict_json, stdout.decode('utf-8')) if len(stdout) > 256 * 1024
                           else strict_json(stdout.decode('utf-8')))
@@ -777,7 +781,7 @@ class GalaxyDispatcher:
                             self.files.cleanup_publication(publication_id, relative, user)
                 elif command == 'gjp.inventory-cost':
                     result = await self._gjp_cost_run(context, command, canonical, event)
-                elif command in ('gjp.order-cost', 'gjp.order-profit'):
+                elif command in ('gjp.order-cost', 'gjp.order-profit', 'gjp.stock-batch'):
                     result = await self._gjp_order_cost_run(context, command, canonical)
                 elif command.startswith('gjp.'):
                     result = await self._gjp_run(context, command, canonical)
@@ -797,7 +801,7 @@ class GalaxyDispatcher:
                 failed = all('error' in row or tool_failed(command, canonical, row['data']) for row in result['shops'])
             else:
                 failed = tool_failed(command, canonical, result)
-            if command in ('gjp.inventory-cost', 'gjp.order-cost', 'gjp.order-profit') and isinstance(result.get('data'), dict):
+            if command in ('gjp.inventory-cost', 'gjp.order-cost', 'gjp.order-profit', 'gjp.stock-batch') and isinstance(result.get('data'), dict):
                 failed = failed or 'error' in result['data'] or not result['data'].get('summary', {}).get('complete', False)
             result = await cache_result(self, context, command, canonical, scope, result, failed)
             event.update({"status": "error" if failed else "success", "result": result})
@@ -887,7 +891,8 @@ class GalaxyDispatcher:
             raise DispatchDenied('gjp_cost_source_required', '本人账套尚未配置成本数据源。')
         user = self._check_command(context, command, canonical)
         try:
-            credentials = provider.credentials(user, permission='guanjia:order-cost:read')
+            permission = 'guanjia:inventory:read' if command == 'gjp.stock-batch' else 'guanjia:order-cost:read'
+            credentials = provider.credentials(user, permission=permission)
             storage = getattr(self.uploads, 'storage', None)
             limit = storage.settings()['quota_bytes'] if storage is not None else 512 * 1024 * 1024
             frame = provider.frame(user, credentials, self.files, uuid.uuid4().hex, limit)
@@ -897,7 +902,7 @@ class GalaxyDispatcher:
                     ('mode', 'database', 'workspace_id', 'source_revision')}
             result = await self._run(canonical, user, credentials=credentials, file_context=frame)
             user = self._check_command(context, command, canonical)
-            current = provider.credentials(user, permission='guanjia:order-cost:read')
+            current = provider.credentials(user, permission=permission)
             if current['source_revision'] != credentials['source_revision']:
                 raise DispatchDenied('connection_changed', '账套或成本数据源已变化，请重新查询。')
             return result

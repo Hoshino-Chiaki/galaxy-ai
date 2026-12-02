@@ -3,11 +3,13 @@ from jsonschema import Draft202012Validator
 from ..registry import ToolError
 from .cost_schema import INPUT as COST_INPUT, normalize as normalize_cost
 from .order_schema import COST_INPUT as ORDER_COST_INPUT, PROFIT_INPUT, normalize as normalize_order
+from .stock_schema import INPUT as STOCK_INPUT, normalize as normalize_stock
 
 ID = {'type': 'string', 'pattern': r'^\d{0,100}$'}
 PAGE = {'page': {'type': 'integer', 'minimum': 1, 'maximum': 1000000},
         'page_size': {'type': 'integer', 'minimum': 1, 'maximum': 200}}
 INPUTS = {
+    'stock-batch': STOCK_INPUT,
     'order-cost': ORDER_COST_INPUT,
     'order-profit': PROFIT_INPUT,
     'inventory-cost': COST_INPUT,
@@ -26,6 +28,7 @@ OUTPUT = {'type': 'object', 'properties': {'data': {'type': 'object'}},
 
 
 def normalize(name, body):
+    if name == 'stock-batch':return normalize_stock(body)
     if name in ('order-cost', 'order-profit'):
         return normalize_order(body, name)
     if name == 'inventory-cost':

@@ -122,6 +122,16 @@ async def cache_result(dispatcher, context, command, canonical, scope, result, f
     except (AuthFailure, OSError, RuntimeError):
         return cache_failure(command, canonical, result, failed, 'cache_unavailable')
     # The bulk adapter has already streamed and validated its dataset. Reuse it.
+    if command == 'gjp.stock-batch' and isinstance(result.get('data'),dict):
+        receipt=result['data'].get('file',{})
+        if isinstance(receipt.get('path'),str) and receipt.get('sandbox_path')=='/account-cache/'+receipt['path']:
+            try:
+                with source_file(root,receipt['path']) as descriptor:
+                    if regular_file(descriptor).st_size!=receipt['size']:raise ValueError()
+                return {**result,'cached':True,'sandbox_path':receipt['sandbox_path'],'format':receipt['format'],
+                        'metadata_path':receipt['metadata_path'],'success':not failed}
+            except (ToolError,KeyError,ValueError,OSError):
+                raise DispatchDenied('invalid_cache_receipt','批量库存缓存回执无效，不能当作完整数据。') from None
     if command == 'youzan.order-search' and isinstance(result.get('data'), dict):
         receipt = result['data']
         if isinstance(receipt.get('path'), str) and receipt.get('sandbox_path') == '/account-cache/' + receipt['path']:

@@ -24,6 +24,7 @@ LABELS = {
  'guanjia:configure':'连接管家婆并查询 ERP 数据',
  'guanjia:inventory-cost:read':'读取已绑定账套的库存均价与商品分类',
  'guanjia:order-cost:read':'读取订单实际成本并计算毛利',
+ 'guanjia:inventory:read':'读取本人绑定账套授权机构的数据库库存数量与商品目录',
  'jushuitan:order:read':'读取聚水潭供应链订单',
  'users:password:update':'重置员工 Galaxy AI 登录密码',
  'notice:read':'查看本人收到或发布的公告', 'notice:create':'发布公告',

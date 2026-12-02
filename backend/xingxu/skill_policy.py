@@ -9,7 +9,7 @@ LOCAL_AND_READ = {
     'help', 'time.now', 'account.me', 'account.version', 'skill.use',
     'interaction.ask', 'interaction.verification', 'interaction.verification-submit',
     'task.request-upload', 'task.har', 'excel.inspect', 'excel.transform', 'excel.create',
-    'file.column-list', 'file.publish', 'gjp.inventory', 'gjp.inventory-cost', 'gjp.order-cost', 'gjp.order-profit',
+    'file.column-list', 'file.publish', 'gjp.inventory', 'gjp.inventory-cost', 'gjp.order-cost', 'gjp.order-profit', 'gjp.stock-batch',
     'gjp.organizations', 'gjp.product-info', 'jushuitan.order-search', 'jushuitan.order-batch',
     'youzan.customer-search', 'youzan.customer-get', 'youzan.customer-count',
     'youzan.order-search', 'youzan.order-export', 'youzan.incentive-export', 'youzan.business-report',
