@@ -3,6 +3,8 @@
 import json
 import os
 import sys
+import socket
+import urllib.error
 import urllib.request
 
 args = sys.argv[1:]
@@ -20,6 +22,24 @@ try:
     with urllib.request.urlopen(request, timeout=300) as response:
         sys.stdout.buffer.write(response.read(4 * 1024 * 1024))
     print()
-except Exception:
+except urllib.error.HTTPError as error:
+    # Preserve scoped business failures such as answer_required (HTTP 409).
+    try:
+        value = json.loads(error.read(65536))
+        if not isinstance(value, dict) or not isinstance(value.get('error'), dict):
+            raise ValueError()
+        detail = value['error']
+        code = detail.get('code') or detail.get('type')
+        message = detail['message']
+        if not isinstance(code, str) or not isinstance(message, str):
+            raise ValueError()
+        print(json.dumps({'error': {'code': code, 'message': message}}, ensure_ascii=False))
+    except (ValueError, KeyError, TypeError):
+        print(json.dumps({'error': {'code': 'gateway_http_error', 'message': 'Galaxy gateway HTTP ' + str(error.code)}}))
+    sys.exit(1)
+except (TimeoutError, socket.timeout):
+    print(json.dumps({'error': {'code': 'gateway_timeout', 'message': '工具请求超时；结果尚未确认，请先核对任务状态，不要盲目重试。'}}, ensure_ascii=False))
+    sys.exit(1)
+except (urllib.error.URLError, OSError):
     print(json.dumps({'error': {'code': 'gateway_unavailable', 'message': 'Galaxy gateway unavailable'}}))
     sys.exit(1)

@@ -25,6 +25,12 @@ _attendance['input_schema']['required'] = ['data']
 _attendance['input_schema']['properties']['params']['required'] = []
 _attendance['input_schema']['properties']['data']['required'] = ['check_date_from', 'check_date_to']
 _attendance['input_schema']['properties']['data']['properties']['user_ids'].update(minItems=1, maxItems=50)
+# Galaxy uses JSON, so the upstream CLI's NDJSON allowance does not apply.
+_records = DOMAINS['base']['commands']['+record-list']
+_records['input_schema']['properties']['options']['properties']['limit'].update(
+    minimum=1, maximum=200,
+    description='Galaxy使用JSON输出，每次1至200条，默认100；更多记录按返回offset分页，不能把一页当作全量。')
+_records['input_schema']['properties']['options']['properties']['offset'].update(minimum=0)
 DOMAIN_SCHEMA = {'type':'object','properties':{
     'action':{'type':'string'},'command':{'type':'string'},'keyword':{'type':'string'},
     'params':{'type':'object'},'data':{'type':'object'},'options':{'type':'object'},
@@ -60,6 +66,10 @@ def normalize(domain, value):
         return result
     if 'command' in result or 'keyword' in result:raise ToolError('invalid_input','command/keyword 仅用于 help。')
     body={k:v for k,v in result.items() if k not in ('action','dry_run')}
+    if domain == 'base' and result['action'] == '+record-list' and isinstance(result.get('options', {}), dict):
+        limit = result.get('options', {}).get('limit', 100)
+        if type(limit) is not int or not 1 <= limit <= 200:
+            raise ToolError('invalid_input', '多维表格 +record-list 的 limit 每次只能为1至200，默认100；请用offset继续分页，不要把一页当全部。')
     if not Draft202012Validator(entry['input_schema']).is_valid(body):
         raise ToolError('invalid_input','参数不符合该飞书操作的输入结构；先调用 action=help、command='+result['action']+' 获取必填字段和类型。')
     validate_strings(body)
