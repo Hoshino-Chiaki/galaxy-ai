@@ -1,7 +1,7 @@
 {
   "date": "2026-12-08",
   "source": "deployed application source",
-  "meituan_session_check": "pre-fix baseline; repaired in a separate commit",
+  "meituan_session_check": "Fixed authenticated success rejection when device-history loginStatus is zero",
   "files": {
     "backend/README.md": "5de38d60b67239fa2a9b9e997ecca309a670f52f6ca55644b436817471e28330",
     "backend/browser/background-runtime.lock.json": "eeea456d56cc9b5f213d0b956b81095ca38a1b97e337fcdcd8b6778d77d4c0ad",
@@ -14,10 +14,10 @@
     "backend/jushuitan/client.py": "218003a8c6e6b49fed06f578dde6040cf7875f834f8f7e3d8b96bcbd028c93bc",
     "backend/jushuitan/test_client.py": "9abd0a6c9161a71d8e627c4247229bb726f26e8387cc69258043476d9f8becab",
     "backend/meituan-business-contract.md": "64c00f7763e9b5c9d2f15f3fde63936320a50999435c8710dc582bdd2cec0da2",
-    "backend/meituan-login-contract.md": "29c5dda1def651c9f0802ed882c633b83520c8a886a90112570dcd05e7c0d3d3",
+    "backend/meituan-login-contract.md": "dc548042d646d8483b2614e18a16e1a2a26afeb6e30ddafd8bb36031641b148a",
     "backend/meituan/business.cjs": "b6bc78ccb6ad915db7bee384bd10e045445657dc2ecb0fc4359a69f8581b4a5c",
     "backend/meituan/diagnostics.cjs": "04c806e7ad9d41d50bc12a728c8180dd60d338cbc50a44e54c11beecf3195eaa",
-    "backend/meituan/flow.cjs": "2278d432388bf54c665a874a43034b3a78cd3c4f9e1deda7de2f9e996fb3e368",
+    "backend/meituan/flow.cjs": "c6be6a951696c213843f79f2990dc9ded703a5e80a7ad891250120906940df03",
     "backend/meituan/login.cjs": "d0bb135d5dd24b23d8621b4e175a673ff01275e02019a95672dd0623fb70c1b6",
     "backend/meituan/runtime.cjs": "5ed3a9ec77f9f92f277f839094fb9776d58631cb0c18b6ef490d1cb37d90046a",
     "backend/migrations/001_mysql.sql": "a356818673c9331f54a61831d085c16232cef9907602e66d5e51f64e759192a1",
@@ -526,5 +526,6 @@
     "galaxy-cli/src/galaxy_cli/youzan_segment/field_guide.py": "ff37cde5085c0d645f1260fb4087c5ec02153c869edad839c7112a5ad981e538",
     "galaxy-cli/src/galaxy_cli/youzan_segment/jobs.py": "4c682473a6d9707e8543be91d52ea1644f2e17d3b8f032422f9babaad2a0e17b"
   },
-  "source_normalization": "Removed one extra blank line at EOF in ProgressEditor.tsx"
+  "source_normalization": "Removed one extra blank line at EOF in ProgressEditor.tsx",
+  "regression_test": "node --test backend/tests/meituan-session.test.cjs"
 }

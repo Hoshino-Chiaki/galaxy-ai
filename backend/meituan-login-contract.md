@@ -54,7 +54,7 @@
 - 账号密码、验证码和会话秘密通过私有进程管道传递，密码和导出会话使用现有 Fernet 加密；浏览器目录由现有文件权限保护。前端、普通日志不返回 Cookie、Token 或签名。
 - 登录使用官方页面自己的 H5guard/Yoda 上下文；不固定或重放 behavior、mtgsig、request_code，也不把 merchantlogin 和 merchantloginverify 的请求拼接互换。
 - 官方协议由客户端随连接和刷新传入已确认标志；代码等待官方安全 SDK 就绪后再提交。滑块通过后继续原页面，由页面自行触发提交；密码登录和短信发送阶段均允许出现新滑块，最多处理三次。短信输入可重试三次，每次等待 180 秒，整体浏览器执行上限 480 秒。
-- 最终须通过闪购域 Cookie 和 `/v2/logon/history/self` 的 `code=0,data.loginStatus=1` 确认会话；仅获得 accessToken 不算已连接。旧会话只在确认新会话后替换。GET 设置仅返回缓存，不向平台发起登录或业务请求。
+- 最终须同时存在闪购域的非空 `token`、`bsid` Cookie，并由 `/v2/logon/history/self` 返回 HTTP 200、业务 `code=0` 确认已认证会话；不跟随重定向。该接口的 `data.loginStatus` 是设备历史记录字段，2026-12-08 成功登录的真实响应也可为 0，不能要求它等于 1。仅获得 accessToken 不算已连接。旧会话只在确认新会话后替换。GET 设置仅返回缓存，不向平台发起登录或业务请求。
 - 2026-12-04 原生启动验证通过后移除临时的 28 秒等待，沿用三倍轨迹和页面自行提交逻辑。原生 CDP 上下文不设置固定 viewport，拖动使用当前页面实际视口计算边界。
 - 个人存储迁移包括美团记录；旧模式迁移后首次刷新可能需要重新登录，以在公共浏览器目录中建立美团状态。备份脚本同时持有美团记录锁和公共浏览器锁。
 
@@ -66,5 +66,6 @@
 cd backend
 python -m pytest tests/test_meituan.py tests/test_meituan_login_adapter.py -q
 node --test tests/meituan-flow.test.cjs
+node --test tests/meituan-session.test.cjs
 GALAXY_BROWSER_TEST=1 xvfb-run -a -s '-screen 0 1280x900x24 -nolisten tcp' node --test tests/meituan-browser.test.cjs tests/meituan-worker.test.cjs
 ```

@@ -30,7 +30,9 @@ async function confirmSession(context) {
     try {
       if (response.status() !== 200) return false;
       const value = await response.json();
-      return value?.code === 0 && value?.data?.loginStatus === 1;
+      // loginStatus describes a device-history record, not whether this
+      // authenticated merchant request succeeded (valid sessions can return 0).
+      return value?.code === 0;
     } finally { await response.dispose(); }
   } catch { return false; }
 }
