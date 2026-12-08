@@ -1,6 +1,7 @@
 """Customer criteria preparation, count-only estimates and official bulk exports."""
 from jsonschema import Draft202012Validator
 
+from ...contracts.tabular import COLUMNS, ERROR, ROWS, TABLE_FILE
 from ...context import read_context
 from ...registry import ToolError
 from ...youzan_segment.catalog import Catalog
@@ -25,8 +26,15 @@ INPUT = {'type': 'object', 'oneOf': [
                     'wait_seconds': {'type': 'integer', 'minimum': 0, 'maximum': 20}},
      'required': ['action', 'job_id'], 'additionalProperties': False},
 ]}
-OUTPUT = {'type': 'object', 'properties': {'code': {'const': 0}, 'data': {'type': 'object'}},
-          'required': ['code', 'data'], 'additionalProperties': False}
+OUTPUT = {'type': 'object', 'properties': {'code': {'const': 0}, 'data': {'type': 'object', 'properties': {
+    'status': {'type': 'string'}, 'valid': {'type': 'boolean'}, 'complete': {'type': 'boolean'},
+    'export_fields': {'type': 'object', 'properties': {
+        'status': {'type': 'string'}, 'required_codes': COLUMNS, 'categories': {'type': 'array'},
+    }},
+    'estimated_count': ROWS, 'export_columns': COLUMNS, 'job_id': {'type': 'string'},
+    'cleanup': {'type': 'string'}, 'error': ERROR, 'cleanup_error': ERROR,
+    'file': {'type': 'object', 'properties': {**TABLE_FILE['properties'], 'csv_files': COLUMNS}},
+}}}, 'required': ['code', 'data'], 'additionalProperties': False}
 DESCRIPTION = (
     '按条件估算客户人数，或用官方临时分群批量取得客户明细供分析。仅需人数时必须用 estimate，到估算返回即停止，不创建分群、不导出。'
     '年龄+购买时间+商品分类等条件应组合成一个 criteria，一次 estimate，不导出订单和客户再自行求交集。'
@@ -66,12 +74,16 @@ DESCRIPTION = (
     'export 自动估算、保存唯一临时分群、等待计算、创建官方导出、下载 ZIP 内的 CSV、验证完整行数，再删除本次创建的分群。'
     '返回 job_id、status、complete、cleanup；未完成用 {"action":"resume","job_id":"返回的编号","wait_seconds":10} 续办，严禁重复 export。'
     '只有 status=downloaded 且 complete=true 才取得客户明细；data.file.sandbox_path 为本人缓存 ZIP 路径，内含 CSV，不是 XLSX。'
+    'data.file.columns 是下载文件实测表头，data.file.rows 是总数据行数，parts 列出各 CSV 分卷的名称和行数，共用同一表头；export_columns 是提交的字段 code。'
     '只作分析时读取缓存，不自动生成 Excel 或发布原始文件；用户明确要下载时再生成并 file.publish。'
     '只清理本工具创建且 ID/名称/店铺核验一致的临时分群；cleanup=deleted 才确认清理完成。'
     '取消或清理遗留任务用 {"action":"cleanup","job_id":"本工具编号"}，不能输入任意现有分群 ID。'
     'export/resume/cleanup 必须单一明确店铺，失败查看 data.error/cleanup_error；人数估算成功不等于导出成功。'
     '提交结果不确定时返回 create_unconfirmed/export_unconfirmed，不自动重试写入；先到有赞核对，不能盲目重复。'
-    '遇到平台短信或其他验证要求，保留任务并如实报告验证未完成，不声称已下载。'
+    '客户下载需要短信时，服务端自动调用官方页面发送验证码；仅发送成功才立即弹出通用输入框并等待最多120秒，等待期间不调用其他业务工具、不重复export/resume。'
+    '返回received时立即使用challenge_id和submission_id调用interaction.verification-submit，服务端校验并续接原job_id下载及清理；验证码明文不会交给AI。'
+    '验证码错误时若返回verification_required，调用interaction.verification在原剩余时间内重填；超时或取消立即停止，不自行重发短信。'
+    'verification_client_required表示当前入口不支持验证码弹窗，请转到桌面客户端续接原job_id；verification_send_failed/slider_required/challenge_required表示短信未确认发送，如实报告，不虚构倒计时或已下载。'
     '支持已核实的 select、cascader、number_input、number_input_with_unit、input、noop、公历日期范围/生日月日，以及行为 done_status。'
     '未做过行为用 done_status=undone，不附加只在做过时启用的统计字段。布尔条件支持平台两层分组及同运算符冗余嵌套的等价合并。'
     '农历、不限时间、专用选择器、扩展条件或无法等价合并的过深嵌套未适配时明确报错，'

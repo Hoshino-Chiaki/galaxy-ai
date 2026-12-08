@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowRight, BarChart3, Check, Eye, EyeOff, Link2, LoaderCircle,
-  LockKeyhole, Maximize2, Minus, Sparkles, TrendingUp, UserRound, X, Zap } from 'lucide-react'
+  LockKeyhole, Maximize2, Minus, Moon, Sparkles, Sun, TrendingUp, UserRound, X, Zap } from 'lucide-react'
 import Workspace from './Workspace'
+import { applyTheme, normalizeTheme, readStoredTheme } from './theme'
 
 const preferenceKey = 'xingxu.login.preferences.v1'
 
@@ -9,13 +10,20 @@ async function readPreferences(): Promise<LoginPreferences> {
   if (window.desktop) return window.desktop.preferences.read()
   try {
     const stored = JSON.parse(localStorage.getItem(preferenceKey) || '{}')
-    return { remember: stored.remember === true,
-      account: stored.remember === true && typeof stored.account === 'string' ? stored.account : '' }
-  } catch { return { remember: false, account: '' } }
+    return {
+      remember: stored.remember === true,
+      account: stored.remember === true && typeof stored.account === 'string' ? stored.account : '',
+      theme: stored.theme === 'dark' || stored.theme === 'light' ? stored.theme : readStoredTheme(),
+    }
+  } catch { return { remember: false, account: '', theme: readStoredTheme() } }
 }
 
 async function writePreferences(value: LoginPreferences) {
-  const preferences = { remember: value.remember, account: value.remember ? value.account.trim() : '' }
+  const preferences: LoginPreferences = {
+    remember: value.remember,
+    account: value.remember ? value.account.trim() : '',
+    ...(value.theme ? { theme: normalizeTheme(value.theme) } : {}),
+  }
   if (window.desktop) return window.desktop.preferences.write(preferences)
   localStorage.setItem(preferenceKey, JSON.stringify(preferences))
 }
@@ -31,6 +39,7 @@ export default function App() {
   const [account, setAccount] = useState('')
   const [password, setPassword] = useState('')
   const [remember, setRemember] = useState(false)
+  const [theme, setTheme] = useState<ThemeMode>(() => readStoredTheme())
   const [ready, setReady] = useState(false)
   const [session, setSession] = useState<Session | null>(null)
   const [showPassword, setShowPassword] = useState(false)
@@ -41,12 +50,32 @@ export default function App() {
   const passwordRef = useRef<HTMLInputElement>(null)
   const mounted = useRef(true)
 
+  function handleThemeChange(next: ThemeMode) {
+    const normalized = normalizeTheme(next)
+    setTheme(normalized)
+    applyTheme(normalized)
+    if (ready) {
+      void writePreferences({ account, remember, theme: normalized }).catch(() => {})
+    }
+  }
+
+  useEffect(() => {
+    applyTheme(theme)
+  }, [theme])
+
   useEffect(() => {
     mounted.current = true
     async function initialize() {
       try {
         const value = await readPreferences()
-        if (mounted.current) { setAccount(value.account); setRemember(value.remember) }
+        if (mounted.current) {
+          setAccount(value.account)
+          setRemember(value.remember)
+          if (value.theme === 'dark' || value.theme === 'light') {
+            setTheme(value.theme)
+            applyTheme(value.theme)
+          }
+        }
         if (window.desktop) {
           const result = await window.desktop.auth.current()
           if (mounted.current) {
@@ -80,12 +109,12 @@ export default function App() {
   useEffect(() => {
     if (!ready) return
     const timeout = setTimeout(() => {
-      writePreferences({ account, remember }).catch(() => {
+      writePreferences({ account, remember, theme }).catch(() => {
         if (mounted.current) setError('无法保存登录偏好，请检查本地存储权限。')
       })
     }, 250)
     return () => clearTimeout(timeout)
-  }, [account, remember, ready])
+  }, [account, remember, theme, ready])
 
   const userId = session?.user.id
   useEffect(() => {
@@ -119,7 +148,7 @@ export default function App() {
     }
     setSubmitting(true)
     try {
-      await writePreferences({ account, remember })
+      await writePreferences({ account, remember, theme })
       if (!window.desktop) { setError('请在 Windows 客户端中登录。'); return }
       const result = await window.desktop.auth.login({ username: account.trim(), password, remember })
       if (result.ok && result.data) { setSession(result.data); setPassword(''); setShowPassword(false) }
@@ -148,7 +177,7 @@ export default function App() {
       </div>}
     </header>
 
-    {session ? <Workspace key={session.user.id} user={session.user} onLogout={logout} signingOut={submitting} error={error} onProfileChange={profile => setSession(current => current ? { ...current, user: { ...current.user, name: profile.name, avatar: profile.avatar } } : current)} /> : <div className="page">
+    {session ? <Workspace key={session.user.id} user={session.user} theme={theme} onThemeChange={handleThemeChange} onLogout={logout} signingOut={submitting} error={error} onProfileChange={profile => setSession(current => current ? { ...current, user: { ...current.user, name: profile.name, avatar: profile.avatar } } : current)} /> : <div className="page">
       <main className="login-layout">
         <section className="login-showcase" aria-label="品牌介绍">
           <div className="login-showcase-top">
@@ -163,7 +192,7 @@ export default function App() {
           <div className="login-pillars">
             {brandPillars.map(({ icon: Icon, title, desc }) => (
               <div className="login-pillar" key={title}>
-                <span className="login-pillar-icon"><Icon size={16} /></span>
+                <span className="login-pillar-icon" aria-hidden="true"><Icon size={16} /></span>
                 <div>
                   <strong>{title}</strong>
                   <span>{desc}</span>
@@ -183,12 +212,25 @@ export default function App() {
 
         <section className="login-form-stage" aria-labelledby="login-heading">
           <div className="login-card">
-            <div className="login-card-header">
-              <img className="login-card-mark" src="./brand/app-icon.png" alt="" />
-              <div>
-                <h1 id="login-heading">欢迎登录挚 AI</h1>
-                <p>请使用公司分配的员工账号与密码登录工作台</p>
+            <div className="login-card-topbar">
+              <div className="login-card-header">
+                <img className="login-card-mark" src="./brand/app-icon.png" alt="" />
+                <div>
+                  <h1 id="login-heading">欢迎登录挚 AI</h1>
+                  <p>请使用公司分配的员工账号与密码登录工作台</p>
+                </div>
               </div>
+              <button
+                type="button"
+                className="login-theme-toggle"
+                aria-label={theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'}
+                aria-pressed={theme === 'dark'}
+                title={theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'}
+                onClick={() => handleThemeChange(theme === 'dark' ? 'light' : 'dark')}
+              >
+                {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+                <span>{theme === 'dark' ? '浅色' : '深色'}</span>
+              </button>
             </div>
 
             <form onSubmit={submit} noValidate>

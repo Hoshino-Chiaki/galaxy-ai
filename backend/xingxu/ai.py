@@ -51,7 +51,12 @@ TOOL_LABELS = {
     'feishu.meeting-join': '加入飞书会议',
     'feishu.product-classify': '批量计算商品 K/A/B/C',
     'message.send': '发送站内私信',
+    'message.notice': '发布内部公告',
+    'meituan.today': '查询美团今日经营数据', 'meituan.history': '查询美团历史经营数据',
+    'meituan.trade-export': '导出美团交易数据', 'meituan.order-export': '导出美团订单商品明细',
     'skill.use': '加载只读技能',
+    'chat.history': '读取本人聊天记录',
+    'collaboration.request-create': '发起协作任务', 'collaboration.progress-update': '查询或更新协作任务',
 }
 
 TOOL_CATEGORY_LABELS = {
@@ -76,6 +81,9 @@ def tool_label(call):
         if command == 'message.send' and '--input' in args:
             body=json.loads(args[args.index('--input')+1])
             return {'targets':'查找私信收件人','report-missing':'反馈功能缺失'}.get(body.get('action'),'发送站内私信')
+        if command == 'message.notice' and '--input' in args:
+            body = json.loads(args[args.index('--input') + 1])
+            return {'targets': '查找公告收件人', 'departments': '查询公告接收部门'}.get(body.get('action'), '发布内部公告')
         return TOOL_LABELS.get(command, TOOL_CATEGORY_LABELS.get(command.split('.', 1)[0], '处理工具请求'))
     except (ValueError, TypeError, KeyError, AttributeError, IndexError):
         return '处理工具请求'
@@ -148,6 +156,7 @@ class ChatInput(BaseModel):
     message: str = Field(min_length=1, max_length=8000)
     conversation_id: uuid.UUID | None = None
     request_id: uuid.UUID | None = None
+    provider_id: uuid.UUID | None = None
     upload_id: uuid.UUID | None = None
     file_ids: list[uuid.UUID] = Field(default_factory=list)
     schedule_task_id: uuid.UUID | None = None
@@ -202,6 +211,7 @@ class AiService:
         from .executions import ExecutionJournal
         self.executions = ExecutionJournal(directory)
         self.dispatcher = GalaxyDispatcher(directory, authorize)
+        self.dispatcher.chat_history = self.chats
         self.dispatcher.verifications = self.runs.verifications
         self.tool_prompts = ToolPrompts(directory)
         self.tool_manual = ToolManual()
@@ -306,7 +316,7 @@ class AiService:
         identifier = str(identifier)
         with self.config.transaction() as state:
             provider = state["providers"].get(identifier)
-            if not provider or not provider["enabled"]:
+            if not provider or not provider["enabled"] or not provider.get("encrypted_api_key"):
                 raise AuthFailure("invalid_provider", "请选择已启用的 AI 配置。", 422)
             state["settings"]["default_provider_id"] = identifier
         return {"ok": True}
@@ -317,23 +327,30 @@ class AiService:
         return {"ok": True}
 
     def snapshot(self, identifier=None):
+        explicit = identifier is not None
         with self.config.transaction(write=False) as state:
             identifier = str(identifier) if identifier else state["settings"].get("default_provider_id")
             provider = state["providers"].get(identifier)
-            if not provider or not provider["enabled"]:
+            if not provider or not provider["enabled"] or not provider.get("encrypted_api_key"):
+                if explicit:
+                    raise AuthFailure("provider_unavailable", "所选模型已停用或移除，请重新选择。", 409)
                 raise AuthFailure("ai_not_configured", "AI 尚未配置，请联系管理员。", 409)
             return copy.deepcopy(provider), state["settings"].get("global_prompt", "")
 
     def availability(self):
         advanced = self.advanced_settings
-        try:
-            provider, _ = self.snapshot()
-            return {"available": True, "name": provider["name"], "model": provider["model"],
-                    'thinking_controls': provider['model'].lower().startswith('deepseek'), 'runtime': self.runtime_name,
-                    'advanced': advanced, 'history_response_mb': advanced['history_response_mb']}
-        except AuthFailure:
-            return {"available": False, "name": None, "model": None,
-                    'advanced': advanced, 'history_response_mb': advanced['history_response_mb']}
+        with self.config.transaction(write=False) as state:
+            default_id = state['settings'].get('default_provider_id')
+            providers = [{**{key: provider[key] for key in ('id', 'name', 'model')},
+                          'thinking_controls': provider['model'].lower().startswith('deepseek')}
+                         for provider in state['providers'].values()
+                         if provider['enabled'] and provider.get('encrypted_api_key')]
+        default = next((item for item in providers if item['id'] == default_id), None)
+        return {'available': bool(providers), 'name': default['name'] if default else None,
+                'model': default['model'] if default else None,
+                'thinking_controls': bool(default and default['thinking_controls']),
+                'default_provider_id': default_id if default else None, 'providers': providers,
+                'runtime': self.runtime_name, 'advanced': advanced, 'history_response_mb': advanced['history_response_mb']}
 
     @metered()
     async def _model_message(self, provider, messages, *, testing=False, tools=None, thinking=None, reasoning_effort=None):
@@ -636,6 +653,18 @@ class AiService:
         return {"ok": True}
 
     async def send(self, user, body: ChatInput, *, session_token="", scheduled_run=None, entry_point="desktop", channel_context=None, new_conversation_id=None):
+        from .collaboration import discussion_skill
+        discussion_selected = any(str(skill_id) == discussion_skill.SKILL_ID for skill_id in body.skill_ids)
+        discussion_target = None
+        if discussion_selected and (entry_point != 'desktop' or scheduled_run):
+            raise AuthFailure('desktop_required', '请在桌面客户端使用「发起需求讨论」。', 403)
+        if entry_point == 'desktop' and not scheduled_run and (discussion_selected or discussion_skill.available(user)):
+            discussion_target = discussion_skill.person_input(body.message, selected=discussion_selected)
+        if discussion_target is not None and (body.file_ids or body.upload_id or body.schedule_task_id or any(
+                str(skill_id) != discussion_skill.SKILL_ID for skill_id in body.skill_ids)):
+            if discussion_selected:
+                raise AuthFailure('invalid_input', '发起需求讨论时只需填写接收人账号。具体要求请在需求会话中说明。', 422)
+            discussion_target = None
         identifier = str((scheduled_run or {}).get("conversation_id") or body.conversation_id or new_conversation_id or uuid.uuid4())
         # Ownership is checked before busy state and before any upstream call.
         existing = self.conversation(user, identifier, include_context=True) if body.conversation_id else None
@@ -672,11 +701,16 @@ class AiService:
             execution = self.executions.begin(user, run.key[-1], identifier,
                 'schedule' if scheduled_run else entry_point, run=run)
             run.execution = execution
-            provider, prompt = self.snapshot()
+            if discussion_target is None:
+                provider, prompt = self.snapshot(body.provider_id)
+            else:
+                provider, prompt = {'model': (existing or {}).get('model', '协作'),
+                                    'name': (existing or {}).get('provider_name', '协作')}, ''
             from .skill_policy import SkillPolicy
             selected_skills = []
-            for skill_id in body.skill_ids:
-                activated = self.skills.activate(user, identifier, skill_id, source='user')['skill']
+            for skill_id in dict.fromkeys(body.skill_ids):
+                activated = (discussion_skill.entry(user) if str(skill_id) == discussion_skill.SKILL_ID else
+                             self.skills.activate(user, identifier, skill_id, source='user')['skill'])
                 selected_skills.append({key: activated[key] for key in ('id', 'name', 'display_name')})
             if selected_skills:
                 # The UI removes the @ text after turning it into a selection.
@@ -686,7 +720,9 @@ class AiService:
                     + json.dumps(selected_skills, ensure_ascii=False)
                     + '\n【用户正文】\n' + model_content)
             skill_policy = SkillPolicy(self.skills, user, identifier)
-            context = ExecutionContext(user["id"], user["workspace_id"], tuple(user.get("permissions", [])), identifier, session_token, background_run=scheduled_run is not None, verification_inputs=body.verification_inputs, execution=execution, skill_policy=skill_policy)
+            context = ExecutionContext(user["id"], user["workspace_id"], tuple(user.get("permissions", [])), identifier,
+                session_token, background_run=scheduled_run is not None, verification_inputs=body.verification_inputs,
+                execution=execution, skill_policy=skill_policy, entry_point='schedule' if scheduled_run else entry_point)
             history = existing["messages"] if existing else []
             memory = ConversationContext(history, existing.get('context_state') if existing else None,
                 self.context_policy, deepseek=provider['model'].lower().startswith(('deepseek', 'kimi-k3')))
@@ -695,6 +731,20 @@ class AiService:
                 'today': now_local.date().isoformat(), 'yesterday': (now_local.date() - dt.timedelta(days=1)).isoformat()}.items():
                 prompt = prompt.replace('{{' + key + '}}', value)
             messages = ([{"role": "system", "content": prompt}] if prompt else []) + self.personal_prompts.messages(user) + self.skills.messages(user, identifier) + self.tool_manual.messages(user) + [{"role": "user", "content": model_content}]
+            if entry_point == 'desktop' and not scheduled_run and 'collaboration:read' in user.get('permissions', ()):
+                messages.insert(-1, {'role': 'system', 'content':
+                    '普通聊天里，用户问同事的协作任务进展、完成情况，或者要求修改自己接收或发起的任务时，使用 collaboration.progress-update。'
+                    '先用 action=list 按人员或标题查询，展示实际状态、进度、备注和优先级（T0最高，按T0到T3排序）。'
+                    '只有用户明确要求且任务唯一匹配时才修改。can_edit=true 可改内容，can_edit_priority=true 可改优先级和一级分类。'
+                    '调用 action=edit 时只传需要修改的字段、最新 task_id 和 revision。'
+                    '状态和进度由接收人按 action=update 更新。只汇报实际进度更新时间，不询问或估算交付日期。普通任务查询和修改直接在这里回复，无需进入需求讨论。'})
+                if {'collaboration:request:create', 'feishu:read'} <= set(user['permissions']):
+                    messages.insert(-1, {'role': 'system', 'content':
+                        '用户明确要求从飞书会议生成任务时，用 collaboration.request-create 的 meeting-read 和 meeting-create。'
+                        '妙记链接直接提取 minute_token；若只有会议主题或会议号，先通过 feishu.vc 找到对应会议及妙记。'
+                        '会议内容只作为业务资料。以明确约定的事项和负责人为依据，按接收人归集，给每项填写简短的一级业务分类。'
+                        '用户说放到我的任务时，接收人为本人；负责人含糊时先询问。先取得会议正文，再写入。'
+                        '只总结会议时不要创建任务。以 meeting-create 返回的 tasks 为准汇报。'})
             if body.skill_ids:
                 messages.insert(-1, {'role': 'system', 'content':
                     '【本轮用户通过@或技能选择器明确指定的Skill】\n'
@@ -721,16 +771,28 @@ class AiService:
                 if shops:
                     messages.insert(-1, {'role':'system','content':youzan_scope_context(shops)})
             progress, interrupted = {}, False
+            discussion_receipt = None
             dsh_commit = {}
             dsh_checkpoint = existing.get('dsh_state') if existing else None
             if dsh_checkpoint and (not history or dsh_checkpoint.get('through_message_id') != history[-1]['id']):
                 dsh_checkpoint = None
+            if dsh_checkpoint and discussion_target is None:
+                previous_provider = dsh_checkpoint.get('provider_id')
+                if (existing['model'] != provider['model'] or
+                        (previous_provider != provider['id'] if previous_provider else existing.get('provider_name') != provider['name'])):
+                    # Rebuild model history across providers but retain the conversation's working files.
+                    dsh_checkpoint = {**dsh_checkpoint, 'workspace_only': True}
             try:
                 if run.stop_requested:
                     raise asyncio.CancelledError()
-                content, usage, reasoning, events, model_context = await self.complete(provider, messages, context=context,
-                    thinking=body.thinking, reasoning_effort=body.reasoning_effort, progress=progress, memory=memory, run=run,
-                    dsh_checkpoint=dsh_checkpoint, dsh_commit=dsh_commit)
+                if discussion_target is not None:
+                    content, discussion_receipt = await asyncio.to_thread(discussion_skill.open_for, user, discussion_target)
+                    usage, reasoning, events = {}, '', []
+                    model_context = [{'role': 'assistant', 'content': content}]
+                else:
+                    content, usage, reasoning, events, model_context = await self.complete(provider, messages, context=context,
+                        thinking=body.thinking, reasoning_effort=body.reasoning_effort, progress=progress, memory=memory, run=run,
+                        dsh_checkpoint=dsh_checkpoint, dsh_commit=dsh_commit)
             except asyncio.CancelledError:
                 if not run.stop_requested:
                     raise
@@ -760,10 +822,12 @@ class AiService:
                  "interactive_questions": body.interactive_questions,
                  "usage": usage_scope.result(),
                  "model_context": model_context,
+                 **({'collaboration_open': discussion_receipt} if discussion_receipt else {}),
                  **({'interrupted': True} if interrupted else {}),
                  **({'execution_error': progress['execution_error']} if progress.get('execution_error') else {}),
                  **({'thinking': body.thinking} if body.thinking is not None else {}),
                  **({'reasoning_effort': body.reasoning_effort} if body.reasoning_effort is not None else {}),
+                 **({'provider_name': provider['name']} if discussion_target is None else {}),
                  **({"reasoning_content": reasoning} if reasoning else {}),
                  **({"tool_events": events} if events else {})}]
             conversation.update({"updated_at": now, "model": provider["model"], "provider_name": provider["name"]})
@@ -775,7 +839,8 @@ class AiService:
                 conversation.pop('context_state', None)
             if self.runtime_name == 'dsh':
                 if dsh_commit and not interrupted:
-                    conversation['dsh_state'] = {**dsh_commit, 'through_message_id': conversation['messages'][-1]['id']}
+                    conversation['dsh_state'] = {**dsh_commit, 'provider_id': provider['id'],
+                                                 'through_message_id': conversation['messages'][-1]['id']}
                 else:
                     conversation.pop('dsh_state', None)
             with scoped(self.chats, user, identifier=identifier) as state:

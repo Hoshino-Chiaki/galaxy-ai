@@ -2,22 +2,37 @@ import { useEffect, useState } from 'react'
 import { Check, Link2, LoaderCircle, MessageCircle, QrCode, RefreshCw, Unplug } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { service } from './service'
+import type { ChannelCacheEntry, ClawbotSettingsData } from './channelStatus'
 import './clawbot.css'
 
-type Connection = { connected: boolean; status: string; bot_id: string; connected_at: number | null; last_message_at: number | null; last_reply_at: number | null; error: string | null }
+type Connection = ClawbotSettingsData
 type Binding = { id: string; qr_content: string; expires_at: number; status: string }
+type Props = {
+  prefetched?: ChannelCacheEntry<ClawbotSettingsData>
+  onDataChange?: (data: ClawbotSettingsData) => void
+}
 const stamp = (value: number | null) => value ? new Date(value * 1000).toLocaleString('zh-CN', { hour12: false }) : '尚无记录'
 const labels: Record<string, string> = { wait: '用微信扫描二维码，并在手机上确认', scaned: '已扫码，请在手机上确认连接', scaned_but_redirect: '正在确认微信连接', need_verifycode: '请输入手机微信显示的配对码', expired: '二维码已失效，请重新获取', verify_code_blocked: '配对码输入次数过多，请重新获取二维码', failed: '本次绑定未完成', confirmed: '微信已连接' }
 
-export default function ClawbotSettings() {
-  const [connection, setConnection] = useState<Connection | null>(null)
+export default function ClawbotSettings({ prefetched, onDataChange }: Props) {
+  const [connection, setConnection] = useState<Connection | null>(() => prefetched?.data ?? null)
   const [binding, setBinding] = useState<Binding | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [code, setCode] = useState('')
   useEffect(() => {
+    const incoming = prefetched?.data
+    if (!incoming) {
+      if (!connection && prefetched && !prefetched.loading && prefetched.error) setError(prefetched.error)
+      return
+    }
+    setConnection(incoming)
+    setError('')
+  }, [prefetched?.data, prefetched?.updatedAt, prefetched?.loading, prefetched?.error])
+  useEffect(() => {
+    if (prefetched?.data || prefetched?.loading) return
     let alive = true
-    void service<Connection>('clawbot.settings').then(value => { if (alive) setConnection(value) }).catch(reason => { if (alive) setError((reason as Error).message) })
+    void service<Connection>('clawbot.settings').then(value => { if (alive) { setConnection(value); onDataChange?.(value) } }).catch(reason => { if (alive) setError((reason as Error).message) })
     return () => { alive = false }
   }, [])
   useEffect(() => {
@@ -28,25 +43,25 @@ export default function ClawbotSettings() {
       inFlight = true
       try {
         const value = await service<{ status: string; error: string | null; connection: Connection }>('clawbot.poll', { id: binding.id })
-        if (alive) { setBinding(old => old?.id === binding.id ? { ...old, status: value.status } : old); setConnection(value.connection); setError(value.error || '') }
+        if (alive) { setBinding(old => old?.id === binding.id ? { ...old, status: value.status } : old); setConnection(value.connection); onDataChange?.(value.connection); setError(value.error || '') }
       } catch (reason) { if (alive) setError((reason as Error).message) }
       finally { inFlight = false }
     }
     void poll(); const timer = setInterval(() => { void poll() }, 1500)
     return () => { alive = false; clearInterval(timer) }
-  }, [binding?.id, binding?.status])
+  }, [binding?.id, binding?.status, onDataChange])
   useEffect(() => {
     if (!connection?.connected || binding && binding.status !== 'confirmed') return
     let alive = true, pending = false
     const timer = setInterval(async () => {
       if (pending) return
       pending = true
-      try { const value = await service<Connection>('clawbot.settings'); if (alive) setConnection(value) }
+      try { const value = await service<Connection>('clawbot.settings'); if (alive) { setConnection(value); onDataChange?.(value) } }
       catch (reason) { if (alive) setError((reason as Error).message) }
       finally { pending = false }
     }, 5000)
     return () => { alive = false; clearInterval(timer) }
-  }, [connection?.connected, binding?.status])
+  }, [connection?.connected, binding?.status, onDataChange])
   async function connect() {
     setBusy(true); setError(''); setCode('')
     try { setBinding(await service<Binding>('clawbot.connect')) }
@@ -62,13 +77,14 @@ export default function ClawbotSettings() {
   }
   async function disconnect() {
     setBusy(true); setError('')
-    try { setConnection(await service<Connection>('clawbot.disconnect')); setBinding(null) }
+    try { const next = await service<Connection>('clawbot.disconnect'); setConnection(next); onDataChange?.(next); setBinding(null) }
     catch (reason) { setError((reason as Error).message) }
     finally { setBusy(false) }
   }
   const connected = connection?.connected && connection.status === 'connected'
+  const expired = connection?.connected && connection.status === 'expired'
   return <div className="console-body clawbot-body">
-    <div className="clawbot-heading"><span className="clawbot-logo"><MessageCircle size={23} strokeWidth={1.5} /></span><div><strong>ClawBot</strong><span>个人微信</span></div><span className={'clawbot-state' + (connected ? ' connected' : '')}>{connected ? <><Check size={12} />已连接</> : connection?.connected ? '需要检查连接' : '未连接'}</span></div>
+    <div className="clawbot-heading"><span className="clawbot-logo"><MessageCircle size={23} strokeWidth={1.5} /></span><div><strong>ClawBot</strong><span>个人微信</span></div><span className={'clawbot-state' + (connected ? ' connected' : expired ? ' expired' : '')}>{connected ? <><Check size={12} />已连接</> : expired ? '已过期' : connection?.connected ? '需要检查连接' : '未连接'}</span></div>
     <p className="clawbot-description">扫码绑定你的微信，在 ClawBot 私聊中使用挚 AI。沿用当前员工的权限与渠道账号，聊天记录独立保存。</p>
     <div className="clawbot-content">
       <div className="clawbot-connection">

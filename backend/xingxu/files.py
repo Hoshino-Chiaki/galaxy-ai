@@ -31,6 +31,10 @@ class FileService:
         self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.repo = JsonRepository(directory, 'files', ('files',))
         self.chats = JsonRepository(directory, 'chats', ('conversations',))
+        self.retention_seconds = lambda _kind: 3 * 86400
+
+    def expired_publication(self, created_at):
+        return created_at + self.retention_seconds('published') <= time.time()
 
     def account_root(self, user):
         return Accounts(self.directory).ensure(user)
@@ -133,11 +137,12 @@ class FileService:
                 while chunk := os.read(hosted, 512 * 1024): digest.update(chunk)
                 if (info.st_size, digest.hexdigest()) != snapshot or descriptor['size'] != info.st_size or fingerprint(info) != fingerprint(regular_file(hosted)):
                     raise ValueError()
-            with self.repo.transaction() as state:
+            cutoff = time.time() - self.retention_seconds('published')
+            with scoped(self.repo, user) as state:
                 for item in state['files'].values():
                     if (item['user_id'] == user['id'] and item['workspace_id'] == user['workspace_id']
                             and item['conversation_id'] == str(conversation_id) and item.get('source_path') == relative
-                            and item.get('sha256') == snapshot[1]):
+                            and item.get('sha256') == snapshot[1] and item.get('created_at', 0) > cutoff):
                         try:
                             with source_file(self.published_root(user), item['stored_name']) as existing:
                                 check = hashlib.sha256()
@@ -225,6 +230,8 @@ class FileService:
                     or item['conversation_id'] != str(conversation_id)):
                 raise AuthFailure('not_found', '文件不属于当前账号和对话。', 404)
             item = dict(item)
+        if self.expired_publication(item.get('created_at', 0)):
+            raise AuthFailure('file_expired', '托管文件已超过保存时间。', 410)
         live = any(e.get('command') in ('galaxy-cli excel create', 'galaxy-cli file publish')
             and e.get('status') == 'success' and e.get('result', {}).get('file_id') == str(identifier) for e in events)
         if live:
@@ -244,11 +251,13 @@ class FileService:
     def resolve(self, user, identifier):
         if 'file:read' not in user['permissions']:
             raise AuthFailure('forbidden', '没有下载权限。', 403)
-        with self.repo.transaction(write=False) as state:
+        with scoped(self.repo, user, write=False) as state:
             item = state['files'].get(str(identifier))
             if not item or item['user_id'] != user['id'] or item['workspace_id'] != user['workspace_id']:
                 raise AuthFailure('not_found', '文件不存在。', 404)
             item = dict(item)
+        if self.expired_publication(item.get('created_at', 0)):
+            raise AuthFailure('file_expired', '托管文件已超过保存时间。', 410)
         with scoped(self.chats, user, write=False, identifier=item['conversation_id']) as state:
             chat = state['conversations'].get(item['conversation_id'])
             if not chat or chat['user_id'] != user['id'] or chat['workspace_id'] != user['workspace_id']:
@@ -279,7 +288,7 @@ class FileService:
     def resolve_filename(self, user, filename):
         if not self._valid_name(filename):
             raise AuthFailure('not_found', '文件不存在。', 404)
-        with self.repo.transaction(write=False) as state:
+        with scoped(self.repo, user, write=False) as state:
             item = next((dict(f) for key, f in state['files'].items()
                 if f.get('stored_name', key + '.xlsx') == filename), None)
         if item is not None:
@@ -293,9 +302,12 @@ class FileService:
         # Files placed manually in this dedicated directory are shared with logged-in users.
         path = self.root / filename
         try:
-            with source_file(self.root, filename): pass
+            with source_file(self.root, filename) as descriptor:
+                created = regular_file(descriptor).st_mtime
         except ToolError:
             raise AuthFailure('not_found', '文件不存在。', 404) from None
+        if self.expired_publication(created):
+            raise AuthFailure('file_expired', '托管文件已超过保存时间。', 410)
         return path, filename, mimetypes.guess_type(filename)[0] or 'application/octet-stream'
 
     def delete_conversation(self, user, identifier):

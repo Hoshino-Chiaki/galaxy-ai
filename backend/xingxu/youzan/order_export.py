@@ -16,7 +16,7 @@ import httpx
 
 from galaxy_cli.file_scope import source_file,root_directory,child_directory
 from galaxy_cli.request_cache import CachedDataset
-from galaxy_cli.tools.youzan.order_export import TEMPLATES
+from galaxy_cli.tools.youzan.order_export import FINANCE_ORDER_COLUMNS, TEMPLATES
 from ..account_storage import Accounts,atomic_json
 from ..auth import AuthFailure
 from .csrf import extract_csrf
@@ -26,7 +26,7 @@ from .order_sms import OrderSms
 
 TEMPLATE='AI财务订单表1'
 SYSTEM_TEMPLATE='系统标准模板'
-HEADERS=['订单号','商品名称','订单商品状态','订单状态','付款方式','订单类型']
+HEADERS=list(FINANCE_ORDER_COLUMNS)
 FIELDS=['OrderID','GoodsTitle','SimpleOrderState','MainOrderState','BuyWay','OrderType']
 SYSTEM_REQUIRED={'OrderID':'订单号','MainOrderState':'订单状态','BelongedShopName':'归属店铺',
     'BookTime':'订单创建时间','PayTime':'买家付款时间','SuccessTime':'交易成功时间',
@@ -328,17 +328,20 @@ class OrderExports:
         except (httpx.HTTPError,UnicodeError,ValueError,StopIteration,csv.Error):
             raise AuthFailure('export_download_failed','订单CSV下载或字段校验失败，原导出任务已保留。',502) from None
         self.validate(user,job,check)
-        frame={'cache_directory':str(self.files.cache(user)),'cache_identity':{'user_id':user['id'],'workspace_id':user['workspace_id']}}
+        frame={'cache_directory':str(self.files.cache(user)), 'cache_retention_seconds': self.files.retention_seconds('cache'),
+               'cache_identity':{'user_id':user['id'],'workspace_id':user['workspace_id']}}
         def store():
             receipts=[]
             for item in downloaded:
                 with CachedDataset(frame,'youzan/order-export',{'job_id':job['job_id'],'shop_id':job['shop_id'],
                     'start_time':job['start_time'],'end_time':job['end_time'],'template':job.get('template',TEMPLATE),
                     'kind':item['kind']},format='csv') as dataset:
-                    dataset.append(item['data']);dataset.metadata.update(count=item['rows'],total=item['rows'],complete=True,
-                        pages=1,headers=item['headers'])
-                    dataset.save();receipts.append({**dataset.metadata,'kind':item['kind'],'rows':item['rows'],
-                        'original_filename':item['original_filename']})
+                    dataset.append(item['data'])
+                    dataset.metadata.update(count=item['rows'],total=item['rows'],complete=True,pages=1,
+                        file_type='csv',encoding='utf-8-sig',headers=item['headers'],kind=item['kind'],
+                        rows=item['rows'],original_filename=item['original_filename'])
+                    dataset.save()
+                    receipts.append(dict(dataset.metadata))
             return receipts
         receipts=await asyncio.to_thread(store)
         self.validate(user,job,check)

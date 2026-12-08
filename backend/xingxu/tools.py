@@ -16,7 +16,14 @@ from .youzan.tool_runtime import catalog_body, readonly_youzan, tool_failed, red
 from .youzan.tool_runtime import is_customer_count_result
 from .feishu.tools import PERMISSIONS as FEISHU_PERMISSIONS, arguments as feishu_arguments, permissions as feishu_permissions
 from .messaging.tools import arguments as message_arguments, run as message_run
+from .messaging.notice_tools import arguments as notice_arguments, run as notice_run
+from .meituan.tools import arguments as meituan_arguments
+from galaxy_cli.meituan import PERMISSIONS as MEITUAN_PERMISSIONS
+from .douyin.tools import arguments as douyin_arguments
+from galaxy_cli.douyin import PERMISSIONS as DOUYIN_PERMISSIONS
 from .time_tools import arguments as time_arguments
+from .collaboration import tools as collaboration_tools
+from .chat_history_tools import arguments as chat_history_arguments, run as chat_history_run
 from .guanjia.tools import arguments as gjp_arguments, redact as redact_gjp
 from .jushuitan.tools import arguments as jushuitan_arguments, redact as redact_jushuitan
 from galaxy_cli.jushuitan.orders import OUTPUT as JUSHUITAN_OUTPUT
@@ -68,12 +75,19 @@ COMMAND_PERMISSIONS.update({'account.version':'workspace:read','file.column-list
 COMMAND_PERMISSIONS['jushuitan.order-search'] = 'jushuitan:order:read'
 COMMAND_PERMISSIONS['clawbot.send'] = 'clawbot:send'
 COMMAND_PERMISSIONS['message.send'] = 'message:create'
+COMMAND_PERMISSIONS['message.notice'] = 'notice:create'
+COMMAND_PERMISSIONS['chat.history'] = 'ai:chat'
+COMMAND_PERMISSIONS.update({command: 'collaboration:read' for command in collaboration_tools.PERMISSIONS})
+COMMAND_PERMISSIONS.update(MEITUAN_PERMISSIONS)
 COMMAND_PERMISSIONS['skill.use'] = 'ai:chat'
 COMMAND_PERMISSIONS.update(FEISHU_PERMISSIONS)
+COMMAND_PERMISSIONS.update(DOUYIN_PERMISSIONS)
 COMMAND_PERMISSIONS.update({'task.request-upload': 'task:upload', 'task.har': 'task:har:read'})
 
 
 def required_permissions(command, canonical):
+    if command in collaboration_tools.PERMISSIONS:
+        return collaboration_tools.PERMISSIONS[command]
     if command == 'gjp.stock-batch':
         value = strict_json(canonical[canonical.index('--input')+1])
         return {'guanjia:inventory:read'} | ({'file:read'} if 'source' in value else set())
@@ -99,6 +113,7 @@ def help_visible(command, permissions):
     """Use the execution grants; unknown/unregistered commands stay hidden."""
     grants=set(permissions)
     if command not in COMMAND_PERMISSIONS:return False
+    if command in collaboration_tools.PERMISSIONS:return collaboration_tools.PERMISSIONS[command] <= grants
     if command.startswith('youzan.') and command[7:] in CATALOG_NAMES:
         name=command[7:]
         return any(catalog_permissions(name,{'action':action,'changes':{}}).issubset(grants)
@@ -163,7 +178,7 @@ def help_arguments(raw):
     if (not isinstance(args, list) or not 1 <= len(args) <= 8
             or any(not isinstance(arg, str) or not arg or len(arg.encode()) > 900000 or "\x00" in arg for arg in args)):
         raise DispatchDenied("invalid_arguments", "args 必须是长度受限的字符串数组。")
-    if args[0] in ('excel', 'youzan', 'feishu', 'file', 'time', 'task', 'erp', 'gjp', 'interaction', 'schedule', 'clawbot', 'account', 'message', 'skill') and len(args) >= 2 and args[1] == 'help':
+    if args[0] in ('excel', 'youzan', 'feishu', 'file', 'time', 'task', 'erp', 'gjp', 'interaction', 'schedule', 'clawbot', 'account', 'message', 'meituan', 'skill', 'chat', 'collaboration') and len(args) >= 2 and args[1] == 'help':
         args = ['help', '--category', args[0], *args[2:]]
     if args[0] == 'interaction.ask':
         args = ['interaction', 'ask', *args[1:]]
@@ -206,10 +221,19 @@ def help_arguments(raw):
         except (ValueError, ToolError) as error:
             raise DispatchDenied('invalid_arguments', '请传入真实的skill_id。') from None
         return ['skill', 'use', '--input', json.dumps(body), '--format', 'json']
+    normalized = collaboration_tools.arguments(args)
+    if normalized is not None:
+        return normalized
+    normalized = chat_history_arguments(args)
+    if normalized is not None:
+        return normalized
     normalized = account_arguments(args)
     if normalized is not None:
         return normalized
     normalized = clawbot_arguments(args)
+    if normalized is not None:
+        return normalized
+    normalized = notice_arguments(args)
     if normalized is not None:
         return normalized
     normalized = message_arguments(args)
@@ -219,6 +243,12 @@ def help_arguments(raw):
     if normalized is not None:
         return normalized
     normalized = erp_arguments(args)
+    if normalized is not None:
+        return normalized
+    normalized = meituan_arguments(args)
+    if normalized is not None:
+        return normalized
+    normalized = douyin_arguments(args)
     if normalized is not None:
         return normalized
     normalized = gjp_arguments(args)
@@ -351,6 +381,7 @@ class GalaxyDispatcher:
         self.slots = asyncio.Semaphore(8)
         self.files = FileService(directory)
         self.uploads = UploadService(directory, self.files)
+        self.chat_history = None
 
     def definitions(self, context):
         if context and GALAXY_PERMISSION in context.permissions and COMMAND_PERMISSIONS["help"] in context.permissions:
@@ -419,6 +450,8 @@ class GalaxyDispatcher:
             frame={'categories':{'youzan':credentials},**catalog_context,
                 'input':strict_json(arguments[arguments.index('--input')+1])}
             process_arguments=[*arguments[:arguments.index('--input')],'--input-stdin']
+        if frame is not None and 'cache_directory' in frame:
+            frame['cache_retention_seconds'] = self.files.retention_seconds('cache')
         spawning = asyncio.create_task(asyncio.create_subprocess_exec(str(self.executable), *process_arguments,
                 cwd=str(home), env=environment, stdin=asyncio.subprocess.PIPE if frame is not None else asyncio.subprocess.DEVNULL,
                 stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE, start_new_session=True))
@@ -616,10 +649,14 @@ class GalaxyDispatcher:
             if call["type"] != "function" or call["function"]["name"] != "galaxy_cli":
                 raise DispatchDenied("tool_denied", "AI 仅允许调用 galaxy_cli。")
             canonical, scope = scoped_arguments(call["function"]["arguments"])
-            command = ".".join(canonical[:2]) if canonical[0] in ('youzan', 'feishu', 'excel', 'file', 'time', 'task', 'erp', 'gjp', 'jushuitan', 'interaction', 'schedule', 'clawbot', 'account','message','skill') else "help"
+            command = ".".join(canonical[:2]) if canonical[0] in ('youzan', 'feishu', 'excel', 'file', 'time', 'task', 'erp', 'gjp', 'jushuitan', 'interaction', 'schedule', 'clawbot', 'account','message','skill','douyin','meituan','chat','collaboration') else "help"
             event['command'] = 'galaxy-cli ' + command.replace('.', ' ', 1)
             if context.background_run and (command.startswith('schedule.') or command in ('interaction.ask','task.request-upload')):
                 raise DispatchDenied('scheduled_input_required','定时任务无人值守，不能等待输入或修改调度；请明确说明缺少的资料。')
+            if command in collaboration_tools.PERMISSIONS and (context.entry_point != 'desktop' or context.background_run):
+                raise DispatchDenied('desktop_required', '协作工具仅可由当前桌面 AI 对话发起。')
+            if command == 'chat.history' and context.entry_point != 'desktop':
+                raise DispatchDenied('desktop_required', '聊天记录仅在 Galaxy 客户端的 AI 对话中可用。')
             if scope is not None and not command.startswith('youzan.'):
                 raise DispatchDenied('invalid_arguments', 'help 仅查询工具说明，请只传 args，不要传 shops。' if command == 'help' else 'shops 仅用于有赞业务工具。')
             if scope == 'all' and not readonly_youzan(canonical) or isinstance(scope, list) and len(scope) > 1 and not readonly_youzan(canonical):
@@ -649,6 +686,9 @@ class GalaxyDispatcher:
                     if isinstance(result.get('data'),list):
                         result = {**result,'data':[row for row in result['data']
                             if isinstance(row,dict) and help_visible(row.get('tool'),user['permissions'])]}
+                        if context.entry_point != 'desktop':
+                            result['data'] = [row for row in result['data']
+                                if row.get('tool') != 'chat.history']
                         if context.skill_policy is not None and context.skill_policy.active:
                             from .skill_policy import visible
                             result['data'] = [row for row in result['data'] if visible(row.get('tool', ''))]
@@ -746,8 +786,15 @@ class GalaxyDispatcher:
                 elif command == 'time.now':
                     result = await self._run(canonical, user)
                     self._check_command(context, command, canonical)
+                elif command in collaboration_tools.PERMISSIONS:
+                    result = await collaboration_tools.run(self, context, user, command, canonical)
+                elif command == 'chat.history':
+                    result = await asyncio.to_thread(chat_history_run, self, context, command, canonical)
+                    self._check_command(context, command, canonical)
                 elif command == 'message.send':
                     result = await message_run(self,context,command,canonical)
+                elif command == 'message.notice':
+                    result = await notice_run(self,context,command,canonical)
                 elif command in ('excel.create', 'excel.inspect', 'excel.transform', 'file.publish','file.column-list'):
                     publication_id = str(uuid.uuid4())
                     relative = strict_json(canonical[3]).get('path')
@@ -783,6 +830,10 @@ class GalaxyDispatcher:
                     result = await self._gjp_cost_run(context, command, canonical, event)
                 elif command in ('gjp.order-cost', 'gjp.order-profit', 'gjp.stock-batch'):
                     result = await self._gjp_order_cost_run(context, command, canonical)
+                elif command.startswith('meituan.'):
+                    result = await self._meituan_run(context, command, canonical)
+                elif command.startswith('douyin.'):
+                    result = await self._douyin_run(context, command, canonical)
                 elif command.startswith('gjp.'):
                     result = await self._gjp_run(context, command, canonical)
                 elif command.startswith('jushuitan.'):
@@ -814,10 +865,13 @@ class GalaxyDispatcher:
                 message = '已停止等待该写入操作，是否已在有赞生效需核对，打断不会撤销已完成的修改。'
             elif event.get('command', '').startswith('galaxy-cli erp '):
                 message = '已停止等待 ERP 操作，请到人员管理核对结果；打断不会撤销已完成的修改。'
+            elif command == 'message.notice' and strict_json(canonical[3])['action'] == 'publish':
+                message = '已停止等待公告发布，是否已保存需核对；重试必须沿用原 request_key，不能换标识重复发布。'
             elif command == 'message.send' and strict_json(canonical[3])['action'] != 'targets':
                 message = '已停止等待私信发送，是否已保存需核对；重试必须沿用原request_key，不能换标识重复发送。'
             event.update({'status': 'cancelled', 'result': {'error': {'code': 'interrupted', 'message': message}}})
-            if command == 'message.send' and strict_json(canonical[3])['action'] != 'targets':
+            if (command == 'message.send' and strict_json(canonical[3])['action'] != 'targets'
+                    or command == 'message.notice' and strict_json(canonical[3])['action'] == 'publish'):
                 event['result'].update(request_key=strict_json(canonical[3])['request_key'],delivery_status='unconfirmed')
             if event.get('resume_id'):
                 event['result'].update(resume_id=event['resume_id'], complete=False)
@@ -883,6 +937,29 @@ class GalaxyDispatcher:
                 raise DispatchDenied('connection_changed', '账套或库存数据源已变化，请重新查询。')
             return result
         except AuthFailure as error:
+            raise DispatchDenied(error.code, error.message) from None
+
+    async def _douyin_run(self, context, command, canonical):
+        provider = getattr(self, 'douyin_provider', None)
+        if provider is None:
+            raise DispatchDenied('douyin_connection_required', '抖音来客服务尚未配置。')
+        user = self._check_command(context, command, canonical)
+        try:
+            result = await provider.run(user, command.split('.', 1)[1], strict_json(canonical[3]), self.files)
+            self._check_command(context, command, canonical)
+            return result
+        except (AuthFailure, ToolError) as error:
+            raise DispatchDenied(error.code, error.message) from None
+
+    async def _meituan_run(self, context, command, canonical):
+        provider = getattr(self, 'meituan_provider', None)
+        if provider is None:
+            raise DispatchDenied('meituan_login_required', '请先在“我的账号→美团闪购”登录。')
+        user = self._check_command(context, command, canonical)
+        try:
+            return await provider.run(user, command.split('.', 1)[1], strict_json(canonical[3]), self.files,
+                                      lambda: self._check_command(context, command, canonical))
+        except (AuthFailure, ToolError) as error:
             raise DispatchDenied(error.code, error.message) from None
 
     async def _gjp_order_cost_run(self, context, command, canonical):

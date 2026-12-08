@@ -1,0 +1,18 @@
+抖音来客后端扩展记录（2026-12-04）
+基线：175.6.211.244服务器现场源码，独立目录开发，未采用旧本地客户端源码。
+共享：以workspace为隔离边界，所有账号共用账号池应用与商户，按工具权限读取。管理员默认权限集合包含新增工具；普通员工不自动授予。
+存储：服务端Fernet加密AppSecret和令牌；不发送到DSH；查询结果按调用人隔离到/account-cache。应用池配置路径：private/douyin-applications/{workspace指纹}/pool.json；运行令牌按池连接ID隔离。旧个人绑定文件保留但不再作为工具数据源。
+新增：product-detail/categories/refunds/refund-detail/verifications/ledgers/bills/withdrawals，均固定GET白名单，不包含业务写接口。
+官方来源：
+https://developer.open-douyin.com/docs/resource/zh-CN/local-life/develop/OpenAPI/general-capabilities/product-query/online.get
+https://developer.open-douyin.com/docs/resource/zh-CN/local-life/develop/OpenAPI/general-capabilities/product-query/category.get
+https://developer.open-douyin.com/docs/resource/zh-CN/local-life/develop/OpenAPI/general-capabilities/groupon-refund/refund-list-query
+https://developer.open-douyin.com/docs/resource/zh-CN/local-life/develop/OpenAPI/general-capabilities/groupon-refund/after-sale-order-detail
+https://developer.open-douyin.com/docs/resource/zh-CN/local-life/develop/OpenAPI/general-capabilities/life.capacity.billing/certificate.verifyrecord.query
+https://developer.open-douyin.com/docs/resource/zh-CN/local-life/develop/OpenAPI/general-capabilities/life.capacity.billing/ledger.query-record-by-cert
+https://developer.open-douyin.com/docs/resource/zh-CN/local-life/develop/OpenAPI/comprehensive/in-store-industry/ka-reconciliation/composite_query
+https://developer.open-douyin.com/docs/resource/zh-CN/local-life/develop/OpenAPI/comprehensive/in-store-industry/ka-reconciliation/withdraw_composite_query
+实测：当前商户可查16门店，商品列表及商品详情、类目均成功；2026-12-03退款23笔、验券21条（2页全量）、综合账单22条、提现1条、订单16条、线索8条；用实际退款订单及验券券ID补查售后详情和分账均成功。类别工具count=1表示一个分类树响应对象，不表示只有一个分类。
+限制：账单、退款、提现与订单时间口径不同；账单可能绝对值，核销/撤销须保留业务类型，不能直接求和当净收入。部分接口仅查询指定商户、不覆盖子账户。仅bills include_sub_accounts=true显式请求根户及门店户。
+测试：tests/test_douyin_pool.py，21项通过，包含网关拒绝越权和私有缓存验证。真实接口测试只读，不进行退款/核销/发布商品。
+升级：部署前比对改动文件基线hash并备份；检查DSH和最近AI任务空闲；只重启galaxy-ai，DSH及其他渠道登录流程不改。

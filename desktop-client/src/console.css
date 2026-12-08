@@ -49,7 +49,7 @@
 .console-primary:disabled, .console-ghost:disabled { opacity: .45; }
 .console-primary.danger {
   color: #FFFFFF;
-  background: var(--color-danger);
+  background: var(--color-danger-bg);
   box-shadow: none;
 }
 .console-ghost {
@@ -222,7 +222,7 @@
   font: inherit;
   font-size: var(--text-base);
   line-height: 1.75;
-  background: var(--bg-surface);
+  background: var(--bg-input);
   color: var(--text-primary);
   border: 1.5px solid var(--border-strong);
   border-radius: 12px;
@@ -264,7 +264,7 @@
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgba(27, 21, 56, 0.42);
+  background: var(--bg-backdrop);
   backdrop-filter: blur(5px);
 }
 .console-modal {
@@ -301,11 +301,11 @@
   padding: 0 12px;
   border-radius: 9px;
   border: 1.5px solid var(--border-strong);
-  background: var(--bg-surface);
+  background: var(--bg-input);
   color: var(--text-primary);
   font-size: var(--text-base);
   outline: none;
-  color-scheme: light;
+  color-scheme: inherit;
 }
 .console-field input:focus, .console-field select:focus {
   border-color: var(--brand-purple-start);
@@ -315,11 +315,11 @@
 .console-field-hint { display: block; font-size: var(--text-xs); color: var(--text-muted); margin-top: 6px; line-height: 1.5; }
 .console-key-input { display: flex; position: relative; }
 .console-key-input input { padding-right: 42px; }
-.console-key-input button { position: absolute; right: 4px; height: 42px; width: 34px; display: grid; place-items: center; color: var(--text-muted); background: none; border: 0; }
+.console-key-input button { position: absolute; right: 4px; height: 42px; width: 34px; padding: 0; line-height: 0; display: inline-flex; align-items: center; justify-content: center; color: var(--text-muted); background: none; border: 0; }
 .console-toggle { display: flex; align-items: center; gap: 9px; font-size: var(--text-sm); font-weight: 550; color: var(--text-primary); margin-top: 12px; cursor: pointer; position: relative; }
 .console-toggle input { width: 16px; height: 16px; position: absolute; opacity: 0; }
-.console-toggle > span { width: 16px; height: 16px; display: grid; place-items: center; border: 1.5px solid var(--border-strong); border-radius: 5px; color: transparent; background: var(--bg-surface); }
-.console-toggle input:checked + span { background: var(--brand-purple-start); border-color: var(--brand-purple-start); color: #FFFFFF; }
+.console-toggle > span { width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid var(--border-strong); border-radius: 5px; color: transparent; background: var(--bg-input); }
+.console-toggle input:checked + span { background: var(--brand-action-bg); border-color: var(--brand-action-bg); color: #FFFFFF; }
 .console-form-error { min-height: 18px; font-size: var(--text-sm); line-height: 1.6; }
 .console-modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border-subtle); }
 .confirm-modal { width: 400px; }
@@ -386,6 +386,8 @@
   white-space: nowrap;
 }
 .youzan-badge.ready { color: var(--color-green-deep); background: var(--color-green-soft); border: 1px solid var(--color-green-border); }
+.youzan-badge.pending { color: var(--color-amber-deep); background: var(--color-amber-soft); border: 1px solid var(--color-amber-border); }
+.youzan-badge.expired { color: var(--color-danger); background: var(--color-danger-soft); border: 1px solid var(--color-danger-border); }
 .youzan-credential-card > p { color: var(--text-muted); font-size: var(--text-sm); line-height: 1.6; margin: 10px 0 0; }
 .youzan-job {
   display: flex;
@@ -571,9 +573,9 @@
   flex: 1;
   min-width: 0;
   height: 42px;
-  color-scheme: light;
+  color-scheme: inherit;
   color: var(--text-primary);
-  background: var(--bg-surface);
+  background: var(--bg-input);
   border: 1.5px solid var(--border-strong);
   border-radius: 9px;
   padding: 0 12px;
@@ -581,6 +583,50 @@
 }
 .guanjia-database-control button { flex: 0 0 44px; padding: 0; }
 .guanjia-database-id { margin-left: 8px; color: var(--text-muted); font-size: var(--text-xs); }
+.guanjia-session-grid { margin: 0; }
+
+.meituan-method-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  margin-bottom: 18px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+}
+.meituan-method-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 6px 14px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-weight: 550;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.meituan-method-switch button:hover:not(:disabled) { color: var(--text-primary); }
+.meituan-method-switch button[aria-selected="true"] {
+  background: var(--bg-surface);
+  border-color: var(--brand-purple-border);
+  color: var(--brand-purple-start);
+  font-weight: 650;
+  box-shadow: var(--shadow-xs);
+}
+.meituan-method-switch button:disabled { opacity: .55; }
+.meituan-sms-grid { grid-template-columns: minmax(0, 1fr); }
+.meituan-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.meituan-verification-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.meituan-verification-head h3 { margin: 0; font-size: var(--text-md); font-weight: 650; color: var(--text-primary); }
+.meituan-verification-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.meituan-session-section { margin-top: 20px; }
+.meituan-session-card { margin-bottom: 0; }
+.meituan-session-grid { margin: 0; }
+.meituan-preserved-note { margin: 14px 0 0; }
 
 @media (max-width: 1000px) { .provider-grid { grid-template-columns: 1fr; } .console-body { padding: 22px 20px 36px; } }
 @media (max-width: 860px) {

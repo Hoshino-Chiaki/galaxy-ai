@@ -99,8 +99,8 @@
 }
 .clarification-option.selected {
   border-color: var(--brand-purple-start);
-  background: linear-gradient(135deg, #FFFFFF 0%, var(--brand-purple-soft) 100%);
-  box-shadow: 0 4px 14px rgba(109, 76, 255, 0.12);
+  background: var(--bg-option-selected);
+  box-shadow: var(--shadow-sm);
 }
 .clarification-option:has(input:focus-visible) { outline: 2px solid var(--brand-purple-start); outline-offset: 2px; }
 .clarification-option input { position: absolute; width: 1px; height: 1px; opacity: 0; }

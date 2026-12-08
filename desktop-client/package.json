@@ -1,7 +1,7 @@
 {
   "name": "galaxy-ai-desktop",
   "productName": "挚 AI",
-  "version": "1.0.5",
+  "version": "1.0.22",
   "private": true,
   "type": "module",
   "main": "electron/main.cjs",
@@ -19,8 +19,11 @@
     "react": "19.3.1",
     "react-bootstrap": "^2.10.10",
     "react-dom": "19.3.1",
+    "sherpa-onnx-node": "2.0.3",
     "siriwave": "2.4.0",
-    "streamdown": "^2.7.1"
+    "streamdown": "^2.7.1",
+    "tar-stream": "3.1.7",
+    "unbzip2-stream": "1.4.3"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
@@ -45,6 +48,10 @@
       "package.json"
     ],
     "asar": true,
+    "asarUnpack": [
+      "electron/speech-worker.cjs",
+      "node_modules/sherpa-onnx-*/**/*"
+    ],
     "win": {
       "target": "dir",
       "executableName": "GalaxyAI",

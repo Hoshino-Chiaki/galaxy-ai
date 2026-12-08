@@ -4,15 +4,15 @@
   font-size: var(--text-md);
   line-height: 1.8;
   color: var(--text-primary);
-  --background: #FFFFFF;
-  --foreground: #1B1538;
-  --card: #F6F5FC;
-  --card-foreground: #1B1538;
-  --muted: #F0EEF9;
-  --muted-foreground: #69628A;
-  --border: #E5E0F3;
-  --input: #CBC3E6;
-  --primary: #6D4CFF;
+  --background: var(--bg-surface);
+  --foreground: var(--text-primary);
+  --card: var(--bg-canvas);
+  --card-foreground: var(--text-primary);
+  --muted: var(--bg-subtle);
+  --muted-foreground: var(--text-muted);
+  --border: var(--border-subtle);
+  --input: var(--border-strong);
+  --primary: var(--brand-purple-start);
   --primary-foreground: #FFFFFF;
   --radius: .5rem;
 }
@@ -63,7 +63,7 @@
   color: var(--brand-purple-deep);
 }
 .markdown-message [data-streamdown=code-block] {
-  background: #FAF9FE;
+  background: var(--bg-code);
   border: 1px solid var(--border-subtle);
   border-radius: 10px;
   overflow: hidden;
@@ -95,6 +95,10 @@
   color: var(--shiki-light, var(--sdm-c, inherit));
   background-color: var(--shiki-light-bg, var(--sdm-tbg, transparent));
 }
+:root[data-theme="dark"] .markdown-message pre span[style] {
+  color: var(--shiki-dark, var(--sdm-c, inherit));
+  background-color: var(--shiki-dark-bg, var(--sdm-tbg, transparent));
+}
 .markdown-table-scroll {
   overflow: auto;
   max-width: 100%;
@@ -117,7 +121,7 @@
   min-width: 75px;
 }
 .markdown-message tr:last-child td { border-bottom: 0; }
-.markdown-message tbody tr:nth-child(even) { background: #FAF9FE; }
+.markdown-message tbody tr:nth-child(even) { background: var(--bg-table-stripe); }
 .message-image-placeholder { color: var(--text-muted); font-size: var(--text-sm); }
 .copy-response {
   display: inline-flex;

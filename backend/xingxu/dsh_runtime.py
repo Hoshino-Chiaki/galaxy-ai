@@ -776,7 +776,8 @@ class DshTurn:
         self.principal()
         self.system_prompt = PROMPT + '\n\n' + '\n\n'.join(m['content'] for m in messages[:-1] if m['role'] == 'system' and not m['content'].startswith('【本账号Skills目录】'))
         previous = checkpoint.get('run_id') if isinstance(checkpoint, dict) else None
-        if previous:
+        resume = bool(previous and not checkpoint.get('workspace_only'))
+        if resume:
             prompt = messages[-1]['content']
         else:
             wire = await prepare(messages)
@@ -831,7 +832,7 @@ class DshTurn:
                     'execution_seconds': self.execution_minutes * 60,
                     'max_tokens': self.provider.get('max_tokens') if self.native else (self.provider.get('max_tokens') or 8192),
                     'context_window': 1048576 if self.native else self.ai.context_policy.input_tokens + (self.provider.get('max_tokens') or 8192) + 1024,
-                    'session_id': self.context.conversation_id, 'resume': bool(previous)}}
+                    'session_id': self.context.conversation_id, 'resume': resume}}
             writer.write(json.dumps(payload, ensure_ascii=False).encode() + b'\n')
             await writer.drain()
             self.deadline = time.monotonic() + self.execution_minutes * 60

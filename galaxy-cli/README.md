@@ -19,7 +19,7 @@ galaxy-cli youzan business-report query --input '{"period":"month","start_date":
 help 每项只有工具名、分类和描述：
 
 ```json
-{"version":"0.1.0","data":[{"tool":"youzan.customer-search","category":"youzan","description":"搜索客户"}]}
+{"version":"1.0.1","data":[{"tool":"youzan.customer-search","category":"youzan","description":"搜索客户"}]}
 ```
 
 有赞业务命令直接返回接口的完整 JSON，包括原始 code、msg、data、客户记录、分页及其他业务字段。保留原始字段名、嵌套结构、空值、空数组、false 和 0，不筛字段、不重命名、不添加 Galaxy 业务包装。

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { copyText } from '../clipboard'
 import { service, ServiceError } from '../service'
+import { canAccessCliManual } from '../workspaceAccess'
 import MarkdownMessage from './MarkdownMessage'
 import './cli-manual.css'
 
@@ -40,6 +41,7 @@ function formatErrorByStatus(reason: unknown, fallback: string, context: 'catalo
 }
 
 export default function GalaxyCliManual({ user }: Props) {
+  const authorized = canAccessCliManual(user)
   const [catalog, setCatalog] = useState<CliManualCatalog | null>(null)
   const [catalogLoading, setCatalogLoading] = useState(true)
   const [catalogError, setCatalogError] = useState('')
@@ -130,13 +132,18 @@ export default function GalaxyCliManual({ user }: Props) {
     setDetail(null)
     setCatalogError('')
     setDetailError('')
+    if (!authorized) {
+      setCatalogLoading(false)
+      setCatalogError('仅管理员且具备工具查看权限的账号可访问 Galaxy CLI 说明书。')
+      return () => { aliveRef.current = false }
+    }
     void loadCatalog(false)
     return () => {
       aliveRef.current = false
       if (copyTimersRef.current.index) clearTimeout(copyTimersRef.current.index)
       if (copyTimersRef.current.md) clearTimeout(copyTimersRef.current.md)
     }
-  }, [user.id, loadCatalog])
+  }, [user.id, authorized, loadCatalog])
 
   const categories = useMemo(() => {
     const map = new Map<string, { key: string; label: string; count: number }>()

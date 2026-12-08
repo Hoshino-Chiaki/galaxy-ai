@@ -57,21 +57,21 @@ def child_directory(parent, parts, *, create=False):
         os.close(descriptor)
 
 
-def regular_file(descriptor):
+def regular_file(descriptor, *, allow_hardlinks=False):
     info = os.fstat(descriptor)
-    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+    if not stat.S_ISREG(info.st_mode) or (info.st_nlink != 1 and not allow_hardlinks):
         raise ToolError('path_denied', '仅允许普通文件，不允许符号链接、硬链接或特殊文件。', 1)
     return info
 
 
 @contextmanager
-def source_file(directory, relative):
+def source_file(directory, relative, *, allow_hardlinks=False):
     parts = relative_parts(relative)
     try:
         with root_directory(directory) as root, child_directory(root, parts[:-1]) as parent:
             descriptor = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC, dir_fd=parent)
             try:
-                regular_file(descriptor)
+                regular_file(descriptor, allow_hardlinks=allow_hardlinks)
                 yield descriptor
             finally:
                 os.close(descriptor)

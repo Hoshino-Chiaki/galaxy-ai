@@ -31,6 +31,11 @@
   border-color: var(--color-green-border);
   background: var(--color-green-soft);
 }
+.clawbot-state.expired {
+  color: var(--color-danger);
+  border-color: var(--color-danger-border);
+  background: var(--color-danger-soft);
+}
 .clawbot-description { font-size: var(--text-sm); line-height: 1.75; color: var(--text-secondary); margin-bottom: 20px; }
 .clawbot-content { display: flex; flex-wrap: wrap; gap: 18px; align-items: stretch; }
 .clawbot-connection {

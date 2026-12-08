@@ -84,8 +84,8 @@
   border-radius: 6px;
   padding: 7px 13px;
 }
-.permission-modes button[aria-pressed=true][data-mode=allow] { background: var(--color-green-deep); color: #FFFFFF; }
-.permission-modes button[aria-pressed=true][data-mode=deny] { background: var(--color-danger); color: #FFFFFF; }
+.permission-modes button[aria-pressed=true][data-mode=allow] { background: #15803D; color: #FFFFFF; }
+.permission-modes button[aria-pressed=true][data-mode=deny] { background: var(--color-danger-bg); color: #FFFFFF; }
 .permission-modes button:disabled { opacity: .55; cursor: not-allowed; }
 .permission-admin-toggle {
   display: flex;
@@ -110,7 +110,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 16px 0 8px;
-  background: rgba(246, 245, 252, 0.94);
+  background: var(--bg-sticky);
   backdrop-filter: blur(4px);
   margin-top: 12px;
 }

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "galaxy-cli"
-version = "0.1.0"
+version = "1.0.1"
 description = "Galaxy command-line tools with a discoverable input/output registry"
 requires-python = ">=3.11"
 dependencies = ["jsonschema>=4.23,<5", "XlsxWriter>=3.2,<4", "Pillow==13.0.0", "haralyzer==2.4.0", "pymssql==2.4.6", "openpyxl==3.1.5", "pandas>=2.2,<4", "python-calamine==0.9.1"]

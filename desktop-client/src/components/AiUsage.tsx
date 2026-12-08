@@ -25,7 +25,7 @@ function Trend({ data, first, last }: { data: Report['daily']; first: string; la
   const path = coordinates.map(([x, y], index) => `${index ? 'L' : 'M'} ${x} ${y}`).join(' ')
   return <div className="usage-trend-plot"><div className="usage-trend-range"><span>{compact(max)}</span><span>Token</span></div><svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${first} 至 ${last} Token 用量趋势`}>
     <defs><linearGradient id="usage-line" x1="0" x2="1"><stop stopColor="#6D4CFF" /><stop offset="1" stopColor="#3B82F6" /></linearGradient><linearGradient id="usage-area" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#6D4CFF" stopOpacity=".18" /><stop offset="1" stopColor="#6D4CFF" stopOpacity="0" /></linearGradient></defs>
-    {[20, 65, 110].map(y => <line key={y} x1="28" x2="745" y1={y} y2={y} stroke="#EAE6F6" strokeDasharray="3 6" />)}
+    {[20, 65, 110].map(y => <line key={y} x1="28" x2="745" y1={y} y2={y} stroke="var(--border-subtle)" strokeDasharray="3 6" />)}
     {coordinates.length > 1 && <path d={`${path} L ${coordinates.at(-1)![0]} ${height - 10} L ${coordinates[0][0]} ${height - 10} Z`} fill="url(#usage-area)" />}
     <path d={path} fill="none" stroke="url(#usage-line)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
     {coordinates.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={points.length > 45 ? 2.5 : 4} fill="#6D4CFF"><title>{points[i].date} · {number(points[i].total)} Token</title></circle>)}

@@ -1,14 +1,18 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { ArrowLeft, ArrowUpRight, Camera, Check, ChevronRight, KeyRound, ListChecks, LoaderCircle, LogOut, Mail, Megaphone, Pencil, UserRound, X } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { ArrowLeft, ArrowUpRight, Camera, Check, ChevronRight, KeyRound, ListChecks, LoaderCircle, LogOut, Mail, MessageCircle, Megaphone, Moon, Pencil, Sun, UserRound, X } from 'lucide-react'
 import { service } from '../service'
 import { ExecutionDetailModal, ExecutionSidebarPanel } from './ExecutionStatus'
-import { createCompletionTracker, processExecutionSnapshot, type TaskCompletionNotice } from './taskCompletion'
+import { createCompletionTracker, processExecutionSnapshot, type TaskCompletionNotice, type WorkspaceNotice } from './taskCompletion'
 
 type Props = {
   user: CurrentUser
   activeModule: string
+  theme: ThemeMode
+  onThemeChange: (theme: ThemeMode) => void
+  onOpenChatHistory: () => void
   onOpenMessages: (kind: MessageKind) => void
   onTaskCompleted?: (notice: TaskCompletionNotice) => void
+  onNotice: (notice: WorkspaceNotice) => void
   onProfileChange: (profile: PersonalProfile) => void
   onLogout: () => Promise<void>
   signingOut: boolean
@@ -23,9 +27,43 @@ function formatBadgeCount(count: number): string {
   return count > 99 ? '99+' : String(count)
 }
 
-export default function PersonalCenter({ user, activeModule, onOpenMessages, onTaskCompleted, onProfileChange, onLogout, signingOut }: Props) {
+export default function PersonalCenter({ user, activeModule, theme, onThemeChange, onOpenChatHistory, onOpenMessages, onTaskCompleted, onNotice, onProfileChange, onLogout, signingOut }: Props) {
   const [usage, setUsage] = useState<{today:TokenUsage;month:TokenUsage;all:TokenUsage} | null>(null)
   const canChat = user.permissions.includes('ai:chat')
+  const hasChatHistory = user.permissions.includes('collaboration:read')
+  const [collaborationUnread, setCollaborationUnread] = useState(0)
+  const notifyInbox = useCallback((destination: 'notice' | 'private' | 'request', id: string, version: number, updatedAt: number) => {
+    const key = `galaxy-inbox-notified:${user.id}:${destination}`
+    const dedupeKey = `${destination}:${id}:${version}`
+    try {
+      const previous = JSON.parse(localStorage.getItem(key) || 'null')
+      if (previous && (updatedAt < previous.updatedAt || dedupeKey === previous.dedupeKey)) return
+      localStorage.setItem(key, JSON.stringify({ updatedAt, dedupeKey }))
+    } catch { /* The in-app toast still works if local storage is unavailable. */ }
+    onNotice({ dedupeKey, destination, conversationId: destination === 'request' ? id : '', needsReview: false,
+      title: { notice: '有新公告', private: '收到新私信', request: '需求会话有新消息' }[destination],
+      body: '点击查看。' })
+  }, [user.id, onNotice])
+  useEffect(() => {
+    if (!hasChatHistory) return
+    let active = true
+    function refresh() {
+      service<{ unread: number; latest?: { id: string; last_sequence: number; updated_at: number } | null }>('collaboration.unread').then(value => {
+        if (!active) return
+        setCollaborationUnread(value.unread)
+        if (value.latest) notifyInbox('request', value.latest.id, value.latest.last_sequence, value.latest.updated_at)
+      }).catch(() => {})
+    }
+    refresh()
+    const timer = window.setInterval(refresh, 18000)
+    window.addEventListener('galaxy-collaboration-updated', refresh)
+    return () => {
+      active = false
+      window.clearInterval(timer)
+      window.removeEventListener('galaxy-collaboration-updated', refresh)
+    }
+  }, [hasChatHistory, user.id, notifyInbox])
+  const inChatHistory = activeModule === 'collaboration-history' || activeModule === 'collaboration-conversation'
   const hasNoticeEntry = user.permissions.some(code => ['notice:read', 'notice:create', 'notice:update', 'notice:delete'].includes(code))
   const hasPrivateEntry = user.permissions.some(code => ['message:read', 'message:create'].includes(code))
   const [messageSummary, setMessageSummary] = useState<MessageCountsSummary | null>(null)
@@ -52,7 +90,7 @@ export default function PersonalCenter({ user, activeModule, onOpenMessages, onT
 
     const scheduleNext = () => {
       clearTimer()
-      if (active && document.visibilityState === 'visible') {
+      if (active) {
         timer = setTimeout(() => { void loadSummary() }, 12000)
       }
     }
@@ -63,7 +101,13 @@ export default function PersonalCenter({ user, activeModule, onOpenMessages, onT
       clearTimer()
       try {
         const value = await service<MessageCountsSummary>('messages.summary')
-        if (active) setMessageSummary(value)
+        if (active) {
+          setMessageSummary(value)
+          for (const kind of ['notice', 'private'] as const) {
+            const latest = value[kind].latest
+            if (value[kind].enabled && latest) notifyInbox(kind, latest.id, latest.revision, latest.updated_at_ms)
+          }
+        }
       } catch (reason) {
         if (!active) return
         if (isAuthOrPermissionError((reason as Error).message || '')) {
@@ -78,7 +122,6 @@ export default function PersonalCenter({ user, activeModule, onOpenMessages, onT
 
     const onVisibility = () => {
       if (document.visibilityState === 'visible') void loadSummary()
-      else clearTimer()
     }
     const onRefresh = () => { void loadSummary() }
 
@@ -93,7 +136,7 @@ export default function PersonalCenter({ user, activeModule, onOpenMessages, onT
       window.removeEventListener('focus', onRefresh)
       window.removeEventListener('galaxy-messages-refresh', onRefresh)
     }
-  }, [user.id, hasNoticeEntry, hasPrivateEntry])
+  }, [user.id, hasNoticeEntry, hasPrivateEntry, notifyInbox])
 
   useEffect(() => {
     let valid = true, pending = false
@@ -278,8 +321,8 @@ export default function PersonalCenter({ user, activeModule, onOpenMessages, onT
         <div className="personal-avatar">{avatar ? <img src={avatar} alt="个人头像" /> : <UserRound size={28} strokeWidth={1.3} />}</div>
         <strong title={name}>{name}</strong><span className="personal-role"><span />{user.role === 'admin' ? '管理员' : '员工'}</span>
       </div>
-      {(hasNoticeEntry || hasPrivateEntry) && (
-        <div className={`personal-message-entries${hasNoticeEntry && hasPrivateEntry ? '' : ' single'}`} aria-label="公告与私信入口">
+      {(hasNoticeEntry || hasPrivateEntry || hasChatHistory) && (
+        <div className="personal-message-entries" data-count={Number(hasNoticeEntry) + Number(hasPrivateEntry) + Number(hasChatHistory)} aria-label="消息和聊天入口">
           {hasNoticeEntry && (
             <button
               type="button"
@@ -306,6 +349,15 @@ export default function PersonalCenter({ user, activeModule, onOpenMessages, onT
               {privateUnread > 0 && <span className="personal-message-badge">{formatBadgeCount(privateUnread)}</span>}
             </button>
           )}
+          {hasChatHistory && <button type="button"
+            className={`personal-message-btn${inChatHistory ? ' active' : ''}`}
+            aria-current={inChatHistory ? 'page' : undefined}
+            aria-label={collaborationUnread ? `需求会话，${collaborationUnread} 个会话未读` : '需求会话'}
+            onClick={onOpenChatHistory}>
+            <span className="personal-message-icon tone-collaboration"><MessageCircle size={16} /></span>
+            <span className="personal-message-label">需求会话</span>
+            {collaborationUnread > 0 && <span className="personal-message-badge">{formatBadgeCount(collaborationUnread)}</span>}
+          </button>}
         </div>
       )}
       {mode === 'overview' ? <>
@@ -314,6 +366,19 @@ export default function PersonalCenter({ user, activeModule, onOpenMessages, onT
           {([['账户', profile.account], ['姓名', profile.name], ['手机', profile.phone], ['部门', profile.department], ['岗位', profile.job_title], ['在职状态', profile.employment_status === 'active' ? '在职' : '离职']] as const).map(([label, value]) => <div key={label}><dt>{label}</dt><dd title={value}>{value || '未填写'}</dd></div>)}
         </dl>}
         <div className="personal-actions"><button type="button" disabled={loading || !profile} onClick={() => changeMode('edit')}><Pencil size={15} /><span>编辑资料</span><ArrowUpRight size={14} /></button><button type="button" onClick={() => changeMode('password')}><KeyRound size={15} /><span>修改密码</span><ArrowUpRight size={14} /></button></div>
+        <div className="personal-theme-row">
+          <span>外观主题</span>
+          <div className="theme-segmented" role="group" aria-label="切换浅色或深色模式">
+            <button type="button" className={theme === 'light' ? 'active' : ''} aria-pressed={theme === 'light'} onClick={() => onThemeChange('light')}>
+              <Sun size={13} aria-hidden="true" />
+              <span>浅色</span>
+            </button>
+            <button type="button" className={theme === 'dark' ? 'active' : ''} aria-pressed={theme === 'dark'} onClick={() => onThemeChange('dark')}>
+              <Moon size={13} aria-hidden="true" />
+              <span>深色</span>
+            </button>
+          </div>
+        </div>
       </> : <form className="personal-form" onSubmit={mode === 'edit' ? saveProfile : savePassword}>
         <div className="personal-form-heading"><button type="button" className="personal-icon-button" aria-label="返回个人资料" disabled={busy} onClick={() => changeMode('overview')}><ArrowLeft size={16} /></button><span>{mode === 'edit' ? '编辑资料' : '修改密码'}</span></div>
         {mode === 'edit' ? <>

@@ -6,14 +6,15 @@ from .tool_context import DispatchDenied
 
 # Exact known operations only. Newly registered tools are denied until reviewed.
 LOCAL_AND_READ = {
-    'help', 'time.now', 'account.me', 'account.version', 'skill.use',
+    'help', 'chat.history', 'time.now', 'account.me', 'account.version', 'skill.use',
     'interaction.ask', 'interaction.verification', 'interaction.verification-submit',
     'task.request-upload', 'task.har', 'excel.inspect', 'excel.transform', 'excel.create',
     'file.column-list', 'file.publish', 'gjp.inventory', 'gjp.inventory-cost', 'gjp.order-cost', 'gjp.order-profit', 'gjp.stock-batch',
     'gjp.organizations', 'gjp.product-info', 'jushuitan.order-search', 'jushuitan.order-batch',
     'youzan.customer-search', 'youzan.customer-get', 'youzan.customer-count',
     'youzan.order-search', 'youzan.order-export', 'youzan.incentive-export', 'youzan.business-report',
-    'schedule.list',
+    'meituan.today', 'meituan.history',
+    'schedule.list', 'douyin.status', 'douyin.shops', 'douyin.orders', 'douyin.products', 'douyin.clues',
 }
 FEISHU_READ = {'search', 'document-get', 'folder-list', 'file-download', 'authorized-users', 'product-classify'}
 
@@ -21,6 +22,8 @@ FEISHU_READ = {'search', 'document-get', 'folder-list', 'file-download', 'author
 def allowed(command, canonical):
     if command in LOCAL_AND_READ: return True
     body = json.loads(canonical[canonical.index('--input') + 1]) if '--input' in canonical else {}
+    if command in ('meituan.trade-export', 'meituan.order-export'):
+        return body.get('action') in ('options', 'list', 'download')
     if command == 'youzan.customer-segment':
         # export/cleanup create/delete crowds remotely: not a read-only operation.
         return body.get('action') in ('prepare', 'validate', 'estimate')
@@ -42,7 +45,7 @@ def allowed(command, canonical):
 
 
 def visible(command):
-    if command in LOCAL_AND_READ or command in ('youzan.customer-segment', 'youzan.custom-report'): return True
+    if command in LOCAL_AND_READ or command in ('youzan.customer-segment', 'youzan.custom-report', 'meituan.trade-export', 'meituan.order-export'): return True
     if command.startswith('feishu.'):
         from galaxy_cli.feishu_capabilities import DOMAINS
         name = command.split('.', 1)[1]
@@ -68,3 +71,7 @@ class SkillPolicy:
         if self.active:
             from .auth import AuthFailure
             raise AuthFailure('skill_network_denied', 'Skill只读模式不允许直接联网；请通过Galaxy只读工具读取业务数据。', 403)
+
+# Fixed read-only Douyin commands remain available under read-only task skills.
+from galaxy_cli.douyin import PERMISSIONS as DOUYIN_READ_COMMANDS
+LOCAL_AND_READ.update(DOUYIN_READ_COMMANDS)

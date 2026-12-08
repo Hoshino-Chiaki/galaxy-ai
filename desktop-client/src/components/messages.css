@@ -26,10 +26,13 @@
   width: 38px;
   height: 38px;
   border-radius: 11px;
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
+  line-height: 0;
 }
+.messages-page-icon svg { display: block; flex-shrink: 0; }
 
 .messages-page-icon.tone-notice {
   background: var(--brand-purple-soft);
@@ -51,7 +54,7 @@
   line-height: 1.25;
 }
 
-.messages-topbar-left span {
+.messages-topbar-left > div > span {
   display: block;
   margin-top: 2px;
   font-size: var(--text-xs);
@@ -219,7 +222,7 @@
 
 .messages-list-card.unread {
   border-left: 3.5px solid var(--brand-purple-start);
-  background: #FCFAFF;
+  background: var(--bg-unread-row);
 }
 
 .messages-list-card.selected {

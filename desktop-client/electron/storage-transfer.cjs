@@ -1,4 +1,5 @@
-// All native paths come from system dialogs. The renderer supplies only server file IDs.
+// All native paths come from system dialogs or trusted Electron preload drop approvals.
+// The renderer supplies only server file IDs (never raw filesystem paths).
 const { dialog, BrowserWindow, app } = require('electron')
 const fs = require('node:fs/promises')
 const { createWriteStream } = require('node:fs')
@@ -13,7 +14,7 @@ function cancel(id, owner) {
   return { canceled: true }
 }
 
-async function upload(context) {
+async function uploadPaths(filePaths, context) {
   const {
     bearer,
     authority,
@@ -22,25 +23,20 @@ async function upload(context) {
     isCurrent,
     notify,
     apiRoot = '/api/v1/storage',
-    filters,
     deletePath = id => `${apiRoot}/files/${id}`,
     reservePayload = (filename, size) => ({ filename, size }),
   } = context
-  const selected = await dialog.showOpenDialog(BrowserWindow.getFocusedWindow(), {
-    title: context.title || '上传到我的 AI 文件存储',
-    ...(Array.isArray(filters) && filters.length ? { filters } : {}),
-    properties: ['openFile', 'multiSelections'],
-  })
-  if (selected.canceled || !selected.filePaths?.length) return { canceled: true, files: [], failures: [] }
+  const uniquePaths = Array.from(new Set((Array.isArray(filePaths) ? filePaths : []).filter(item => typeof item === 'string' && item)))
+  if (!uniquePaths.length) return { canceled: true, files: [], failures: [] }
   const files = [], failures = []
-  for (const source of selected.filePaths) {
+  for (const source of uniquePaths) {
     if (!isCurrent()) throw new Error('账号已切换，已停止上传。')
     let handle, stream, ticket, complete = false
     const filename = path.basename(source)
     try {
       handle = await fs.open(source, 'r')
       const before = await handle.stat()
-      if (!before.isFile()) throw new Error('请选择普通文件。')
+      if (!before.isFile()) throw new Error('暂不支持直接上传文件夹，请选择普通文件。')
       ticket = await request('POST', apiRoot + '/uploads', reservePayload(filename, before.size), bearer)
       if (!isCurrent()) throw new Error('账号已切换。')
       const transfer = { owner: bearer, cancel: () => {} }; active.set(ticket.id, transfer)
@@ -95,6 +91,17 @@ async function upload(context) {
   return { files, failures }
 }
 
+async function upload(context) {
+  const { filters } = context
+  const selected = await dialog.showOpenDialog(BrowserWindow.getFocusedWindow(), {
+    title: context.title || '上传到我的 AI 文件存储',
+    ...(Array.isArray(filters) && filters.length ? { filters } : {}),
+    properties: ['openFile', 'multiSelections'],
+  })
+  if (selected.canceled || !selected.filePaths?.length) return { canceled: true, files: [], failures: [] }
+  return uploadPaths(selected.filePaths, context)
+}
+
 async function download(metadata, context) {
   const { bearer, authority, agent, isCurrent, apiRoot = '/api/v1/storage' } = context
   const route = metadata.download_path
@@ -123,4 +130,4 @@ async function download(metadata, context) {
     return { saved: true, filename }
   } finally { await fs.unlink(temporary).catch(() => {}) }
 }
-module.exports = { upload, download, cancel }
+module.exports = { upload, uploadPaths, download, cancel }

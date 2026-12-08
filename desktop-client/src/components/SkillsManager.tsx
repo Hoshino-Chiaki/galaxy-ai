@@ -435,7 +435,7 @@ export default function SkillsManager({ user }: Props) {
 
           <section className="skills-capacity-card" aria-label="本人上传存储容量">
             <div className="skills-capacity-row">
-              <strong>本人上传配额（个人提示词附件 + 本人上传的个人/公共技能）</strong>
+              <strong>个人上传配额（个人提示词附件和个人技能）</strong>
               <span className="skills-capacity-numbers">
                 已用 {formatBytes(usedBytes)}
                 {reservedBytes > 0 ? ` · 预留 ${formatBytes(reservedBytes)}` : ''}
@@ -453,7 +453,7 @@ export default function SkillsManager({ user }: Props) {
               <i style={{ width: `${usedPercent}%` }} />
             </div>
             <p className="skills-capacity-hint">
-              容量按上传者计算，合计 25 MB；使用其他同事上传的公共技能不占用您的额度。ZIP 技能包按解压后的文件总量计费，上传中也占用预留空间。
+              公共技能保存在企业共享空间。个人 ZIP 技能按解压后的大小计入配额，上传期间会预留空间。
             </p>
           </section>
 
@@ -644,8 +644,10 @@ export default function SkillsManager({ user }: Props) {
           <section className="console-modal confirm-modal" role="dialog" aria-modal="true" aria-labelledby="skill-delete-title">
             <h2 id="skill-delete-title">删除这个{normalizeSkillScope(deleteTarget.scope) === 'shared' ? '公共' : '个人'}技能？</h2>
             <p>
-              将删除技能「{deleteTarget.display_name}」并释放 {formatBytes(deleteTarget.size)} 上传空间。
-              {normalizeSkillScope(deleteTarget.scope) === 'shared' ? ' 删除后本公司成员将无法再使用此公共技能。' : ''}
+              将删除技能「{deleteTarget.display_name}」。
+              {normalizeSkillScope(deleteTarget.scope) === 'shared'
+                ? '本公司成员将无法继续使用此公共技能。'
+                : `将释放 ${formatBytes(deleteTarget.size)} 个人上传空间。`}
               已完成的历史对话记录保留。
             </p>
             <div className="console-modal-footer">

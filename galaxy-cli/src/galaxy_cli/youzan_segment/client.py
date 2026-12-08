@@ -34,6 +34,7 @@ class SegmentClient:
         self.credentials = credentials
         self.page_secrets = []
         self.page_csrf = None
+        self.user_agent = 'Mozilla/5.0'
         self._use_saved_context()
 
     def _use_saved_context(self):
@@ -63,6 +64,9 @@ class SegmentClient:
                 self.page_secrets.append(cookie.value)
         self.page_csrf = saved['csrf']
         self.page_secrets.append(self.page_csrf)
+        agent = saved.get('user_agent')
+        if isinstance(agent, str) and 1 <= len(agent) <= 1000 and not any(ord(c) < 32 for c in agent):
+            self.user_agent = agent
 
     def get(self, path, params=None):
         if path not in (FEATURES, OPEN_FEATURES, DICTIONARY):
@@ -73,7 +77,7 @@ class SegmentClient:
         request = urllib.request.Request(url, headers={
             'Accept': 'application/json', 'Origin': BASE,
             'Referer': BASE + '/crm/member/crowd/manage/',
-            'csrf-token': self.credentials['csrf'], 'User-Agent': 'Mozilla/5.0',
+            'csrf-token': self.credentials['csrf'], 'User-Agent': self.user_agent,
         }, method='GET')
         try:
             with self.transport.opener.open(request, timeout=15) as response:
@@ -93,7 +97,7 @@ class SegmentClient:
     def refresh_page(self):
         # The read-only metadata POST requires its target page's current context.
         # Keep page cookies and CSRF in this invocation; never update saved login data.
-        request = urllib.request.Request(CUSTOMER_PAGE, headers={'Accept': 'text/html', 'User-Agent': 'Mozilla/5.0'})
+        request = urllib.request.Request(CUSTOMER_PAGE, headers={'Accept': 'text/html', 'User-Agent': self.user_agent})
         try:
             with self.transport.opener.open(request, timeout=15) as response:
                 raw = response.read(2 * 1024 * 1024 + 1)
@@ -134,7 +138,7 @@ class SegmentClient:
             writing = path in (ROUTES['create'][1], ROUTES['export'][1])
             url = BASE + path + ('?' + urllib.parse.urlencode(params) if params else '')
             headers = {'Accept': 'application/json', 'Origin': BASE, 'Referer': CUSTOMER_PAGE,
-                       'csrf-token': self.page_csrf, 'User-Agent': 'Mozilla/5.0'}
+                       'csrf-token': self.page_csrf, 'User-Agent': self.user_agent}
             raw = None
             if method == 'POST':
                 headers['Content-Type'] = 'application/json'
@@ -161,6 +165,9 @@ class SegmentClient:
             if full_response:
                 return self.redact(result)
             if result['code'] != 0:
+                if result['code'] == 19318131304 and path == ROUTES['download_url'][1]:
+                    raise ToolError('customer_export_verification_required',
+                                    '客户文件已生成，需要短信验证；沿用原 job_id，由服务端接入验证码等待，不重复创建导出。', 1)
                 message = self.redact(str(result.get('msg', '平台未接受操作')))[:300]
                 raise ToolError('youzan_customer_rejected', '有赞业务码 ' + str(result['code']) + '：' + message, 1)
             return self.redact(result.get('data'))

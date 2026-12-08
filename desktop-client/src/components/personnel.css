@@ -45,10 +45,10 @@
   padding: 0 12px;
   border: 1.5px solid var(--border-strong);
   border-radius: 9px;
-  background: var(--bg-surface);
+  background: var(--bg-input);
   color: var(--text-primary);
   font-size: var(--text-sm);
-  color-scheme: light;
+  color-scheme: inherit;
 }
 
 .personnel-card-grid { display: grid; gap: 12px; padding: 2px 0 16px; }
@@ -67,12 +67,17 @@
   border-radius: 14px;
 }
 
-/* 部门与员工分段行（浅色高对比） */
+/* 部门与员工分段行 */
 .tone-blue { --card-accent: #3B82F6; --card-tint: #EFF6FF; }
 .tone-cyan { --card-accent: #0891B2; --card-tint: #ECFEFF; }
 .tone-amber { --card-accent: #D97706; --card-tint: #FFFBEB; }
 .tone-teal { --card-accent: #16A34A; --card-tint: #ECFDF3; }
 .tone-rose { --card-accent: #7C3AED; --card-tint: #F3E8FF; }
+:root[data-theme="dark"] .tone-blue { --card-accent: #60A5FA; --card-tint: rgba(59, 130, 246, 0.16); }
+:root[data-theme="dark"] .tone-cyan { --card-accent: #22D3EE; --card-tint: rgba(6, 182, 212, 0.16); }
+:root[data-theme="dark"] .tone-amber { --card-accent: #FBBF24; --card-tint: rgba(245, 158, 11, 0.16); }
+:root[data-theme="dark"] .tone-teal { --card-accent: #4ADE80; --card-tint: rgba(34, 197, 94, 0.16); }
+:root[data-theme="dark"] .tone-rose { --card-accent: #A78BFA; --card-tint: rgba(139, 92, 246, 0.18); }
 
 .employee-row.nav {
   display: flex;
@@ -101,16 +106,17 @@
   align-items: center;
   gap: 14px;
   padding: 14px 18px;
-  background: linear-gradient(90deg, var(--card-tint, var(--brand-purple-soft)) 0%, #FFFFFF 65%);
+  background: linear-gradient(90deg, var(--card-tint, var(--brand-purple-soft)) 0%, var(--bg-surface) 65%);
 }
 .department-card-icon {
-  display: inline-grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 42px;
   height: 42px;
   border-radius: 12px;
   flex-shrink: 0;
-  background: #FFFFFF;
+  background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   color: var(--card-accent, var(--brand-purple-start));
 }
@@ -120,13 +126,14 @@
 
 .employee-row .employee-card-photo {
   position: relative;
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 46px;
   height: 46px;
   flex: 0 0 46px;
   border-radius: 12px;
-  background: #FFFFFF;
+  background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   overflow: hidden;
 }
@@ -161,7 +168,7 @@
 .employee-row > .employee-row-details { background: var(--color-blue-soft); color: var(--color-blue-deep); }
 .employee-row > .employee-row-details:hover:not(:disabled) { background: var(--color-blue); color: #FFFFFF; }
 .employee-row > .employee-row-permissions { background: var(--brand-purple-soft); color: var(--brand-purple-start); }
-.employee-row > .employee-row-permissions:hover:not(:disabled):not(.disabled) { background: var(--brand-purple-start); color: #FFFFFF; }
+.employee-row > .employee-row-permissions:hover:not(:disabled):not(.disabled) { background: var(--brand-action-bg); color: #FFFFFF; }
 .employee-row > .nav-link:disabled, .employee-row > .nav-link.disabled { opacity: .45; cursor: not-allowed; }
 
 /* 员工详情 */
@@ -213,7 +220,7 @@
   box-shadow: var(--shadow-lg);
   scrollbar-width: thin;
 }
-.personnel-dialog::backdrop { background: rgba(27, 21, 56, 0.42); backdrop-filter: blur(5px); }
+.personnel-dialog::backdrop { background: var(--bg-backdrop); backdrop-filter: blur(5px); }
 .personnel-dialog .console-modal-heading h2 { font-size: 20px; font-weight: 650; margin: 0; }
 .personnel-dialog .console-field { display: flex; flex-direction: column; gap: 7px; color: var(--text-primary); font-size: var(--text-sm); font-weight: 600; }
 .personnel-avatar-editor { display: flex; align-items: center; gap: 12px; margin: 16px 0 20px; }
@@ -228,7 +235,7 @@
 .personnel-delete-button { color: var(--color-danger) !important; }
 .personnel-delete-button:hover { background: var(--color-danger-soft) !important; border-color: var(--color-danger-border) !important; }
 .department-delete-description { font-size: var(--text-base); color: var(--text-secondary); line-height: 1.75; margin: 16px 0 10px; overflow-wrap: anywhere; }
-.department-delete-confirm { background: var(--color-danger) !important; color: #FFFFFF !important; }
+.department-delete-confirm { background: var(--color-danger-bg) !important; color: #FFFFFF !important; }
 
 @media (max-width: 950px) { .personnel-toolbar { flex-wrap: wrap; } .personnel-search { flex-basis: 100%; } .personnel-view-heading { flex-wrap: wrap; } }
 @media (max-width: 800px) {

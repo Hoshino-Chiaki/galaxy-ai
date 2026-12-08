@@ -5,7 +5,7 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgba(27, 21, 56, 0.45);
+  background: var(--bg-backdrop);
   backdrop-filter: blur(6px);
   -webkit-app-region: no-drag;
 }

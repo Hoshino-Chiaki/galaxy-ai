@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse, PlainTextResponse
 from galaxy_cli.manual import llms_txt
+from .auth import AuthFailure
 
 HEADERS = {'Cache-Control': 'no-store', 'Vary': 'Authorization'}
 
@@ -11,7 +12,10 @@ def create_router(manual, identity):
     router = APIRouter(prefix='/api/v1/galaxy-cli', tags=['Galaxy CLI'])
 
     def actor(session: Annotated[dict, Depends(identity)]):
-        return session['user']
+        user = session['user']
+        if user.get('role') != 'admin':
+            raise AuthFailure('forbidden', 'Galaxy CLI 说明书仅管理员可查看。', 403)
+        return user
 
     @router.get('/manual')
     def catalog(user: Annotated[dict, Depends(actor)]):

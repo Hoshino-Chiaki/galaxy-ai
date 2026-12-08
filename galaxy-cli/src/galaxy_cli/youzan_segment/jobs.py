@@ -110,7 +110,7 @@ def validate_archive(stream, expected):
             files = archive.infolist()
             if not files or sum(f.file_size for f in files) > QUOTA:
                 raise ValueError()
-            total, columns, names = 0, None, []
+            total, columns, parts = 0, None, []
             for member in files:
                 if (member.is_dir() or '/' in member.filename or '\\' in member.filename
                         or member.filename.startswith('.') or not member.filename.lower().endswith('.csv')
@@ -122,14 +122,17 @@ def validate_archive(stream, expected):
                     if not header or columns is not None and columns != header:
                         raise ValueError()
                     columns = header
+                    rows = 0
                     for row in reader:
                         if not any(row): continue
                         if len(row) != len(header): raise ValueError()
-                        total += 1
-                names.append(member.filename)
+                        rows += 1
+                total += rows
+                parts.append({'name': member.filename, 'file_type': 'csv', 'rows': rows})
             if type(expected) is not int or total != expected:
                 raise ToolError('export_row_count_mismatch', '官方导出明细数与任务人数不一致，文件尚不能视为完整。')
-            return {'rows': total, 'columns': columns, 'csv_files': names}
+            return {'rows': total, 'columns': columns, 'csv_files': [part['name'] for part in parts],
+                    'encoding': 'utf-8-sig', 'parts': parts}
     except ToolError: raise
     except (ValueError, OSError, UnicodeError, csv.Error, zipfile.BadZipFile, RuntimeError, StopIteration, NotImplementedError):
         raise ToolError('invalid_customer_archive', '官方导出不是可完整验证的 CSV ZIP，未当作有效客户数据。') from None
@@ -183,6 +186,8 @@ def result(job):
     if job.get('cleanup_error'): value['cleanup_error'] = job['cleanup_error']
     value['next_action'] = ('已完成，无需重复导出。' if value['complete'] else
         '同一 job_id 调用 resume；不要重复 export。')
+    if job.get('error', {}).get('code') == 'customer_export_verification_required':
+        value['next_action'] = '客户下载需要短信验证，由服务端发送并弹出验证码输入；等待期间保留同一 job_id，不重复 export 或循环 resume。'
     if job['status'] in ('create_unconfirmed', 'export_unconfirmed'):
         value['next_action'] = '提交结果不确定，不会自动重复提交；请先在有赞核对任务，已知临时分群可用 cleanup 清理。'
     return {'code': 0, 'data': value}

@@ -1,0 +1,76 @@
+给负责 Galaxy AI 前端的 AI：实现“账号池 → 抖音来客”管理页面
+
+任务与边界
+后端已实现公司共享抖音账号池，以及13项独立授权工具。请先同步服务器最新版服务端接口，再在当前最新版客户端上开发；不要用旧目录覆盖现有前端。只做前端，不改变后端权限规则和现有渠道登录逻辑，沿用客户端现有布局、深色主题、API封装、登录态和错误提示。
+“共享”指同一 workspace 内所有账号可以使用同一应用和已绑定商户，但每次调用必须通过该工具自己的权限校验；不代表所有员工自动获得所有工具。工具输出仍在调用人个人缓存中。
+
+管理权限和展示
+1. 使用现有 /api/v1/auth/me 返回的 permissions 判断入口：douyin:app:configure 可管理公司抖音账号池。普通工具读取权限和旧 douyin:configure 都不能修改池配置。
+2. 在现有“账号池”页面增加“抖音来客”分类，不做个人扫码登录。说明：AppID + AppSecret 由服务端获取令牌，抖音侧能力开通及商户授权仍须完成。
+3. 列表展示名称、AppID、绑定的商户根账户ID、默认商户、启用状态、连接检查结果和更新时间。支持新增、编辑、停用、删除、连接检查。公司可以配置多个不同 AppID，每个应用可绑定多个商户根账户。APPID 唯一。
+4. AppSecret 使用密码输入框。GET 永不返回明文，只给 has_secret。编辑时留空表示保留原密钥，发送时省略 client_secret，不要发送空字符串或星号。更换 AppID 必须重新填写 Secret。不要把密钥放进localStorage、日志、URL、埋点或AI聊天。
+5. 商户账户ID和POI门店ID是两类ID。账号池 account_ids 填抖音来客右上角“账户ID”（根商户ID），按字符串保存，不能转Number；门店POI由查询工具获取。本次已迁移商户7071125293183797288，应用条目ID为61f96c66-a77d-4a17-a16a-fe6a5ff89d44，不要把这些ID硬编码到页面中，应读API。
+6. 默认商户只是界面配置偏好。当存在多个可选应用/商户，AI仍需沿用已确认范围或询问，不能因为设置了默认商户就替用户擅自决定范围。只有一个选项可直接调用。
+7. 停用和删除影响公司所有账号，需要用现有确认弹窗清楚说明范围；不删除抖音平台上的应用/门店/订单，只删除或停用本系统配置。
+
+HTTP接口
+沿用当前项目认证API客户端（Bearer/现有登录态），不要另造鉴权。所有接口响应 Cache-Control:no-store。
+GET /api/v1/douyin/pool
+  管理员读取公司账号池：{shared:true,can_manage:true,entries:[...]}
+POST /api/v1/douyin/pool
+  新建共享应用，请求示例：
+  {"name":"公司抖音来客","client_key":"填写APPID","client_secret":"首次必填","account_ids":["商户根账户ID"],"default_account_id":"商户根账户ID","enabled":true}
+PUT /api/v1/douyin/pool/{id}
+  全量保存以上表单字段，增加上一次GET返回的revision。原APPID未变且不改密钥则省略client_secret。更新冲突409时重新获取数据，保留用户尚未保存的表单供比对，不要自动覆盖。
+DELETE /api/v1/douyin/pool/{id}?revision={revision}
+  删除条目，必须传当前revision。删除后重新读取列表。
+POST /api/v1/douyin/pool/{id}/check
+  无请求体，验证全部已绑定商户的门店查询是否可访问。不会证明其他所有接口都有权限。响应success/failed及notice，不得笼统标注“所有能力可用”。
+GET /api/v1/douyin/connections
+  有任意douyin权限的用户可读取当前启用的共享连接元数据，不能修改，不含密钥。用于状态页、商户选择控件。
+GET /api/v1/douyin/connection
+  兼容状态：mode=shared,shared=true,configured,connections,account_ids,client_key,has_secret,verification,can_configure等。不要再显示“本人未绑定，需要登录”，应提示管理员到公司账号池配置。
+
+池条目响应
+{id,name,client_key,has_secret,account_ids,default_account_id,enabled,revision,updated_at,shared:true,verification:{status,checked_at,accounts,notice,...}}
+updated_at/checked_at 为秒时间戳，AppID/商户ID/连接ID均为字符串。revision为32位字符串，必须随编辑/删除回传。
+权限不足HTTP403；未登录401；池不存在404；配置冲突/未配置/多应用不明确409；参数校验422；上游调用拒绝502。统一读取 error.code 和 error.message 显示真实错误，不要把授权不足、能力未开通、限流都翻译成“登录过期”。
+POST/PUT返回单条脱敏配置，DELETE返回{ok:true,id}，检查返回{ok:true,status:"success",checked_at,connection_id,accounts:[{account_id,shop_query_verified,reported_total}],notice}。
+旧/application与/connection写接口保留单应用兼容，但已要求账号池管理权限；新页面全部使用/pool系列。旧/bindings/{user_id}不再代表个人授权，新页面不要使用。
+
+工具权限（在现有权限管理页面“抖音来客”分类中独立勾选，不要新增第二套权限表）
+douyin.status -> douyin:read（连接状态）
+douyin.shops -> douyin:shop:read（门店）
+douyin.products -> douyin:product:read（商品列表）
+douyin.product-detail -> douyin:product:detail:read（商品详情）
+douyin.categories -> douyin:category:read（商品分类）
+douyin.orders -> douyin:order:read（订单）
+douyin.clues -> douyin:clue:read（客资线索）
+douyin.refunds -> douyin:refund:read（退款列表）
+douyin.refund-detail -> douyin:refund:detail:read（售后详情）
+douyin.verifications -> douyin:verification:read（核销和撤销历史）
+douyin.ledgers -> douyin:ledger:read（按券分账明细）
+douyin.bills -> douyin:bill:read（综合账单）
+douyin.withdrawals -> douyin:withdrawal:read（提现记录）
+管理配置 -> douyin:app:configure
+普通员工不自动新增任何以上工具权限；管理员按公司现有机制管理权限。拥有“商品列表”权限不等于拥有“商品详情”，拥有“订单”权限不等于拥有“退款”或“账单”。
+
+工具输入和输出（前端无需重新实现取数）
+AI继续通过现有galaxy-cli网关调用，不把AppSecret传给AI。所有业务工具支持可选connection_id和account_id；多选不明确服务端返回错误，不能选择全部。all_pages默认true，由后端自动分页。前端显示工具现有进度和错误即可，不能自己逐页拼接订单。
+例：galaxy-cli douyin bills --input '{"bill_date":"2026-12-03","include_sub_accounts":true}'
+返回data.summary包含count/pages/complete/connection_id/account_id/shared_source/incomplete_reason；data.file含调用人私有/account-cache真实文件路径。不要把未完整数据标成完成，不要在聊天中展开全部客户数据。
+
+验收
+A 管理员可新增应用、编辑保留密钥、换AppID强制填新密钥、修改商户范围、停用/删除、检查连接，重进页面状态一致。
+B 无管理权限的用户看不到编辑操作，手工请求也应403。
+C 给员工仅授门店查询权限后，无需个人绑定即可查询公司共享门店；商品、订单、退款、账单等仍不能调用。
+D 不同用户调用共享数据源后，缓存文件各自在自己的目录中。
+E 两个管理员同时编辑出现409，页面正确提示重新载入。
+F 深色模式、加载/空态/检查失败状态完整。不得把Secret显示在页面回显或日志。
+
+代码位置（服务端）
+/opt/galaxy-ai/backend/xingxu/douyin/routes.py
+/opt/galaxy-ai/backend/xingxu/douyin/pool.py
+/opt/galaxy-ai/backend/xingxu/douyin/service.py
+/opt/galaxy-ai/galaxy-cli/src/galaxy_cli/douyin.py
+/opt/galaxy-ai/galaxy-cli/src/galaxy_cli/douyin_read.py

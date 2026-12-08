@@ -13,7 +13,7 @@ from pathlib import Path
 
 from .account_storage import Accounts, AccountRepository, atomic_json, child, owner_key, runtime_owner, MODE
 
-FIELDS = {'chats': ('conversations',), 'youzan': ('connections',),
+FIELDS = {'chats': ('conversations',), 'youzan': ('connections',), 'meituan': ('connections',),
           'feishu': ('apps', 'connections'), 'guanjia': ('connections',),
           'files': ('files',), 'uploads': ('requests',), 'tool_audit': ('records',)}
 

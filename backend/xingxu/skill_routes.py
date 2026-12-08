@@ -1,7 +1,8 @@
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, StrictBool
 
 from .auth import AuthFailure
@@ -17,7 +18,7 @@ class EnabledInput(BaseModel):
     enabled: StrictBool
 
 
-def create_router(skills, identity, token, download):
+def create_router(skills, identity, token):
     router = APIRouter(prefix='/api/v1/skills')
 
     def user(value: Annotated[dict, Depends(identity)]):
@@ -61,7 +62,8 @@ def create_router(skills, identity, token, download):
 
     @router.get('/{identifier}/files/{path:path}')
     def resource(identifier: UUID, path: str, actor: Annotated[dict, Depends(user)]):
-        file, metadata, _ = skills.resource(actor, identifier, path)
-        return download(file, file.name, metadata['media_type'])
+        file, metadata, data = skills.resource(actor, identifier, path)
+        headers = {'Content-Disposition': FileResponse(file, filename=file.name).headers['content-disposition']}
+        return Response(data, media_type=metadata['media_type'], headers=headers)
 
     return router

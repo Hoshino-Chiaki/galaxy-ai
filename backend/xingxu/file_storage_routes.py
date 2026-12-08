@@ -8,7 +8,9 @@ from .auth import AuthFailure
 
 class StorageSettings(BaseModel):
     model_config = ConfigDict(extra='forbid')
-    quota_mb: int = Field(ge=1, strict=True)
+    quota_mb: int | None = Field(default=None, ge=1, strict=True)
+    cache_retention_days: int | None = Field(default=None, ge=1, le=3650, strict=True)
+    published_retention_days: int | None = Field(default=None, ge=1, le=3650, strict=True)
 
 
 class UploadInput(BaseModel):
@@ -28,7 +30,11 @@ def create_router(storage, identity, token, download):
     def settings(_user: Annotated[dict, Depends(admin)]):return storage.settings()
 
     @router.put('/api/v1/admin/ai/storage')
-    def save_settings(body: StorageSettings, value: Annotated[dict, Depends(admin)]):return storage.save_settings(value,body.quota_mb)
+    def save_settings(body: StorageSettings, value: Annotated[dict, Depends(admin)]):
+        update = body.model_dump(exclude_unset=True)
+        if not update or any(field is None for field in update.values()):
+            raise AuthFailure('invalid_input', '请填写需要更新的存储设置。', 422)
+        return storage.save_settings(value, **update)
 
     @router.get('/api/v1/storage')
     def listing(value: Annotated[dict, Depends(user)]):return storage.list(value)
@@ -71,6 +77,14 @@ def create_router(storage, identity, token, download):
 
     @router.get('/api/v1/storage/published')
     def published(value: Annotated[dict, Depends(user)]):return storage.published(value)
+
+    @router.delete('/api/v1/storage/published')
+    def clear_published(value: Annotated[dict, Depends(user)], scope: Literal['personal','shared'] = 'personal'):
+        return storage.delete_published(value, scope)
+
+    @router.delete('/api/v1/storage/published/{scope}/{name}')
+    def delete_published(scope: Literal['personal','shared'], name: str, value: Annotated[dict, Depends(user)]):
+        return storage.delete_published(value, scope, name)
 
     @router.get('/api/v1/storage/published/{scope}/{name}/metadata')
     def published_metadata(scope: Literal['personal','shared'], name: str, value: Annotated[dict, Depends(user)]):

@@ -1,23 +1,23 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { CheckCircle2, KeyRound, LoaderCircle, ShieldCheck, Store, X } from 'lucide-react'
 import { service } from './service'
+import type { ChannelCacheEntry, YouzanSettingsData } from './channelStatus'
 
-type Credential = { present: boolean; updated_at?: number | null; expires_at?: number | null; expired?: boolean }
 type PointerSample = { x: number; y: number; ms: number }
-type Verification = { id: string; kind: 'send' | 'code' | 'slider'; rejected?: boolean; image?: string }
-type YouzanSettings = {
-  verification?: Verification | null
-  configured: boolean; account: string; kdt_id: string; has_password: boolean; auto_refresh: boolean
-  sid: Credential; csrf: Credential; shops: { id: string; name: string }[]; shops_updated_at?: number | null
-  multi_shop?: boolean; preparing_shops?: boolean; shop_sessions?: { kdt_id: string; name: string; ready: boolean; updated_at?: number | null; error?: { code: string; message: string } | null }[]
-  job: { id?: string; kind?: 'sid' | 'csrf' | 'shops' | 'all'; status?: 'running' | 'success' | 'failed'; code?: string; message?: string; started_at?: number; finished_at?: number | null } | null
+type YouzanSettings = YouzanSettingsData
+type Props = {
+  prefetched?: ChannelCacheEntry<YouzanSettingsData>
+  onDataChange?: (data: YouzanSettingsData) => void
 }
 const date = (value?: number | null) => value ? new Date(value * 1000).toLocaleString('zh-CN', { hour12: false }) : '尚未获取'
 
-export default function YouzanSettingsPanel() {
-  const [config, setConfig] = useState<YouzanSettings | null>(null)
-  const [account, setAccount] = useState('')
-  const [password, setPassword] = useState('')
+export default function YouzanSettingsPanel({ prefetched, onDataChange }: Props) {
+  const [config, setConfig] = useState<YouzanSettings | null>(() => prefetched?.data ?? null)
+  const configRef = useRef(config)
+  configRef.current = config
+  const [account, setAccount] = useState(() => prefetched?.data?.account ?? '')
+  const [accountDirty, setAccountDirty] = useState(false)
+  const [password, setPassword] = useState(() => prefetched?.data ? (prefetched.data.has_password ? '••••••••' : '') : '')
   const [passwordChanged, setPasswordChanged] = useState(false)
   const [loadingShops, setLoadingShops] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -26,27 +26,52 @@ export default function YouzanSettingsPanel() {
   const [smsCode, setSmsCode] = useState('')
   const drag = useRef<{ x: number; y: number; ms: number; points: PointerSample[] } | null>(null)
   const alive = useRef(false)
+  const shopsLoaded = useRef(false)
   const running = config?.job?.status === 'running'
   const preparing = config?.preparing_shops === true
   const busy = saving || starting || running || preparing || loadingShops
   const verification = config?.verification
 
   useEffect(() => {
-    let valid = true
     alive.current = true
+    return () => { alive.current = false }
+  }, [])
+
+  useEffect(() => {
+    const incoming = prefetched?.data
+    if (!incoming) {
+      if (!config && prefetched && !prefetched.loading && prefetched.error) setError(prefetched.error)
+      return
+    }
+    setConfig(incoming)
+    if (!accountDirty) setAccount(incoming.account)
+    if (!passwordChanged) setPassword(incoming.has_password ? '••••••••' : '')
+    setError('')
+  }, [prefetched?.data, prefetched?.updatedAt, prefetched?.loading, prefetched?.error, accountDirty, passwordChanged])
+
+  useEffect(() => {
+    if (prefetched?.data || prefetched?.loading) return
+    let valid = true
     void service<YouzanSettings>('youzan.settings').then(value => {
       if (!alive.current || !valid) return
-      setConfig(value); setAccount(value.account); setPassword(value.has_password ? '••••••••' : '')
-      if (value.sid.present && !value.sid.expired && value.job?.status !== 'running' && !value.preparing_shops) {
-        setLoadingShops(true)
-        void service<YouzanSettings>('youzan.shops').then(next => {
-          if (alive.current && valid) setConfig(next)
-        }).catch(reason => { if (alive.current && valid) setError((reason as Error).message) })
-          .finally(() => { if (alive.current && valid) setLoadingShops(false) })
-      }
+      setConfig(value)
+      if (!accountDirty) setAccount(value.account)
+      if (!passwordChanged) setPassword(value.has_password ? '••••••••' : '')
+      onDataChange?.(value)
     }).catch(reason => { if (alive.current && valid) setError((reason as Error).message) })
-    return () => { valid = false; alive.current = false }
+    return () => { valid = false }
   }, [])
+
+  useEffect(() => {
+    if (!config || shopsLoaded.current) return
+    if (!config.sid.present || config.sid.expired || config.job?.status === 'running' || config.preparing_shops) return
+    shopsLoaded.current = true
+    setLoadingShops(true)
+    void service<YouzanSettings>('youzan.shops').then(next => {
+      if (alive.current) { setConfig(next); onDataChange?.(next) }
+    }).catch(reason => { if (alive.current) setError((reason as Error).message) })
+      .finally(() => { if (alive.current) setLoadingShops(false) })
+  }, [config, onDataChange])
 
   useEffect(() => {
     let stopped = false, inFlight = false
@@ -54,13 +79,13 @@ export default function YouzanSettingsPanel() {
       if (inFlight) return
       inFlight = true
       void service<YouzanSettings>('youzan.settings').then(value => {
-        if (!stopped && alive.current) { setConfig(value); setError('') }
+        if (!stopped && alive.current) { setConfig(value); setError(''); onDataChange?.(value) }
       }).catch(() => {
         if (!stopped && alive.current) setError('暂时无法读取刷新进度，正在重试。')
       }).finally(() => { inFlight = false })
     }, running || preparing ? 2000 : 30000)
     return () => { stopped = true; window.clearInterval(timer) }
-  }, [running, preparing])
+  }, [running, preparing, onDataChange])
 
   async function save(event: FormEvent) {
     event.preventDefault()
@@ -70,7 +95,10 @@ export default function YouzanSettingsPanel() {
       const value = await service<YouzanSettings>('youzan.save', { account: account.trim(), interactive_verification: true,
         ...(passwordChanged || !config?.has_password || account.trim() !== config.account ? { password: password || null } : {}) })
       if (alive.current) {
-        setConfig(old => ({ ...old, ...value })); setAccount(value.account); setPassword(value.has_password ? '••••••••' : ''); setPasswordChanged(false)
+        const merged = { ...configRef.current, ...value }
+        setConfig(merged)
+        onDataChange?.(merged)
+        setAccount(value.account); setAccountDirty(false); setPassword(value.has_password ? '••••••••' : ''); setPasswordChanged(false)
       }
     } catch (reason) { if (alive.current) setError((reason as Error).message) }
     finally { if (alive.current) setSaving(false) }
@@ -83,7 +111,7 @@ export default function YouzanSettingsPanel() {
       const next = await service<YouzanSettings>('youzan.verification', {
         id: verification.id, kind: verification.kind, ...fields,
       })
-      if (alive.current) { setConfig(next); setSmsCode('') }
+      if (alive.current) { setConfig(next); setSmsCode(''); onDataChange?.(next) }
     } catch (reason) { if (alive.current) setError((reason as Error).message) }
     finally { if (alive.current) setStarting(false) }
   }
@@ -92,7 +120,11 @@ export default function YouzanSettingsPanel() {
     setStarting(true); setError('')
     try {
       const value = await service<YouzanSettings>('youzan.cancel')
-      if (alive.current) setConfig(old => ({ ...old, ...value }))
+      if (alive.current) {
+        const merged = { ...configRef.current, ...value }
+        setConfig(merged)
+        onDataChange?.(merged)
+      }
     } catch (reason) { if (alive.current) setError((reason as Error).message) }
     finally { if (alive.current) setStarting(false) }
   }
@@ -104,7 +136,7 @@ export default function YouzanSettingsPanel() {
       <form className="youzan-account-card" onSubmit={save}>
         <div className="youzan-section-title"><span className="provider-symbol"><KeyRound size={18} /></span><div><h2>登录账号</h2><p>凭证保存在服务器，按当前用户独立管理。</p></div></div>
         <div className="console-form-grid">
-          <div className="console-field"><label htmlFor="youzan-account">有赞账号</label><input id="youzan-account" autoComplete="off" spellCheck={false} maxLength={160} value={account} disabled={busy} required placeholder="登录手机号 / 账号" onChange={event => { setAccount(event.target.value); setPassword(''); setPasswordChanged(true) }} /></div>
+          <div className="console-field"><label htmlFor="youzan-account">有赞账号</label><input id="youzan-account" autoComplete="off" spellCheck={false} maxLength={160} value={account} disabled={busy} required placeholder="登录手机号 / 账号" onChange={event => { setAccount(event.target.value); setAccountDirty(true); setPassword(''); setPasswordChanged(true) }} /></div>
           <div className="console-field"><label htmlFor="youzan-password">密码<span>{config.has_password && !passwordChanged ? '已保存，清空表示无需密码' : '可留空，表示无需密码'}</span></label><input id="youzan-password" type="password" autoComplete="new-password" maxLength={256} value={password} disabled={busy} placeholder="无需密码时留空" onFocus={event => { if (!passwordChanged) event.currentTarget.select() }} onChange={event => { setPassword(event.target.value); setPasswordChanged(true) }} /></div>
         </div>
 

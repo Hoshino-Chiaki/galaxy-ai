@@ -8,6 +8,7 @@ import uuid
 
 from .account_storage import atomic_json, read_json
 from .auth import AuthFailure
+from .runtime_slots import MAX_INFLIGHT
 from .tool_context import ExecutionContext, DispatchDenied
 
 LIVE = {'queued', 'running'}
@@ -45,6 +46,7 @@ class ChatJobs:
 
     def view(self, user, value):
         result = {k:value.get(k) for k in ('request_id','conversation_id','status','created_at','finished_at','error','interrupted')}
+        result['selected_skills'] = value.get('selected_skills', [])
         result.update(message=value['message'],phase='preparing',elapsed_ms=max(0,round(((value.get('finished_at') or time.time())-value['created_at'])*1000)))
         if value['status'] in LIVE:
             try:result.update(self.ai.runs.status(user,value['request_id']))
@@ -55,7 +57,8 @@ class ChatJobs:
         if self.closing:raise AuthFailure('service_stopping','服务器正在维护，请稍后提交。',503)
         identifier = str(body.request_id or uuid.uuid4())
         body = body.model_copy(update={'request_id':uuid.UUID(identifier)})
-        encoded=json.dumps(body.model_dump(mode='json'),sort_keys=True,separators=(',',':')).encode()
+        exclude = {'provider_id'} if body.provider_id is None else None
+        encoded=json.dumps(body.model_dump(mode='json', exclude=exclude),sort_keys=True,separators=(',',':')).encode()
         fingerprint=hashlib.sha256(encoded).hexdigest()
         async with self.lock:
             path=self.path(user,identifier)
@@ -63,16 +66,21 @@ class ChatJobs:
                 value=self.read(user,identifier)
                 if value['fingerprint']!=fingerprint:raise AuthFailure('request_conflict','同一请求编号不能提交不同内容。',409)
                 return self.view(user,value)
-            if len(self.tasks)>=8:raise AuthFailure('chat_queue_full','等待的任务较多，请稍后提交。',429)
+            if len(self.tasks)>=MAX_INFLIGHT:raise AuthFailure('chat_queue_full','等待的任务较多，请稍后提交。',429)
             conversation=str(body.conversation_id or uuid.uuid4())
             for key,task in self.tasks.items():
                 if key[:2]==(user['workspace_id'],user['id']):
                     active=self.read(user,key[2])
                     if active['conversation_id']==conversation:raise AuthFailure('conversation_busy','当前对话正在处理。',409)
             if body.conversation_id:self.ai.conversation(user,conversation)
+            selected_skills = []
+            for skill_id in dict.fromkeys(body.skill_ids):
+                skill = self.ai.skills.get(user, skill_id, enabled=True)
+                selected_skills.append({key: skill[key] for key in ('id', 'name', 'display_name')})
             value={'request_id':identifier,'user_id':user['id'],'workspace_id':user['workspace_id'],
                 'conversation_id':conversation,'fingerprint':fingerprint,'message':body.message,
-                'created_at':time.time(),'status':'queued','acknowledged':False}
+                'created_at':time.time(),'status':'queued','acknowledged':False,
+                'selected_skills':selected_skills}
             atomic_json(path,value)
             key=self.key(user,identifier)
             self.tasks[key]=asyncio.create_task(self.run(user,body,token,value))

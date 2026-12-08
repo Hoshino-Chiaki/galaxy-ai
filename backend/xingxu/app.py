@@ -26,6 +26,8 @@ from .jushuitan import JushuitanService
 from .jushuitan.routes import create_router as jushuitan_router
 from .youzan import YouzanService
 from .youzan.routes import create_router as youzan_router
+from .meituan import MeituanService
+from .meituan.routes import create_router as meituan_router
 from .feishu import FeishuService
 from .feishu.bot import FeishuBot
 from .feishu.routes import create_router as feishu_router
@@ -95,7 +97,7 @@ def scoped_download(path, filename, media_type):
         headers=headers, background=BackgroundTask(stream.close))
 
 
-def create_app(data_dir=None, policy=None, ai_transport=None, youzan_transport=None, youzan_login_runner=None, feishu_transport=None, clawbot_transport=None):
+def create_app(data_dir=None, policy=None, ai_transport=None, youzan_transport=None, youzan_login_runner=None, feishu_transport=None, clawbot_transport=None, douyin_transport=None, meituan_login_runner=None):
     application = FastAPI(title="galaxy ai", version="0.1.0", docs_url=None, redoc_url=None, openapi_url=None)
     directory = Path(data_dir) if data_dir is not None else production_directory()
     service = AuthService(JsonRepository(directory), policy or AuthPolicy())
@@ -103,9 +105,12 @@ def create_app(data_dir=None, policy=None, ai_transport=None, youzan_transport=N
     ai = AiService(directory, ai_transport, authorize=service.identity)
     application.state.ai = ai
     from .file_storage import FileStorage
+    from .file_retention import FileRetention
     storage = FileStorage(ai.dispatcher.files, ai.config)
+    ai.dispatcher.files.retention_seconds = storage.retention_seconds
     storage.reauthorize = lambda bearer: service.identity(bearer)['user']
     application.state.file_storage = storage
+    retention = FileRetention(storage)
     ai.dispatcher.uploads.storage = storage
     storage.uploads = ai.dispatcher.uploads
     guanjia = GuanjiaService(directory, ai.cipher)
@@ -115,12 +120,21 @@ def create_app(data_dir=None, policy=None, ai_transport=None, youzan_transport=N
     ai.dispatcher.gjp_cost_provider = CostSource(directory, ai.cipher, guanjia)
     jushuitan = JushuitanService(directory, ai.cipher)
     application.state.jushuitan = jushuitan
+    from .douyin.service import DouyinService
+    douyin = DouyinService(directory, ai.cipher, transport=douyin_transport)
+    application.state.douyin = douyin
+    ai.dispatcher.douyin_provider = douyin
     ai.dispatcher.jushuitan_provider = jushuitan
     youzan = YouzanService(directory, ai.cipher, transport=youzan_transport,
                           login_runner=youzan_login_runner, authorize=service.identity)
     application.state.youzan = youzan
+    meituan = MeituanService(directory, ai.cipher, login_runner=meituan_login_runner, authorize=service.identity)
+    application.state.meituan = meituan
+    ai.dispatcher.meituan_provider = meituan
     from .youzan.order_export import OrderExports
     ai.dispatcher.order_export_provider = OrderExports(youzan,ai.dispatcher.files,ai.runs.verifications)
+    from .youzan.customer_verification import CustomerVerification
+    ai.dispatcher.customer_export_verification = CustomerVerification(youzan,ai.dispatcher.files,ai.runs.verifications)
     from .youzan.renewal import YouzanRenewal
     youzan.renewal = YouzanRenewal(youzan, service)
     feishu = FeishuService(directory, ai.cipher, transport=feishu_transport)
@@ -138,7 +152,7 @@ def create_app(data_dir=None, policy=None, ai_transport=None, youzan_transport=N
     clawbot = ClawbotService(directory, service, ai, transport=clawbot_transport)
     application.state.clawbot = clawbot
     ai.dispatcher.clawbot_provider = clawbot
-    ai.dispatcher.account_provider = AccountInfo(youzan=youzan, feishu=feishu, guanjia=guanjia, jushuitan=jushuitan, clawbot=clawbot)
+    ai.dispatcher.account_provider = AccountInfo(youzan=youzan, feishu=feishu, guanjia=guanjia, jushuitan=jushuitan, clawbot=clawbot, meituan=meituan)
     ai.dispatcher.schedule_provider = schedules
 
     from .chat_jobs import ChatJobs
@@ -152,17 +166,19 @@ def create_app(data_dir=None, policy=None, ai_transport=None, youzan_transport=N
         clawbot.start()
         feishu.bot.start()
         housekeeping = asyncio.create_task(ai.dispatcher.uploads.housekeeping())
+        retention_task = asyncio.create_task(retention.housekeeping())
         try:
             yield
         finally:
             await chat_jobs.close()
             housekeeping.cancel()
-            with contextlib.suppress(asyncio.CancelledError):
-                await housekeeping
+            retention_task.cancel()
+            await asyncio.gather(housekeeping, retention_task, return_exceptions=True)
             await feishu.bot.close()
             await clawbot.close()
             await schedules.close()
             await youzan.close()
+            await meituan.close()
     application.router.lifespan_context = lifespan
     bearer = HTTPBearer(auto_error=False)
 
@@ -223,7 +239,10 @@ def create_app(data_dir=None, policy=None, ai_transport=None, youzan_transport=N
 
     application.include_router(guanjia_router(guanjia, identity))
     application.include_router(jushuitan_router(jushuitan, identity))
+    from .douyin.routes import create_router as douyin_router
+    application.include_router(douyin_router(douyin, service, identity))
     application.include_router(youzan_router(youzan, identity, token))
+    application.include_router(meituan_router(meituan, identity, token))
     application.include_router(feishu_router(feishu, identity, token))
     application.include_router(updates_router())
     application.include_router(usage_router(ai.usage_store, service, identity))
@@ -231,6 +250,10 @@ def create_app(data_dir=None, policy=None, ai_transport=None, youzan_transport=N
     application.include_router(departments_router(identity))
     application.include_router(permissions_router(identity))
     application.include_router(messaging_router(identity))
+    from .collaboration.routes import create_router as collaboration_router
+    application.include_router(collaboration_router(identity, token, ai))
+    from .collaboration.conversation_routes import create_router as conversation_router
+    application.include_router(conversation_router(identity, token, ai))
     application.include_router(profile_router(identity, token))
     from .file_storage_routes import create_router as file_storage_router
     application.include_router(file_storage_router(storage, identity, token, scoped_download))
@@ -239,7 +262,7 @@ def create_app(data_dir=None, policy=None, ai_transport=None, youzan_transport=N
     application.include_router(personal_prompt_router(ai.personal_prompts, identity, token, scoped_download))
     from .skill_routes import create_router as skills_router
     ai.skills.reauthorize = lambda bearer: service.identity(bearer)['user']
-    application.include_router(skills_router(ai.skills, identity, token, scoped_download))
+    application.include_router(skills_router(ai.skills, identity, token))
     application.include_router(schedule_router(schedules, identity))
     application.include_router(clawbot_router(clawbot, identity))
 

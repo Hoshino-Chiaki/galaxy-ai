@@ -2,26 +2,48 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { CheckCircle2, ExternalLink, KeyRound, Link2, LoaderCircle, LogOut, MessageCircle, RefreshCw, Save, ShieldCheck } from 'lucide-react'
 import { service } from './service'
 import { copyText } from './clipboard'
+import { deriveFeishuStatus, type ChannelCacheEntry, type FeishuBotStatus, type FeishuSettingsData } from './channelStatus'
 
-type BotStatus = { configured: boolean; status: string; identity_bound: boolean; allowed: boolean; last_message_at?: number | null; last_reply_at?: number | null; error?: string | null; required_scopes: string[]; event: string }
-type Config = { bot?: BotStatus; configured: boolean; app_id: string; has_app_secret?: boolean; connected: boolean; cli_ready: boolean;
-  identity: { name: string; open_id: string; tenant_key: string } | null; expires_at: number | null; refresh_expires_at: number | null;
-  scopes: string[]; required_scopes: string[];
-  authorization_mode?: 'all'; granted_scope_count?: number;
-  permission_import?: { scopes: { user: string[] } }; business_domains?: number; business_operations?: number;
-  pending: { id: string; url: string; user_code: string; expires_at: number; interval: number } | null }
+type BotStatus = FeishuBotStatus
+type Config = FeishuSettingsData
+type Props = {
+  user: CurrentUser
+  mode?: 'personal' | 'application'
+  prefetched?: ChannelCacheEntry<FeishuSettingsData>
+  onDataChange?: (data: FeishuSettingsData) => void
+}
 const date = (value?: number | null) => value ? new Date(value * 1000).toLocaleString('zh-CN', { hour12: false }) : '—'
 
-export default function FeishuSettings({ user, mode = 'personal' }: { user: CurrentUser; mode?: 'personal' | 'application' }) {
-  const [config, setConfig] = useState<Config | null>(null)
-  const [appId, setAppId] = useState(''), [secret, setSecret] = useState('')
+export default function FeishuSettings({ user, mode = 'personal', prefetched, onDataChange }: Props) {
+  const [config, setConfig] = useState<Config | null>(() => prefetched?.data ?? null)
+  const [appId, setAppId] = useState(() => prefetched?.data?.app_id ?? ''), [appIdDirty, setAppIdDirty] = useState(false), [secret, setSecret] = useState('')
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState('')
   const alive = useRef(false), polling = useRef(false)
   const admin = user.permissions.includes('feishu:app:configure')
   useEffect(() => {
-    let valid = true; alive.current = true
-    void service<Config>('feishu.settings').then(value => { if (valid) { setConfig(value); setAppId(value.app_id) } }).catch(reason => { if (valid) setError(reason.message) })
-    return () => { valid = false; alive.current = false }
+    alive.current = true
+    return () => { alive.current = false }
+  }, [])
+  useEffect(() => {
+    const incoming = prefetched?.data
+    if (!incoming) {
+      if (!config && prefetched && !prefetched.loading && prefetched.error) setError(prefetched.error)
+      return
+    }
+    setConfig(incoming)
+    if (!appIdDirty) setAppId(incoming.app_id)
+    setError('')
+  }, [prefetched?.data, prefetched?.updatedAt, prefetched?.loading, prefetched?.error, appIdDirty])
+  useEffect(() => {
+    if (prefetched?.data || prefetched?.loading) return
+    let valid = true
+    void service<Config>('feishu.settings').then(value => {
+      if (!valid) return
+      setConfig(value)
+      if (!appIdDirty) setAppId(value.app_id)
+      onDataChange?.(value)
+    }).catch(reason => { if (valid) setError((reason as Error).message) })
+    return () => { valid = false }
   }, [])
   useEffect(() => {
     let valid = true, inFlight = false
@@ -42,15 +64,15 @@ export default function FeishuSettings({ user, mode = 'personal' }: { user: Curr
       if (pending.expires_at * 1000 <= Date.now()) { setError('授权链接已过期，请重新发起授权。'); window.clearInterval(timer); return }
       polling.current = true
       void service<Config>('feishu.poll', { id: pending.id }).then(value => {
-        if (alive.current) { setConfig(value); if (!value.pending && value.connected) setNotice('飞书账号已连接。') }
-      }).catch(reason => { if (alive.current) setError(reason.message); window.clearInterval(timer) }).finally(() => { polling.current = false })
+        if (alive.current) { setConfig(value); onDataChange?.(value); if (!value.pending && value.connected) setNotice('飞书账号已连接。') }
+      }).catch(reason => { if (alive.current) setError((reason as Error).message); window.clearInterval(timer) }).finally(() => { polling.current = false })
     }, Math.max(1, pending.interval) * 1000)
     return () => window.clearInterval(timer)
-  }, [mode, config?.pending?.id, config?.pending?.interval])
+  }, [mode, config?.pending?.id, config?.pending?.interval, onDataChange])
   async function save(event: FormEvent) {
     event.preventDefault(); if (busy) return
     setBusy(true); setError(''); setNotice('')
-    try { const next = await service<Config>('feishu.saveApp', { app_id: appId.trim(), app_secret: secret }); if (alive.current) { setConfig(next); setSecret(''); setNotice('企业应用已保存，成员可各自授权。') } }
+    try { const next = await service<Config>('feishu.saveApp', { app_id: appId.trim(), app_secret: secret }); if (alive.current) { setConfig(next); setAppId(next.app_id); setAppIdDirty(false); setSecret(''); onDataChange?.(next); setNotice('企业应用已保存，成员可各自授权。') } }
     catch (reason) { if (alive.current) setError((reason as Error).message) }
     finally { if (alive.current) setBusy(false) }
   }
@@ -59,17 +81,18 @@ export default function FeishuSettings({ user, mode = 'personal' }: { user: Curr
     setBusy(true); setError(''); setNotice('')
     try {
       const next = await service<Config>('feishu.authorize')
-      if (alive.current) { setConfig(next); if (next.pending) await window.desktop?.openExternal(next.pending.url) }
+      if (alive.current) { setConfig(next); onDataChange?.(next); if (next.pending) await window.desktop?.openExternal(next.pending.url) }
     } catch (reason) { if (alive.current) setError((reason as Error).message) }
     finally { if (alive.current) setBusy(false) }
   }
   async function disconnect() {
     if (busy || !window.confirm('断开当前账号的飞书连接？其他成员的授权不受影响。')) return
     setBusy(true); setError(''); setNotice('')
-    try { const next = await service<Config>('feishu.disconnect'); if (alive.current) { setConfig(next); setNotice('已断开当前账号的连接。') } }
+    try { const next = await service<Config>('feishu.disconnect'); if (alive.current) { setConfig(next); onDataChange?.(next); setNotice('已断开当前账号的连接。') } }
     catch (reason) { if (alive.current) setError((reason as Error).message) }
     finally { if (alive.current) setBusy(false) }
   }
+  const feishuStatus = config ? deriveFeishuStatus(config) : null
   return <div className={"console-body feishu-settings " + (mode === 'application' ? 'feishu-app-settings' : 'feishu-personal-settings')}>
     <div className="console-status-toolbar"><span className="console-status"><span className="status-dot" />{mode === 'application' ? '企业应用设置' : config?.business_operations ? `${config.business_domains} 个业务域 · ${config.business_operations} 个操作` : '个人授权'}</span></div>
     <div className="console-notification" role="status">{error ? <span className="console-error">{error}</span> : notice ? <span className="console-success"><CheckCircle2 size={14} />{notice}</span> : null}</div>
@@ -77,7 +100,7 @@ export default function FeishuSettings({ user, mode = 'personal' }: { user: Curr
       {mode === 'application' && admin && <form className="youzan-account-card" onSubmit={save}>
         <div className="youzan-section-title"><span className="provider-symbol"><KeyRound size={18} /></span><div><h2>企业应用 · OAuth</h2><p>管理员统一配置，成员分别授权自己的飞书账号。</p></div></div>
         <div className="console-form-grid">
-          <div className="console-field"><label htmlFor="feishu-app-id">App ID</label><input id="feishu-app-id" value={appId} disabled={busy} placeholder="cli_xxxxxxxxxx" required maxLength={104} onChange={event => setAppId(event.target.value)} /></div>
+          <div className="console-field"><label htmlFor="feishu-app-id">App ID</label><input id="feishu-app-id" value={appId} disabled={busy} placeholder="cli_xxxxxxxxxx" required maxLength={104} onChange={event => { setAppId(event.target.value); setAppIdDirty(true) }} /></div>
           <div className="console-field"><label htmlFor="feishu-app-secret">App Secret{config.has_app_secret && <span>留空保持原密钥</span>}</label><input id="feishu-app-secret" type="password" autoComplete="new-password" value={secret} disabled={busy} required={!config.has_app_secret || appId !== config.app_id} maxLength={512} placeholder={config.has_app_secret ? '已加密保存' : '输入应用密钥'} onChange={event => setSecret(event.target.value)} /></div>
         </div>
         <div className="youzan-account-footer"><span><ShieldCheck size={13} />密钥只保存在服务器，不向成员展示</span><button className="console-primary" disabled={busy || !appId.trim()}><Save size={14} />保存应用</button></div>
@@ -85,7 +108,7 @@ export default function FeishuSettings({ user, mode = 'personal' }: { user: Curr
         <details className="feishu-scopes"><summary>全部业务权限 · 飞书批量导入 JSON</summary><pre>{JSON.stringify(config.permission_import || { scopes: { user: config.required_scopes } }, null, 2)}</pre><button type="button" className="console-ghost" onClick={() => { void copyText(JSON.stringify(config.permission_import || { scopes: { user: config.required_scopes } }, null, 2)).then(() => setNotice('权限 JSON 已复制。')).catch(() => setError('复制失败，请重试。')) }}>复制权限 JSON</button></details>
       </form>}
       {mode === 'personal' && <section className="youzan-account-card feishu-connection">
-        <div className="youzan-section-title"><span className="provider-symbol"><Link2 size={18} /></span><div><h2>我的飞书账号</h2><p>{config.connected ? '已连接 · ' + (config.identity?.name || '飞书用户') : config.configured ? '企业应用已配置，授权后即可使用' : '请等待管理员配置企业应用'}</p></div><span className={'youzan-badge' + (config.connected ? ' ready' : '')}>{config.connected ? '已授权' : '未授权'}</span></div>
+        <div className="youzan-section-title"><span className="provider-symbol"><Link2 size={18} /></span><div><h2>我的飞书账号</h2><p>{feishuStatus?.tone === 'expired' ? '授权已过期，请重新连接' : feishuStatus?.tone === 'pending' && config.connected ? '访问凭证已到期，续期状态待确认' : config.connected ? '已连接 · ' + (config.identity?.name || '飞书用户') : config.configured ? '企业应用已配置，授权后即可使用' : '请等待管理员配置企业应用'}</p></div><span className={'youzan-badge' + (feishuStatus?.tone === 'connected' ? ' ready' : feishuStatus?.tone === 'expired' ? ' expired' : feishuStatus?.tone === 'pending' ? ' pending' : '')}>{feishuStatus?.tone === 'expired' ? '已过期' : feishuStatus?.tone === 'pending' && config.connected ? '待确认' : config.connected ? '已授权' : '未授权'}</span></div>
         <p className="console-section-description">AI 自动使用你已授权且有权访问的全部能力，服务器自动刷新授权，无需按业务选择范围。飞书要求重新确认时，点击补全授权即可。</p>
         {admin && config.connected && <details className="feishu-scopes"><summary>授权详情 · {config.granted_scope_count ?? config.scopes.length} 项实际权限</summary><dl className="feishu-identity"><div><dt>当前凭证有效期</dt><dd>{date(config.expires_at)}</dd></div><div><dt>续期凭证有效期</dt><dd>{date(config.refresh_expires_at)}</dd></div></dl><pre>{config.scopes.join('\n')}</pre></details>}
         {!config.cli_ready && <p className="console-error">服务器飞书 CLI 尚未准备好。</p>}

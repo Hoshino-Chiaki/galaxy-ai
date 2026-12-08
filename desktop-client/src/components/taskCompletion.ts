@@ -9,6 +9,10 @@ export type TaskCompletionNotice = {
   body: string
 }
 
+export type WorkspaceNotice = Pick<TaskCompletionNotice, 'dedupeKey' | 'title' | 'body' | 'needsReview' | 'conversationId'> & {
+  destination?: 'ai' | 'notice' | 'private' | 'request'
+}
+
 export type CompletionTracker = {
   userId: string
   initialized: boolean

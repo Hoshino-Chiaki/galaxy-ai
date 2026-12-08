@@ -4,6 +4,7 @@ import datetime as dt
 
 from jsonschema import Draft202012Validator
 
+from ..contracts.tabular import ERROR, ROWS, TABLE_FILE
 from ..registry import ToolError
 from .catalog import compact_catalog, definitions, snapshot
 
@@ -43,8 +44,24 @@ INPUT = {'type': 'object', 'oneOf': [
     {'type': 'object', 'properties': {'action': {'const': 'cleanup'}, 'job_id': JOB_ID},
      'required': ['action', 'job_id'], 'additionalProperties': False},
 ]}
-OUTPUT = {'type': 'object', 'properties': {'code': {'const': 0}, 'data': {'type': 'object'}},
-          'required': ['code', 'data'], 'additionalProperties': False}
+OUTPUT = {'type': 'object', 'properties': {'code': {'const': 0}, 'data': {'type': 'object', 'properties': {
+    'catalog_version': {'type': 'string'}, 'dimensions': {'type': 'array'}, 'metrics': {'type': 'array'},
+    'status': {'type': 'string'}, 'valid': {'type': 'boolean'}, 'complete': {'type': 'boolean'},
+    'aggregation': {'const': 'daily'}, 'selection': {'type': 'object', 'properties': SELECTION},
+    'output_fields': {'type': 'array', 'description': 'prepare 本次选择的业务字段，实际文件列名见 file.columns。',
+                      'items': {'type': 'object', 'properties': {
+                          'kind': {'enum': ['dimension', 'metric']}, 'id': {'type': 'integer'},
+                          'name': {'type': 'string'}, 'code': {'type': 'string'},
+                          'format': {'type': 'string'},
+                      }}},
+    'compatible_dimension_ids': {'type': 'array', 'items': {'type': 'integer'}},
+    'compatible_metric_ids': {'type': 'array', 'items': {'type': 'integer'}},
+    'available_filters': {'type': 'array'}, 'errors': {'type': 'array', 'items': ERROR},
+    'columns': {'type': 'object', 'description': 'preview 的平台列定义。'},
+    'rows': {'type': 'array', 'maxItems': 10}, 'row_count': ROWS,
+    'job_id': JOB_ID, 'cleanup': {'type': 'string'}, 'error': ERROR, 'cleanup_error': ERROR,
+    'file': TABLE_FILE,
+}}}, 'required': ['code', 'data'], 'additionalProperties': False}
 
 
 def normalize(arguments):
@@ -163,13 +180,24 @@ def prepared(client, args):
             definition['reason'] = ('组合无效，先修正维度和指标。' if errors else
                                     '平台允许该筛选，但当前抓包缺少其值选项和提交格式，需适配后才能执行。')
         available_filters.append(definition)
+    selected_dimensions = [DIMENSIONS[i] for i in args['dimension_ids']]
+    selected_metrics = [METRICS[i] for i in args['metric_ids']]
+    output_fields = [
+        {'kind': 'dimension', 'id': row['id'], 'name': row['fieldName'], 'code': row['fieldCode']}
+        for row in selected_dimensions
+    ] + [
+        {'kind': 'metric', 'id': row['id'], 'name': row['indexChAlias'], 'code': row['indexName'],
+         'format': row['formattedTemplate']}
+        for row in selected_metrics
+    ]
     result = {
         'status': 'invalid_conditions' if errors else 'prepared', 'valid': not errors,
         'catalog_version': snapshot()['catalog_version'],
         'selection': {k: copy.deepcopy(args[k]) for k in SELECTION},
         'aggregation': 'daily',
-        'selected_dimensions': [DIMENSIONS[i] for i in args['dimension_ids']],
-        'selected_metrics': [METRICS[i] for i in args['metric_ids']],
+        'selected_dimensions': selected_dimensions,
+        'selected_metrics': selected_metrics,
+        'output_fields': output_fields,
         'compatible_dimension_ids': [row['id'] for row in meta['dimensionList'] if row['id'] in DIMENSIONS],
         'compatible_metric_ids': [row['id'] for row in meta['indexList'] if row['id'] in METRICS],
         'available_filters': available_filters, 'errors': errors,

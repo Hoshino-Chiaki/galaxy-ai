@@ -24,7 +24,7 @@
   border: 1.5px solid var(--border-strong);
   border-radius: 9px;
   padding: 7px 10px;
-  color-scheme: light;
+  color-scheme: inherit;
   min-width: 0;
 }
 .usage-source { display: flex; align-items: center; margin-left: auto; position: relative; }
@@ -37,7 +37,7 @@
   border-radius: 9px;
   color: var(--text-primary);
   padding: 8px 34px 8px 13px;
-  color-scheme: light;
+  color-scheme: inherit;
   cursor: pointer;
 }
 .usage-source svg { pointer-events: none; position: absolute; right: 11px; color: var(--text-muted); }

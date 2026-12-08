@@ -54,14 +54,14 @@
 }
 .schedule-empty h2 { font-size: var(--text-lg); font-weight: 650; color: var(--text-primary); margin: 0; }
 .schedule-empty p { font-size: var(--text-sm); color: var(--text-secondary); margin: 0; text-align: center; line-height: 1.7; }
-.schedule-modal-backdrop { position: fixed; inset: 0; z-index: 90; background: rgba(27, 21, 56, 0.42); backdrop-filter: blur(5px); display: grid; place-items: center; padding: 24px; }
+.schedule-modal-backdrop { position: fixed; inset: 0; z-index: 90; background: var(--bg-backdrop); backdrop-filter: blur(5px); display: grid; place-items: center; padding: 24px; }
 .schedule-modal { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 18px; padding: 26px; max-width: 440px; width: 100%; position: relative; box-shadow: var(--shadow-lg); }
 .schedule-modal h2 { font-size: 19px; font-weight: 650; color: var(--text-primary); margin: 0 0 12px; }
 .schedule-modal p { font-size: var(--text-md); font-weight: 600; color: var(--text-primary); overflow-wrap: anywhere; }
 .schedule-modal small { color: var(--text-secondary); line-height: 1.7; font-size: var(--text-sm); display: block; }
 .schedule-modal > div { display: flex; gap: 10px; justify-content: flex-end; margin-top: 22px; }
 .schedule-modal-close { position: absolute; right: 14px; top: 14px; background: transparent; border: 0; color: var(--text-muted); }
-.schedule-delete-confirm { display: inline-flex; align-items: center; gap: 7px; border: 0; background: var(--color-danger); color: #FFFFFF; font-size: var(--text-sm); font-weight: 600; border-radius: 9px; padding: 9px 15px; }
+.schedule-delete-confirm { display: inline-flex; align-items: center; gap: 7px; border: 0; background: var(--color-danger-bg); color: #FFFFFF; font-size: var(--text-sm); font-weight: 600; border-radius: 9px; padding: 9px 15px; }
 .schedule-linked { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; border: 1px solid var(--brand-purple-border); border-radius: 12px; background: var(--brand-purple-soft); padding: 11px 14px; color: var(--text-primary); font-size: var(--text-sm); }
 .schedule-linked > div { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
 .schedule-linked strong { font-size: var(--text-base); font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

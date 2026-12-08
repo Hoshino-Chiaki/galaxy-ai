@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type UIEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type FormEvent, type KeyboardEvent, type UIEvent } from 'react'
 import { ArrowUp, ArrowUpRight, BarChart3, BrainCircuit, Building2, CalendarClock, Check, ChevronDown, Download, File, FileSpreadsheet, History, Layers, Link2, ListChecks, LoaderCircle, Lock, Plus, Sparkles, Square, SquarePen, SquareTerminal, Trash2, UserRound, Users, X, Zap } from 'lucide-react'
 import { service } from './service'
 import MarkdownMessage from './components/MarkdownMessage'
@@ -7,16 +7,27 @@ import ClarificationPanel from './components/ClarificationPanel'
 import VerificationDialog from './components/VerificationDialog'
 import UploadRequestCard from './components/UploadRequestCard'
 import ChatAttachmentCard from './components/ChatAttachment'
+import ChatModelPicker, { type ChatModel } from './components/ChatModelPicker'
 import { ExecutionDetailModal } from './components/ExecutionStatus'
 import { detectSkillMention, groupEnabledSkills, normalizeActivationSource, normalizeSkillScope, removeMentionRange, type SkillMentionTrigger } from './components/skillMention'
+import { ComposerVoiceButton } from './components/ComposerVoiceBar'
+import { appendSpeechDraft } from './components/speechCapture'
+import { useVoiceInput, type VoiceCommitMeta } from './components/useVoiceInput'
 import type { ScheduleTask, ScheduleIntent } from './components/TaskSchedule'
+import type { WorkspaceNotice } from './components/taskCompletion'
 import './components/schedule.css'
 
 type ConversationIntent = { nonce: string; conversationId: string }
-type Props = { user: CurrentUser; error: string; active: boolean; scheduleIntent?: ScheduleIntent | null; conversationIntent?: ConversationIntent | null }
-type Availability = { available: boolean; name: string | null; model: string | null; thinking_controls?: boolean }
+type Props = { user: CurrentUser; error: string; active: boolean; signingOut?: boolean; scheduleIntent?: ScheduleIntent | null; conversationIntent?: ConversationIntent | null; onOpenRequest: (id: string) => void; onNotice: (notice: WorkspaceNotice) => void; onDismissNotice: (key: string) => void }
+type Availability = { available: boolean; name: string | null; model: string | null; thinking_controls?: boolean
+  default_provider_id?: string | null; providers?: ChatModel[] }
 type Effort = 'low' | 'high' | 'max'
 type ThinkingPreferences = { thinking: boolean; effort: Effort }
+
+function sentRequests(events: ToolEvent[] = []) {
+  return events.filter(event => event.status === 'success' && event.command === 'galaxy-cli collaboration request-create'
+    && event.result.sent && event.result.open_conversation !== false && typeof event.result.conversation_id === 'string')
+}
 
 const quickPrompts = [
   { icon: BarChart3, tone: 'blue', title: '洞察门店经营', desc: '汇总今日各门店销售与重点建议', prompt: '小挚，帮我看一下今天各门店的经营情况，并给出重点行动建议。' },
@@ -32,19 +43,29 @@ function readThinkingPreferences(key: string): ThinkingPreferences {
   } catch { return { thinking: true, effort: 'high' } }
 }
 
-export default function AiWorkspace({ user, error, active, scheduleIntent, conversationIntent }: Props) {
+function readModelPreference(key: string): string | null {
+  try { return localStorage.getItem(key) } catch { return null }
+}
+
+export default function AiWorkspace({ user, error, active, signingOut = false, scheduleIntent, conversationIntent, onOpenRequest, onNotice, onDismissNotice }: Props) {
   const [linkedTask, setLinkedTask] = useState<ScheduleTask | null>(null)
   const consumedIntent = useRef('')
   const consumedConversationIntent = useRef('')
   const [draft, setDraft] = useState('')
+  const draftRef = useRef(draft)
+  draftRef.current = draft
   const [notice, setNotice] = useState('')
   const [historyOpen, setHistoryOpen] = useState(false)
   const [history, setHistory] = useState<ConversationSummary[]>([])
   const [historyLoading, setHistoryLoading] = useState(false)
   const [conversationLoading, setConversationLoading] = useState<string | null>(null)
+  const conversationLoadingRef = useRef(conversationLoading)
+  conversationLoadingRef.current = conversationLoading
   const conversationLoadRef = useRef(0)
   const [conversation, setConversation] = useState<Conversation | null>(null)
   const [availability, setAvailability] = useState<Availability | null>(null)
+  const modelPreferenceKey = 'galaxy.chat-model.v1.' + user.workspace_id + '.' + user.id
+  const [preferredModelId, setPreferredModelId] = useState(() => readModelPreference(modelPreferenceKey))
   const [revealingMessageId, setRevealingMessageId] = useState<string | null>(null)
   const [pending, setPending] = useState<string | null>(null)
   const [pendingProgress, setPendingProgress] = useState<ChatProgress | null>(null)
@@ -52,12 +73,21 @@ export default function AiWorkspace({ user, error, active, scheduleIntent, conve
   const [uploading, setUploading] = useState(false)
   const uploadingRef = useRef(false)
   const [attachments, setAttachments] = useState<ChatAttachment[]>([])
+  const attachmentsRef = useRef(attachments)
+  attachmentsRef.current = attachments
   const [pendingFiles, setPendingFiles] = useState<ChatAttachment[]>([])
+  const [pendingSkills, setPendingSkills] = useState<MessageSelectedSkill[]>([])
+  const [dropActive, setDropActive] = useState(false)
+  const dragDepthRef = useRef(0)
   const [uploadProgress, setUploadProgress] = useState<UploadProgress | null>(null)
   const [availableSkills, setAvailableSkills] = useState<SkillRecord[]>([])
   const [skillsLoading, setSkillsLoading] = useState(false)
   const [skillPickerOpen, setSkillPickerOpen] = useState(false)
   const [selectedSkillIds, setSelectedSkillIds] = useState<string[]>([])
+  const selectedSkillIdsRef = useRef(selectedSkillIds)
+  selectedSkillIdsRef.current = selectedSkillIds
+  const [voiceSending, setVoiceSending] = useState(false)
+  const voiceSendingRef = useRef(false)
   const [mentionTrigger, setMentionTrigger] = useState<SkillMentionTrigger | null>(null)
   const [mentionActiveIndex, setMentionActiveIndex] = useState(0)
   const dismissedMentionStartRef = useRef<number | null>(null)
@@ -119,7 +149,66 @@ export default function AiWorkspace({ user, error, active, scheduleIntent, conve
   }, [conversation])
   const isSkillReadonly = Boolean(conversation?.skill_readonly) || activeSkills.length > 0
   const hasSharedActiveSkill = activeSkills.some(item => normalizeSkillScope(item.scope) === 'shared')
-  const isKimiK3 = Boolean(availability?.model?.toLowerCase().startsWith('kimi-k3'))
+  const models = availability?.providers ?? []
+  const selectedModel = models.find(item => item.id === preferredModelId)
+    ?? models.find(item => item.id === availability?.default_provider_id) ?? models[0]
+  const modelName = selectedModel?.name ?? availability?.name
+  const hasThinkingControls = selectedModel?.thinking_controls ?? availability?.thinking_controls
+  const isKimiK3 = Boolean((selectedModel?.model ?? availability?.model)?.toLowerCase().startsWith('kimi-k3'))
+  const conversationKey = conversation?.id ?? '__new__'
+  const conversationKeyRef = useRef(conversationKey)
+  conversationKeyRef.current = conversationKey
+  const activeRef = useRef(active)
+  activeRef.current = active
+  const signingOutRef = useRef(signingOut)
+  signingOutRef.current = signingOut
+  const voiceDisabled = busy || uploading || !!conversationLoading || signingOut
+
+  const handleVoiceCommit = useCallback((recognizedText: string, meta: VoiceCommitMeta) => {
+    const preview = appendSpeechDraft(draftRef.current, recognizedText)
+    setDraft(previous => appendSpeechDraft(previous, recognizedText).value)
+    setMentionTrigger(null)
+    dismissedMentionStartRef.current = null
+    if (preview.truncated) {
+      setNotice('输入框最多支持 4000 字，超出部分已自动截断。')
+    } else if (meta.reachedMaxDuration) {
+      setNotice('已达到 120 秒单次语音上限，转写结果已填入输入框。')
+    } else if (meta.disconnected) {
+      setNotice('麦克风连接已断开，已将已识别内容填入输入框。')
+    } else {
+      setNotice('')
+    }
+    requestAnimationFrame(() => {
+      const element = editor.current
+      if (!element) return
+      element.focus()
+      const end = element.value.length
+      element.setSelectionRange(end, end)
+    })
+  }, [])
+
+  const handleVoiceNotice = useCallback((message: string) => {
+    if (alive.current) setNotice(message)
+  }, [])
+
+  const voice = useVoiceInput({
+    active,
+    disabled: voiceDisabled,
+    signingOut,
+    conversationKey,
+    onCommit: handleVoiceCommit,
+    onNotice: handleVoiceNotice,
+  })
+  const handleVoiceStart = useCallback(() => {
+    setMentionTrigger(null)
+    voice.start()
+    requestAnimationFrame(() => editor.current?.focus())
+  }, [voice.start])
+  const isVoiceTranscribing = voice.phase === 'listening' || voice.phase === 'stopping'
+  const editorValue = isVoiceTranscribing ? appendSpeechDraft(draft, voice.liveText).value : draft
+  const hasVoiceLiveText = voice.phase === 'listening' && voice.liveText.trim().length > 0
+  const canSubmit = Boolean(draft.trim() || attachments.length || hasVoiceLiveText)
+  const sendDisabled = !canSubmit || uploading || !!conversationLoading || voiceSending || voice.phase === 'stopping'
 
   useEffect(() => {
     try { localStorage.setItem(preferenceKey, JSON.stringify(thinkingPreferences)) } catch { /* Use in-memory settings if storage is unavailable. */ }
@@ -128,6 +217,7 @@ export default function AiWorkspace({ user, error, active, scheduleIntent, conve
   useEffect(() => {
     if (!active || !scheduleIntent || consumedIntent.current === scheduleIntent.nonce || busy || uploading || conversationLoading) return
     consumedIntent.current = scheduleIntent.nonce
+    voice.invalidateContext()
     setLinkedTask(scheduleIntent.task || null)
     setDraft(''); setAttachments([]); setFailure(null); setNotice(''); setHistoryOpen(false)
     if (scheduleIntent.conversationId) { void openConversation(scheduleIntent.conversationId); return }
@@ -161,13 +251,36 @@ export default function AiWorkspace({ user, error, active, scheduleIntent, conve
     if (uploadingRef.current) setUploadProgress(value)
   }), [])
 
-  async function attachFiles() {
+  async function attachFiles(droppedFiles?: File[]) {
     if (busyRef.current || uploadingRef.current || conversationLoading) return
+    if (droppedFiles) {
+      if (!user.permissions.includes('task:upload') || !droppedFiles.length) return
+    }
+    voice.invalidateContext()
     uploadingRef.current = true; setUploading(true); setUploadProgress(null); setNotice('')
     try {
-      const result = await service<{ files: ChatAttachment[]; failures: { filename: string; message: string }[]; canceled?: boolean }>('storage.upload')
+      let result: { files: ChatAttachment[]; failures: { filename: string; message: string }[]; canceled?: boolean }
+      if (droppedFiles) {
+        const uploadDropped = window.desktop?.service.uploadDroppedFiles
+        if (!uploadDropped) throw new Error('当前环境不支持拖拽上传文件。')
+        const raw = await uploadDropped(droppedFiles)
+        if (!raw.ok) throw new Error(raw.message || '文件上传失败')
+        result = raw.data
+      } else {
+        result = await service<{ files: ChatAttachment[]; failures: { filename: string; message: string }[]; canceled?: boolean }>('storage.upload')
+      }
       if (alive.current && !result.canceled) {
-        setAttachments(previous => [...previous, ...result.files])
+        setAttachments(previous => {
+          const seen = new Set(previous.map(item => item.id))
+          const next = [...previous]
+          for (const file of result.files) {
+            if (!seen.has(file.id)) {
+              seen.add(file.id)
+              next.push(file)
+            }
+          }
+          return next
+        })
         if (result.failures.length) setNotice(result.failures.map(file => `${file.filename}：${file.message}`).join('\n'))
       }
     } catch (reason) { if (alive.current) setNotice((reason as Error).message) }
@@ -175,6 +288,55 @@ export default function AiWorkspace({ user, error, active, scheduleIntent, conve
       uploadingRef.current = false
       if (alive.current) { setUploading(false); setUploadProgress(null); focusEditor() }
     }
+  }
+
+  function hasFilesDrag(event: DragEvent<HTMLFormElement>) {
+    return Array.from(event.dataTransfer?.types ?? []).includes('Files')
+  }
+
+  function onComposerDragEnter(event: DragEvent<HTMLFormElement>) {
+    if (!hasFilesDrag(event)) return
+    event.preventDefault()
+    if (busyRef.current || uploadingRef.current || !!conversationLoading || !user.permissions.includes('task:upload')) {
+      event.dataTransfer.dropEffect = 'none'
+      return
+    }
+    dragDepthRef.current += 1
+    setDropActive(true)
+  }
+
+  function onComposerDragOver(event: DragEvent<HTMLFormElement>) {
+    if (!hasFilesDrag(event)) return
+    event.preventDefault()
+    if (busyRef.current || uploadingRef.current || !!conversationLoading || !user.permissions.includes('task:upload')) {
+      event.dataTransfer.dropEffect = 'none'
+      if (dropActive) setDropActive(false)
+      return
+    }
+    event.dataTransfer.dropEffect = 'copy'
+    if (!dropActive) setDropActive(true)
+  }
+
+  function onComposerDragLeave(event: DragEvent<HTMLFormElement>) {
+    if (!hasFilesDrag(event)) return
+    event.preventDefault()
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
+    if (dragDepthRef.current === 0) setDropActive(false)
+  }
+
+  function onComposerDrop(event: DragEvent<HTMLFormElement>) {
+    if (!hasFilesDrag(event)) return
+    event.preventDefault()
+    dragDepthRef.current = 0
+    setDropActive(false)
+    if (busyRef.current || uploadingRef.current || !!conversationLoading) return
+    if (!user.permissions.includes('task:upload')) {
+      setNotice('当前账号没有上传文件权限。')
+      return
+    }
+    const dropped = Array.from(event.dataTransfer?.files ?? [])
+    if (!dropped.length) return
+    void attachFiles(dropped)
   }
 
   useEffect(() => {
@@ -200,11 +362,11 @@ export default function AiWorkspace({ user, error, active, scheduleIntent, conve
     let timer: ReturnType<typeof setTimeout>
     async function restore() {
       try {
-        const value = await service<{ jobs: { request_id: string; message: string }[] }>('chat.jobs')
+        const value = await service<{ jobs: { request_id: string; message: string; selected_skills?: MessageSelectedSkill[] }[] }>('chat.jobs')
         if (cancelled) return
         recoveryChecked.current = true
         const job = value.jobs[0]
-        if (job && !busyRef.current && !editor.current?.value) void submitText(job.message || '恢复上一项任务', undefined, [], job.request_id)
+        if (job && !busyRef.current && !editor.current?.value) void submitText(job.message || '恢复上一项任务', undefined, [], job.request_id, [], job.selected_skills)
       } catch { if (!cancelled) timer = setTimeout(() => { void restore() }, 3000) }
     }
     void restore()
@@ -213,11 +375,15 @@ export default function AiWorkspace({ user, error, active, scheduleIntent, conve
 
   useEffect(() => {
     if (!active) return
-    setAvailability(null)
     let valid = true
     void service<Availability>('chat.status').then(value => { if (valid) setAvailability(value) }).catch(() => {})
     return () => { valid = false }
   }, [active])
+
+  function selectModel(id: string) {
+    setPreferredModelId(id)
+    try { localStorage.setItem(modelPreferenceKey, id) } catch { /* Retain the choice for this session. */ }
+  }
 
   const loadSkills = useCallback(async () => {
     setSkillsLoading(true)
@@ -273,7 +439,7 @@ export default function AiWorkspace({ user, error, active, scheduleIntent, conve
   }
 
   function syncMentionTrigger(text: string, caret: number | null) {
-    if (isComposingRef.current || caret == null) return
+    if (isVoiceTranscribing || isComposingRef.current || caret == null) return
     const next = detectSkillMention(text, caret)
     if (!next) {
       dismissedMentionStartRef.current = null
@@ -325,7 +491,8 @@ export default function AiWorkspace({ user, error, active, scheduleIntent, conve
     if (!element) return
     element.style.height = '0px'
     element.style.height = Math.min(Math.max(element.scrollHeight, 30), 144) + 'px'
-  }, [draft, hasMessages])
+    if (isVoiceTranscribing) element.scrollTop = element.scrollHeight
+  }, [editorValue, hasMessages, isVoiceTranscribing])
 
   useLayoutEffect(() => {
     followEnabled.current = true
@@ -373,11 +540,13 @@ export default function AiWorkspace({ user, error, active, scheduleIntent, conve
   function focusEditor() { requestAnimationFrame(() => editor.current?.focus()) }
   function newConversation() {
     if (busyRef.current || uploadingRef.current || conversationLoading) return
+    voice.invalidateContext()
     setLinkedTask(null); setAttachments([]); setSelectedSkillIds([]); setSkillPickerOpen(false); setMentionTrigger(null); dismissedMentionStartRef.current = null; setRevealingMessageId(null); setConversation(null); setDraft(''); setNotice(''); setFailure(null); setHistoryOpen(false); focusEditor()
   }
 
   async function openConversation(id: string, options?: { preserveCurrent?: boolean }) {
     if (busyRef.current || uploadingRef.current || (!options?.preserveCurrent && conversationLoading)) return
+    voice.invalidateContext()
     const sequence = ++conversationLoadRef.current
     setRevealingMessageId(null); setConversationLoading(id); setFailure(null); setNotice('')
     if (!options?.preserveCurrent) setConversation(null)
@@ -403,38 +572,118 @@ export default function AiWorkspace({ user, error, active, scheduleIntent, conve
     } catch (reason) { if (alive.current) setNotice((reason as Error).message) }
   }
 
+  async function stopVoiceAndSend() {
+    if (busyRef.current || uploadingRef.current || conversationLoadingRef.current || voiceSendingRef.current) return
+    const originConversationKey = conversationKeyRef.current
+    voiceSendingRef.current = true
+    setVoiceSending(true)
+    let pendingSend: { text: string; files: ChatAttachment[]; skillIds: string[] } | null = null
+    try {
+      const outcome = await voice.stopForSend()
+      if (
+        !alive.current ||
+        !activeRef.current ||
+        signingOutRef.current ||
+        busyRef.current ||
+        uploadingRef.current ||
+        conversationLoadingRef.current ||
+        conversationKeyRef.current !== originConversationKey
+      ) {
+        return
+      }
+      if (outcome.status === 'aborted' || outcome.status === 'error') {
+        return
+      }
+
+      const currentDraft = draftRef.current
+      const currentAttachments = attachmentsRef.current
+      const currentSkillIds = selectedSkillIdsRef.current
+
+      if (outcome.status === 'empty') {
+        const fallbackText = currentDraft.trim() || (currentAttachments.length ? '请读取并分析这些附件。' : '')
+        if (!fallbackText) {
+          setNotice('未识别到语音内容，请靠近麦克风后重试。')
+          focusEditor()
+          return
+        }
+        pendingSend = { text: fallbackText, files: currentAttachments, skillIds: currentSkillIds }
+      } else {
+        const merged = appendSpeechDraft(currentDraft, outcome.text)
+        const messageToSend = merged.value.trim() || (currentAttachments.length ? '请读取并分析这些附件。' : '')
+        if (!messageToSend) {
+          setNotice('未识别到语音内容，请靠近麦克风后重试。')
+          focusEditor()
+          return
+        }
+        setDraft(merged.value)
+        pendingSend = { text: messageToSend, files: currentAttachments, skillIds: currentSkillIds }
+      }
+    } finally {
+      voiceSendingRef.current = false
+      if (alive.current) setVoiceSending(false)
+    }
+
+    if (pendingSend) {
+      await submitText(pendingSend.text, undefined, pendingSend.files, undefined, pendingSend.skillIds)
+    }
+  }
+
   async function send(event: FormEvent) {
     event.preventDefault()
+    if (busyRef.current || uploadingRef.current || conversationLoadingRef.current || voiceSendingRef.current) return
+    if (voice.phase === 'stopping') return
+    if (hasVoiceLiveText) {
+      await stopVoiceAndSend()
+      return
+    }
     await submitText(draft.trim() || (attachments.length ? '请读取并分析这些附件。' : ''), undefined, attachments, undefined, selectedSkillIds)
   }
 
-  async function submitText(text: string, uploadId?: string, files: ChatAttachment[] = [], resumeRequestId?: string, skillIds: string[] = []) {
+  async function submitText(text: string, uploadId?: string, files: ChatAttachment[] = [], resumeRequestId?: string, skillIds: string[] = [], resumedSkills?: MessageSelectedSkill[]) {
     if (!text.trim() || busyRef.current || uploadingRef.current) return
-    if (!resumeRequestId && availability?.available === false) {
+    voice.invalidateContext()
+    const discussionShortcut = enabledSkills.some(item => item.activated_as_shortcut && skillIds.includes(item.id))
+    if (!resumeRequestId && preferredModelId && !availability && !discussionShortcut) {
+      setNotice('正在读取模型列表，请稍后发送。')
+      return
+    }
+    if (!resumeRequestId && availability?.available === false && !discussionShortcut) {
       setNotice(user.permissions.includes('ai:configure') ? '请先在 AI 设置中添加并启用 AI 连接。' : 'AI 尚未配置，请联系管理员。')
       return
     }
     const original = text
     const validSkillIds = Array.from(new Set(skillIds.filter(id => enabledSkills.some(item => item.id === id)))).slice(0, 8)
+    const snapshotSkills: MessageSelectedSkill[] = resumeRequestId
+      ? (resumedSkills ? resumedSkills.map(skill => ({ id: skill.id, name: skill.name, display_name: skill.display_name })) : [])
+      : validSkillIds
+          .map(id => enabledSkills.find(item => item.id === id))
+          .filter((item): item is SkillRecord => Boolean(item))
+          .map(item => ({ id: item.id, name: item.name, display_name: item.display_name }))
     const requestId = resumeRequestId || crypto.randomUUID()
     request.current = { id: requestId, stopping: false, startedAt: performance.now() }
     busyRef.current = true
-    setRevealingMessageId(null); setPendingProgress(null); setBusy(true); setStopping(false); setNotice(''); setFailure(null); setPending(original.trim()); setPendingFiles(files); setAttachments([]); setSelectedSkillIds([]); setSkillPickerOpen(false); setMentionTrigger(null); dismissedMentionStartRef.current = null; setDraft(''); setHistoryOpen(false)
+    setRevealingMessageId(null); setPendingProgress(null); setBusy(true); setStopping(false); setNotice(''); setFailure(null); setPending(original.trim()); setPendingFiles(files); setPendingSkills(snapshotSkills); setAttachments([]); setSelectedSkillIds([]); setSkillPickerOpen(false); setMentionTrigger(null); dismissedMentionStartRef.current = null; setDraft(''); setHistoryOpen(false)
     window.dispatchEvent(new Event('galaxy-executions-refresh'))
     try {
       const result = await service<{ conversation: Conversation; interrupted?: boolean }>(resumeRequestId ? 'chat.resume' : 'chat.send', resumeRequestId ? { request_id: requestId } : {
         interactive_questions: true, verification_inputs: true, message: original.trim(), conversation_id: conversation?.id ?? null, request_id: requestId,
+        ...(selectedModel ? { provider_id: selectedModel.id } : {}),
         ...(uploadId ? { upload_id: uploadId } : {}),
         ...(files.length ? { file_ids: files.map(file => file.id) } : {}),
         ...(validSkillIds.length ? { skill_ids: validSkillIds } : {}),
         ...(linkedTask ? { schedule_task_id: linkedTask.id } : {}),
-        ...(availability?.thinking_controls
+        ...(hasThinkingControls
           ? { thinking: thinkingPreferences.thinking, reasoning_effort: thinkingPreferences.effort }
           : isKimiK3
             ? { reasoning_effort: thinkingPreferences.effort }
             : {}),
       })
       if (alive.current) { setLinkedTask(null); setRevealingMessageId(result.conversation.messages.filter(item => item.role === 'assistant').at(-1)?.id ?? null); setConversation(result.conversation); window.dispatchEvent(new Event('galaxy-usage-updated')); window.dispatchEvent(new Event('galaxy-executions-refresh')); setNotice(result.interrupted ? '已打断' : ''); void loadHistory().catch(() => {}) }
+      if (alive.current && activeRef.current && user.permissions.includes('collaboration:read')) {
+        const response = result.conversation.messages.filter(item => item.role === 'assistant').at(-1)
+        const conversationId = response?.collaboration_open?.conversation_id ?? sentRequests(response?.tool_events).at(-1)?.result.conversation_id
+        if (conversationId) onOpenRequest(conversationId)
+      }
       if (alive.current) void service('chat.ack', { request_id: requestId }).catch(() => {})
     } catch (reason) {
       if (alive.current) setFailure({ question: original.trim(), message: (reason as Error).message, uploadId, files, skillIds: validSkillIds })
@@ -442,7 +691,7 @@ export default function AiWorkspace({ user, error, active, scheduleIntent, conve
     } finally {
       busyRef.current = false
       if (request.current?.id === requestId) request.current = null
-      if (alive.current) { setBusy(false); setConnectionPaused(false); setStopping(false); setPending(null); setPendingFiles([]); focusEditor() }
+      if (alive.current) { setBusy(false); setConnectionPaused(false); setStopping(false); setPending(null); setPendingFiles([]); setPendingSkills([]); focusEditor() }
     }
   }
 
@@ -488,15 +737,26 @@ export default function AiWorkspace({ user, error, active, scheduleIntent, conve
         return
       }
     }
-    if (event.key !== 'Enter' || event.shiftKey) return
+    if (event.key !== 'Enter' || event.shiftKey || event.repeat) return
     event.preventDefault()
-    if (!draft.trim() && !attachments.length) return
+    if (!canSubmit || voiceSending || voice.phase === 'stopping' || busy || uploading || !!conversationLoading) return
     event.currentTarget.form?.requestSubmit()
   }
 
   const interaction = busy && !stopping ? pendingProgress?.interaction : null
   const verification = interaction?.kind === 'verification' ? interaction : null
   const clarification = interaction && interaction.kind !== 'verification' ? interaction : null
+  const interactionId = interaction?.id
+  const awaitingVerification = Boolean(verification)
+  useEffect(() => {
+    if (!interactionId) return
+    const dedupeKey = `ai-input:${interactionId}`
+    onNotice({ dedupeKey, destination: 'ai', conversationId: '', needsReview: true,
+      title: awaitingVerification ? 'AI 等待验证码' : 'AI 等待你确认',
+      body: awaitingVerification ? '点击返回对话输入验证码。' : '点击返回对话查看并回答问题。' })
+    return () => onDismissNotice(dedupeKey)
+  }, [interactionId, awaitingVerification, onNotice, onDismissNotice])
+
   async function answerVerification(code?: string) {
     const current = request.current
     if (!current || !verification) throw new Error('当前验证已结束。')
@@ -512,7 +772,7 @@ export default function AiWorkspace({ user, error, active, scheduleIntent, conve
   const composer = <div className="composer-block">
     {verification && <VerificationDialog key={verification.id} request={verification} onSubmit={code => answerVerification(code)} onCancel={() => answerVerification()} />}
     {linkedTask && <div className="schedule-linked" aria-label="关联任务"><CalendarClock size={18} /><div><strong>{linkedTask.name}</strong><span>修改触发时间 · 当前：{linkedTask.time_description}</span><code>{linkedTask.id}</code></div><button type="button" aria-label="取消关联任务" disabled={busy} onClick={() => setLinkedTask(null)}><X size={15} /></button></div>}
-    {clarification ? <ClarificationPanel key={clarification.id} request={clarification} stopping={stopping} onSubmit={answerClarification} onCancel={() => { void stopReply() }} /> : <form className={'chat-composer' + (busy ? ' is-busy' : '')} onSubmit={send} aria-busy={busy}>
+    {clarification ? <ClarificationPanel key={clarification.id} request={clarification} stopping={stopping} onSubmit={answerClarification} onCancel={() => { void stopReply() }} /> : <form className={'chat-composer' + (busy ? ' is-busy' : '') + (dropActive ? ' is-drop-active' : '')} onSubmit={send} onDragEnter={onComposerDragEnter} onDragOver={onComposerDragOver} onDragLeave={onComposerDragLeave} onDrop={onComposerDrop} aria-busy={busy}>
       {!!selectedSkills.length && (
         <div className="composer-skills" aria-label="本次待发送技能">
           {selectedSkills.map(skill => {
@@ -608,16 +868,18 @@ export default function AiWorkspace({ user, error, active, scheduleIntent, conve
       <label className="sr-only" htmlFor="chat-message">消息</label>
       <span className="sr-only" id="composer-hint">Enter 发送，Shift + Enter 换行，输入 @ 选择已启用技能</span>
       <textarea ref={editor} id="chat-message" name="message" placeholder={linkedTask ? '输入新的执行时间，例如：每周五下午六点' : '小挚，帮我看一下今天各门店的经营情况…（输入 @ 可选用技能，按 Enter 发送）'} rows={1} maxLength={4000}
-        value={draft} disabled={busy || uploading}
+        value={editorValue} readOnly={isVoiceTranscribing} disabled={busy || uploading || voiceSending}
         onCompositionStart={() => { isComposingRef.current = true }}
         onCompositionEnd={event => {
           isComposingRef.current = false
           syncMentionTrigger(event.currentTarget.value, event.currentTarget.selectionStart)
         }}
         onChange={event => {
+          if (isVoiceTranscribing) return
           const nextValue = event.target.value
           setDraft(nextValue)
           setNotice('')
+          if (voice.phase === 'error') voice.dismissError()
           syncMentionTrigger(nextValue, event.target.selectionStart)
         }}
         onClick={event => syncMentionTrigger(event.currentTarget.value, event.currentTarget.selectionStart)}
@@ -631,7 +893,18 @@ export default function AiWorkspace({ user, error, active, scheduleIntent, conve
         aria-describedby="composer-hint" />
       <div className="composer-toolbar">
         <div className="composer-settings">
-          {user.permissions.includes('task:upload') && user.permissions.includes('file:read') && <button type="button" className="composer-add-file" disabled={busy || uploading || !!conversationLoading} aria-label="上传附件" title="上传文件到本人的 AI 文件存储" onClick={() => { void attachFiles() }}><Plus size={16} strokeWidth={2} /><span>上传文件</span></button>}
+          {user.permissions.includes('task:upload') && user.permissions.includes('file:read') && <button type="button" className="composer-add-file" disabled={busy || uploading || !!conversationLoading} aria-label="上传附件" title="上传文件到本人的 AI 文件存储" onClick={() => void attachFiles()}><Plus size={16} strokeWidth={2} /><span>上传文件</span></button>}
+          {voice.supported ? (
+            <ComposerVoiceButton
+              phase={voice.phase}
+              progress={voice.progress}
+              statusMessage={voice.statusMessage}
+              disabled={voiceDisabled}
+              onStart={handleVoiceStart}
+              onStop={voice.stop}
+              onCancel={voice.cancel}
+            />
+          ) : null}
           <div className="composer-skill-picker-wrap" ref={skillPickerRef}>
             <button
               type="button"
@@ -714,8 +987,9 @@ export default function AiWorkspace({ user, error, active, scheduleIntent, conve
               </div>
             )}
           </div>
-          <span className="composer-mode"><Sparkles size={14} strokeWidth={1.7} />{availability?.name || '小挚助手'}</span>
-          {availability?.thinking_controls && <div className={'thinking-control' + (thinkingPreferences.thinking ? ' enabled' : '')}>
+          <ChatModelPicker name={modelName || '小挚助手'} models={models} selectedId={selectedModel?.id}
+            busy={busy || voiceSending || signingOut || !active} onSelect={selectModel} />
+          {hasThinkingControls && <div className={'thinking-control' + (thinkingPreferences.thinking ? ' enabled' : '')}>
             <button type="button" role="switch" aria-label="深度思考" aria-checked={thinkingPreferences.thinking} className={'thinking-toggle' + (thinkingPreferences.thinking ? ' enabled' : '')} disabled={busy}
               onClick={() => setThinkingPreferences(value => ({ ...value, thinking: !value.thinking }))}><BrainCircuit size={14} /><span>深度思考</span><i aria-hidden="true" /></button>
             {thinkingPreferences.thinking && <div className="thinking-effort-group" role="radiogroup" aria-label="思考强度">
@@ -727,7 +1001,7 @@ export default function AiWorkspace({ user, error, active, scheduleIntent, conve
               ))}
             </div>}
           </div>}
-          {!availability?.thinking_controls && isKimiK3 && <div className="thinking-control enabled" aria-label="Kimi 深度思考强度">
+          {!hasThinkingControls && isKimiK3 && <div className="thinking-control enabled" aria-label="Kimi 深度思考强度">
             <span className="thinking-fixed-label"><BrainCircuit size={14} /><span>深度思考</span></span>
             <div className="thinking-effort-group" role="radiogroup" aria-label="思考强度">
               {([['low', '简'], ['high', '标准'], ['max', '深度']] as const).map(([level, label]) => (
@@ -740,16 +1014,16 @@ export default function AiWorkspace({ user, error, active, scheduleIntent, conve
           </div>}
         </div>
         <div className="composer-actions">
-          {draft.length > 3600 && <span className="character-count">{draft.length}/4000</span>}
+          {editorValue.length > 3600 && <span className="character-count">{editorValue.length}/4000</span>}
           {busy ? <button type="button" className="send-message stop-message" aria-label="停止回复" title="停止回复" disabled={stopping} onClick={() => { void stopReply() }}>
             {stopping ? <LoaderCircle className="spin" size={17} /> : <Square size={14} fill="currentColor" strokeWidth={1.6} />}
-          </button> : <button type="submit" className="send-message" aria-label="发送消息" title="发送消息" disabled={(!draft.trim() && !attachments.length) || uploading}>
-            <ArrowUp size={19} strokeWidth={2.2} />
+          </button> : <button type="submit" className="send-message" aria-label={voiceSending ? '正在完成转写并发送' : hasVoiceLiveText ? '停止语音并发送消息' : '发送消息'} title={voiceSending ? '正在完成转写并发送…' : hasVoiceLiveText ? '停止语音并直接发送' : '发送消息'} disabled={sendDisabled}>
+            {voiceSending ? <LoaderCircle className="spin" size={17} /> : <ArrowUp size={19} strokeWidth={2.2} />}
           </button>}
         </div>
       </div>
     </form>}
-    <div className="chat-notice" role="status" aria-live="polite">{error || notice}</div>
+    <div className="chat-notice" role="status" aria-live="polite">{error || notice || (voice.phase === 'error' ? voice.errorMessage : '')}</div>
   </div>
 
   function messageRow(message: ChatMessage) {
@@ -759,6 +1033,7 @@ export default function AiWorkspace({ user, error, active, scheduleIntent, conve
     return <article key={message.id} className={'chat-message ' + (assistant ? 'assistant' : 'user')}>
       <span className="message-avatar">{assistant ? <img src="./brand/assistant-avatar.png" alt="小挚头像" /> : user.avatar ? <img src={user.avatar} alt="你的头像" /> : <UserRound size={17} strokeWidth={1.7} />}</span>
       <div className="message-body"><span className="message-author">{assistant ? '小挚' : '我'}
+        {assistant && message.provider_name && <span className="message-model-name">{message.provider_name}</span>}
         {assistant && message.elapsed_ms != null && <span className="message-duration">用时 {formatDuration(message.elapsed_ms)}</span>}</span>
         {assistant && (reasoning || tools.length > 0) && <details className="reasoning-disclosure message-process">
           <summary><BrainCircuit size={14} strokeWidth={1.7} /><span>{reasoning ? '思考过程' : '执行过程'}</span>
@@ -780,6 +1055,16 @@ export default function AiWorkspace({ user, error, active, scheduleIntent, conve
           </div>
         </details>}
         {assistant ? <MarkdownMessage content={message.content} progressive={message.id === revealingMessageId} onRevealProgress={followReply} /> : <div className="message-text">{message.content}</div>}
+        {!assistant && !!message.selected_skills?.length && (
+          <div className="message-selected-skills" aria-label="本次选用的技能">
+            {message.selected_skills.map(skill => (
+              <span key={skill.id} className="message-selected-skill-chip" title={skill.display_name || skill.name}>
+                <Layers size={11} />
+                <span>{skill.display_name || skill.name}</span>
+              </span>
+            ))}
+          </div>
+        )}
         {!assistant && !!message.attached_files?.length && <div className="message-attachments">{message.attached_files.map(file => <ChatAttachmentCard key={file.id} file={file} />)}</div>}
         {assistant && (message.usage || message.execution_id) && <div className="message-meta-row">
           {message.usage && <div className={'message-token-usage' + (!message.usage.complete ? ' incomplete' : '')} title="包含本轮工具往返、思考和上下文处理产生的模型请求用量，不等同于可见正文的字数。">{!message.usage.requests ? 'Token 用量未返回' : <>本次输出 {message.usage.unknown_requests ? '≥ ' : ''}{message.usage.output_tokens.toLocaleString()} Token · 输入 {message.usage.input_tokens.toLocaleString()} · 合计 {message.usage.total_tokens.toLocaleString()}{message.usage.unknown_requests ? ' · 部分用量未确认' : ''}</>}</div>}
@@ -793,6 +1078,14 @@ export default function AiWorkspace({ user, error, active, scheduleIntent, conve
             onBusyChange={value => { uploadingRef.current = value; if (alive.current) setUploading(value) }}
             onContinue={file => submitText(`已上传“${file.filename}”，请按文件用途继续处理。`, file.file_id)} />
         })}
+        {assistant && user.permissions.includes('collaboration:read') && message.collaboration_open &&
+          <button type="button" className="collaboration-button" onClick={() => onOpenRequest(message.collaboration_open!.conversation_id)}>
+            <ListChecks size={16} />打开需求会话<ArrowUpRight size={14} />
+          </button>}
+        {assistant && user.permissions.includes('collaboration:read') && sentRequests(message.tool_events).map(event =>
+          <button key={event.id} type="button" className="collaboration-button" onClick={() => onOpenRequest(event.result.conversation_id!)}>
+            <ListChecks size={16} />{event.result.title || '已发送的需求清单'}<ArrowUpRight size={14} />
+          </button>)}
         {assistant && message.tool_events?.filter(event => event.status === 'success' && ['galaxy-cli excel create', 'galaxy-cli file publish'].includes(event.command) && event.result.file_id && event.result.filename).map(event => {
           const file = event.result
           return <div className="chat-file-card" key={event.id}>
@@ -812,7 +1105,7 @@ export default function AiWorkspace({ user, error, active, scheduleIntent, conve
         <div className="chat-breadcrumb">
           <strong>{conversation?.title || '小挚工作台'}</strong>
           <span className="breadcrumb-divider">·</span>
-          <span>{availability?.name || '让每一家门店，都拥有智能经营伙伴'}</span>
+          <span>{modelName || '让每一家门店，都拥有智能经营伙伴'}</span>
         </div>
         <div className="chat-header-actions" aria-label="对话操作">
           <button type="button" className="chat-header-action" title="新建对话" aria-label="新建对话" disabled={busy || uploading} onClick={newConversation}>
@@ -874,7 +1167,7 @@ export default function AiWorkspace({ user, error, active, scheduleIntent, conve
         </div>
         <div className="welcome-prompts" aria-label="常用业务场景">
           {quickPrompts.map(({ icon: Icon, tone, title, desc, prompt }) => (
-            <button key={title} type="button" className={`welcome-prompt-card tone-${tone}`} onClick={() => { setDraft(prompt); focusEditor() }}>
+            <button key={title} type="button" className={`welcome-prompt-card tone-${tone}`} onClick={() => { voice.invalidateContext(); setDraft(prompt); focusEditor() }}>
               <span className="welcome-prompt-icon"><Icon size={19} /></span>
               <div className="welcome-prompt-copy">
                 <strong>{title}</strong>
@@ -898,11 +1191,11 @@ export default function AiWorkspace({ user, error, active, scheduleIntent, conve
           {messageRow({ id: 'failed-user', role: 'user', content: failure.question, created_at: 0, attached_files: failure.files })}
           <div className="chat-failure" role="alert"><strong>这次处理未完成</strong><p>{failure.message}</p>
             <div><button type="button" onClick={() => { void submitText(failure.question, failure.uploadId, failure.files, undefined, failure.skillIds) }}>重试</button>
-              <button type="button" onClick={() => { setDraft(failure.question); setAttachments(failure.files || []); setSelectedSkillIds(failure.skillIds || []); setFailure(null); focusEditor() }}>编辑问题</button></div>
+              <button type="button" onClick={() => { voice.invalidateContext(); setDraft(failure.question); setAttachments(failure.files || []); setSelectedSkillIds(failure.skillIds || []); setFailure(null); focusEditor() }}>编辑问题</button></div>
           </div>
         </>}
         {pending !== null && <>
-          {messageRow({ id: 'pending-user', role: 'user', content: pending, created_at: 0, attached_files: pendingFiles })}
+          {messageRow({ id: 'pending-user', role: 'user', content: pending, created_at: 0, attached_files: pendingFiles, selected_skills: pendingSkills })}
           <article className="chat-message assistant pending-reply"><span className="message-avatar"><img src="./brand/assistant-avatar.png" alt="小挚头像" /></span>
             <div className="message-body"><span className="message-author">小挚</span>
               {request.current && <details key={request.current.id} className="reasoning-disclosure message-process" open>

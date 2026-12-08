@@ -2,10 +2,16 @@
 from .database import database
 from .mysql_store import load_json
 
-PROTECTED = {'workspace:read', 'galaxy:help', 'tools:galaxy_cli'}
+PROTECTED = {'workspace:read', 'galaxy:help', 'tools:galaxy_cli', 'collaboration:read'}
 ADMIN_PROTECTED = {'permissions:manage', 'users:manage'}
-CHANNELS = ('youzan', 'feishu', 'guanjia', 'clawbot', 'jushuitan')
+COLLABORATION_INTERNAL = {'collaboration:read', 'collaboration:comment:create', 'collaboration:progress:read', 'collaboration:update'}
+CHANNELS = ('youzan', 'feishu', 'guanjia', 'clawbot', 'jushuitan', 'meituan')
 LABELS = {
+ 'meituan:configure':'配置本人美团闪购账号与登录',
+ 'meituan:report:read':'查询美团闪购经营数据与导出交易汇总', 'meituan:order:read':'导出美团闪购订单商品明细',
+ 'douyin:app:configure':'管理公司共享抖音账号池与商户绑定', 'douyin:configure':'查看抖音共享连接（不含账号池管理）',
+ 'douyin:read':'查看公司共享抖音连接状态', 'douyin:shop:read':'读取公司共享抖音门店',
+ 'douyin:order:read':'读取公司共享抖音订单', 'douyin:product:read':'读取公司共享抖音商品', 'douyin:clue:read':'读取公司共享抖音线索',
  'ai:usage:read':'查看员工 AI 用量统计',
  'ai:prompt:configure':'设置本人的提示词与提示词附件',
  'ai:chat':'使用 AI 对话', 'ai:configure':'管理模型、提示词与工具配置',
@@ -29,9 +35,10 @@ LABELS = {
  'users:password:update':'重置员工 Galaxy AI 登录密码',
  'notice:read':'查看本人收到或发布的公告', 'notice:create':'发布公告',
  'notice:update':'修改本人发布的公告', 'notice:delete':'删除本人发布的公告',
+ 'collaboration:request:create':'发起需求',
  'message:read':'查看本人的私信', 'message:create':'给指定员工发送私信',
 }
-GROUPS = [('ai','AI'),('schedule','任务调度'),('messages','消息（公告与私信）'),('youzan','有赞'),('feishu','飞书'),('guanjia','管家婆'),('jushuitan','聚水潭'),('clawbot','ClawBot'),('erp','ERP'),('files','文件与附件')]
+GROUPS = [('ai','AI'),('schedule','任务调度'),('collaboration','协作'),('messages','消息（公告与私信）'),('youzan','有赞'),('meituan','美团闪购'),('feishu','飞书'),('guanjia','管家婆'),('jushuitan','聚水潭'),('douyin','抖音来客'),('clawbot','ClawBot'),('erp','ERP'),('files','文件与附件')]
 
 
 def catalog():
@@ -53,7 +60,7 @@ def action(code):
 
 def group(code):
     if code.startswith(('notice:', 'message:')): return 'messages'
-    if code.startswith(('schedule:', 'ai:', 'youzan:', 'feishu:', 'guanjia:', 'clawbot:', 'jushuitan:')): return code.split(':')[0]
+    if code.startswith(('schedule:', 'collaboration:', 'ai:', 'youzan:', 'meituan:', 'feishu:', 'guanjia:', 'clawbot:', 'jushuitan:', 'douyin:')): return code.split(':')[0]
     return 'erp' if code.startswith('users:') else 'files'
 
 
@@ -129,3 +136,5 @@ def require_live(cursor, actor, permission):
     current=effective(cursor,raw,[row['permission_code'] for row in cursor.fetchall()])
     if permission not in current:raise AuthFailure('forbidden','当前操作权限已变更。',403)
     return {**actor,'permissions':current}
+
+LABELS.update({'douyin:product:detail:read':'查询抖音商品详情','douyin:category:read':'查询抖音商品分类','douyin:refund:read':'查询抖音退款单列表','douyin:refund:detail:read':'查询抖音售后退款详情','douyin:verification:read':'查询抖音核销与撤销记录','douyin:ledger:read':'查询抖音券分账明细','douyin:bill:read':'查询抖音综合账单','douyin:withdrawal:read':'查询抖音提现记录'})

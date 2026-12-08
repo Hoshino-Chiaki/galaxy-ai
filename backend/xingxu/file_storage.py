@@ -8,16 +8,19 @@ import os
 import re
 import time
 import uuid
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 
 from galaxy_cli.file_scope import root_directory, child_directory, source_file, regular_file
 from galaxy_cli.registry import ToolError
 from starlette.requests import ClientDisconnect
-from .account_storage import locked, read_json, atomic_json
+from .account_storage import enabled, locked, read_json, atomic_json, scoped
 from .auth import AuthFailure
 
 MIB = 1024 * 1024
+DAY = 86400
+DEFAULT_RETENTION_DAYS = 3
+HOSTED_NAME = re.compile(r'^[0-9a-f-]{36}(?:_|\.xlsx$)')
 
 
 class FileStorage:
@@ -33,14 +36,24 @@ class FileStorage:
 
     def settings(self):
         with self.config.transaction(write=False) as state:
-            mb = state['settings'].get('file_storage', {}).get('quota_mb', 512)
-        return {'quota_mb': mb, 'quota_bytes': mb * MIB}
+            settings = state['settings'].get('file_storage', {})
+            mb = settings.get('quota_mb', 512)
+            return {'quota_mb': mb, 'quota_bytes': mb * MIB,
+                    **{key: settings.get(key, DEFAULT_RETENTION_DAYS)
+                       for key in ('cache_retention_days', 'published_retention_days')}}
 
-    def save_settings(self, user, quota_mb):
+    def retention_seconds(self, kind):
+        return self.settings()[kind + '_retention_days'] * DAY
+
+    def save_settings(self, user, quota_mb=None, *, cache_retention_days=None, published_retention_days=None):
         if 'ai:configure' not in user.get('permissions', []):
-            raise AuthFailure('forbidden', '只有管理员可调整文件容量。', 403)
+            raise AuthFailure('forbidden', '没有修改文件存储设置的权限。', 403)
+        if (cache_retention_days is not None or published_retention_days is not None) and user.get('role') != 'admin':
+            raise AuthFailure('forbidden', '只有管理员可调整全员文件保存时间。', 403)
+        update = {'quota_mb': quota_mb, 'cache_retention_days': cache_retention_days,
+                  'published_retention_days': published_retention_days}
         with self.config.transaction() as state:
-            state['settings']['file_storage'] = {'quota_mb': quota_mb}
+            state['settings'].setdefault('file_storage', {}).update({k: v for k, v in update.items() if v is not None})
         return self.settings()
 
     def library(self, user):
@@ -293,24 +306,96 @@ class FileStorage:
 
     def published(self, user):
         self.permission(user)
-        entries = []
-        with self.files.repo.transaction(write=False) as state:
-            private_names = {item.get('stored_name',key+'.xlsx') for key,item in state['files'].items()}
-            names = {item.get('stored_name', key+'.xlsx'):item.get('filename', key+'.xlsx')
-                for key,item in state['files'].items() if item['user_id']==user['id'] and item['workspace_id']==user['workspace_id']}
-        roots = [('personal', self.files.published_root(user)), ('shared', self.files.root)]
-        for scope, root in roots:
-            if not root.exists():continue
-            for path in root.iterdir():
-                if not self.files._valid_name(path.name):continue
-                if scope=='personal' and root==self.files.root and path.name not in names:continue
-                if scope=='shared' and (path.name in private_names or re.match(r'^[0-9a-f-]{36}(?:_|\.xlsx$)', path.name)):continue
-                try:
-                    with source_file(root,path.name) as fd:info=os.fstat(fd)
-                except (OSError,ToolError):continue
-                entries.append({'scope':scope,'name':path.name,'filename':names.get(path.name,path.name) if scope=='personal' else path.name,
-                    'size':info.st_size,'created_at':int(info.st_mtime),'media_type':mimetypes.guess_type(path.name)[0] or 'application/octet-stream'})
-        return {'files':sorted(entries,key=lambda r:r['created_at'],reverse=True)}
+        days = self.settings()['published_retention_days']
+        with scoped(self.files.repo, user, write=False) as state:
+            entries = [entry for scope in ('personal', 'shared')
+                       for entry in self.published_entries(user, scope, state['files'])
+                       if entry['created_at'] + days * DAY > time.time()]
+        return {'files': sorted(entries, key=lambda r: r['created_at'], reverse=True),
+                'retention_days': days, 'can_manage_shared': user.get('role') == 'admin'}
+
+    def published_entries(self, user, scope, records):
+        root = self.files.published_root(user) if scope == 'personal' else self.files.root
+        if not root.exists():
+            return
+        names = {item.get('stored_name', key + '.xlsx'): item
+                 for key, item in records.items()
+                 if item['user_id'] == user['id'] and item['workspace_id'] == user['workspace_id']}
+        registered = {item.get('stored_name', key + '.xlsx') for key, item in records.items()}
+        for path in root.iterdir():
+            name = path.name
+            if not self.files._valid_name(name):
+                continue
+            if scope == 'shared' and (name in registered or HOSTED_NAME.match(name)):
+                continue
+            if scope == 'personal' and name not in names and (root == self.files.root or HOSTED_NAME.match(name)):
+                continue
+            try:
+                with source_file(root, name) as fd:
+                    info = regular_file(fd)
+            except (OSError, ToolError):
+                continue
+            item = names.get(name, {}) if scope == 'personal' else {}
+            yield {'scope': scope, 'name': name, 'filename': item.get('filename', name),
+                   'size': info.st_size, 'created_at': item.get('created_at', info.st_mtime),
+                   'media_type': item.get('media_type') or mimetypes.guess_type(name)[0] or 'application/octet-stream'}
+
+    def delete_published(self, user, scope, name=None):
+        self.permission(user)
+        if scope not in ('personal', 'shared') or name is not None and not self.files._valid_name(name):
+            raise AuthFailure('not_found', '文件不存在。', 404)
+        if scope == 'shared' and user.get('role') != 'admin':
+            raise AuthFailure('forbidden', '只有管理员可删除共享托管文件。', 403)
+        deleted = self.remove_published(user, scope, name=name)
+        if name is not None and not deleted:
+            raise AuthFailure('not_found', '文件不存在或不属于当前账号。', 404)
+        return {'ok': True, 'deleted': deleted}
+
+    def remove_published(self, user, scope, *, name=None, cutoff=None):
+        if scope == 'personal':
+            transaction = scoped(self.files.repo, user)
+        elif enabled(self.files.directory):
+            transaction = nullcontext({'files': {}})
+        else:
+            transaction = self.files.repo.transaction(write=False)
+        with transaction as state:
+            records = state['files']
+            root = self.files.published_root(user) if scope == 'personal' else self.files.root
+            names = {entry['name'] for entry in self.published_entries(user, scope, records)
+                     if (name is None or name == entry['name']) and (cutoff is None or entry['created_at'] <= cutoff)}
+            # Retire expired metadata even if the backing file was already removed.
+            retired = []
+            if scope == 'personal':
+                registered = set()
+                for key, item in records.items():
+                    stored = item.get('stored_name', key + '.xlsx')
+                    if (item['user_id'], item['workspace_id']) != (user['id'], user['workspace_id']):
+                        continue
+                    registered.add(stored)
+                    if stored in names or (cutoff is not None and item.get('created_at', float('inf')) <= cutoff):
+                        retired.append(key)
+                if cutoff is not None and root != self.files.root and root.is_dir():
+                    for path in root.iterdir():
+                        if path.name in registered or not HOSTED_NAME.match(path.name):
+                            continue
+                        try:
+                            with source_file(root, path.name) as fd:
+                                if regular_file(fd).st_mtime <= cutoff:
+                                    names.add(path.name)
+                        except (OSError, ToolError):
+                            continue
+            deleted = 0
+            with root_directory(root) as fd:
+                for stored in names:
+                    try:
+                        os.unlink(stored, dir_fd=fd)
+                    except FileNotFoundError:
+                        pass
+                    else:
+                        deleted += 1
+            for key in retired:
+                del records[key]
+        return deleted
 
     def resolve_published(self, user, scope, name):
         self.permission(user)

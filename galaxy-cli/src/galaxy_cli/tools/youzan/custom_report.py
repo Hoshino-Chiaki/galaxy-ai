@@ -14,7 +14,7 @@ DESCRIPTION = '''有赞自助取数：固定维度/指标目录，实时校验�
 2. action=prepare：必填 start_date/end_date（YYYY-MM-DD，含首尾）、dimension_ids（可为空，不拆分该业务维度）、metric_ids（至少一个）。
    维度决定按什么分行，也会成为输出列；指标决定统计什么值；筛选条件才限定哪些数据。
    有父维度的字段须显式同时选父维度；程序不擅自加维度改变粒度。
-   返回 valid、errors、selected_metrics 的完整口径、compatible_dimension_ids/compatible_metric_ids、available_filters。
+   返回 valid、errors、compatible_dimension_ids/compatible_metric_ids、available_filters。output_fields 列出本次选择的业务字段、字段代码和指标格式，完整指标口径见 selected_metrics，另按自然日出数；实际文件表头以下载回执为准。
    available_filters 会随组合变化，不能沿用另一组合的筛选条件。supported=false 只说明平台列出了该字段，当前提交适配尚未核实，禁止执行。
 3. 根据用户要求选筛选。当前已核实的可执行筛选为分店店铺ID（dimension_id=426），取 prepare 返回的 values[].value。
    格式为 filters=[{"dimension_id":426,"operator":"EQUAL","values":["实际店铺ID"]}]；同一字段多个值为或。

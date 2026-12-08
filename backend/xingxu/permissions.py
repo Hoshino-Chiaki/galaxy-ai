@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool
 from .auth import AuthFailure
 from .database import database
 from .mysql_store import load_json
-from .permission_policy import catalog, policies, resolve, ADMIN_PROTECTED
+from .permission_policy import catalog, policies, resolve, ADMIN_PROTECTED, COLLABORATION_INTERNAL
 
 
 class PolicyInput(BaseModel):
@@ -56,7 +56,8 @@ class PermissionService:
             member=cursor.fetchone()
             if member and member['department']:source=member['department']
         return {'target':{'id':target['id'],'name':target['name'],'kind':kind},'revision':row['revision'] if row else 0,
-            'effects':effects,'inherited':inherited,'effective':effective,'management':management,'inherited_source':source,
+            'effects':{code: allow for code, allow in effects.items() if code not in COLLABORATION_INTERNAL},
+            'inherited':inherited,'effective':effective,'management':management,'inherited_source':source,
             'protected':[p['code'] for category in categories for p in category['permissions']] if management else [],
             'categories':categories}
 
@@ -67,7 +68,8 @@ class PermissionService:
     def save(self,actor,kind,identifier,body):
         if kind=='department' and body.management is not None:raise AuthFailure('invalid_permissions','管理员权限只能设置给个人。',422)
         valid={p['code'] for category in catalog() for p in category['permissions']}
-        if set(body.effects)-valid:raise AuthFailure('invalid_permissions','包含尚未支持的权限。',422)
+        changes = {code: allow for code, allow in body.effects.items() if code not in COLLABORATION_INTERNAL}
+        if set(changes)-valid:raise AuthFailure('invalid_permissions','包含尚未支持的权限。',422)
         with database().connection() as connection,connection.cursor() as cursor:
             cursor.execute("SELECT name FROM repository_locks WHERE name='auth' FOR UPDATE")
             # Recheck management/grant authority inside the write transaction.
@@ -80,7 +82,13 @@ class PermissionService:
             if 'permissions:manage' not in authority:raise AuthFailure('forbidden','没有权限管理权限。',403)
             target=self.target(cursor,actor,kind,str(identifier));before=self.snapshot(cursor,actor,kind,target)
             if body.revision!=before['revision']:raise AuthFailure('policy_changed','权限已被其他人修改，请重新读取后再保存。',409)
-            effects={**before['effects'],**body.effects} if kind=='department' else body.effects
+            cursor.execute('SELECT payload FROM permission_policies WHERE workspace_id=%s AND subject_type=%s AND subject_id=%s',
+                           (actor['workspace_id'], kind, target['subject_id']))
+            stored = cursor.fetchone()
+            hidden = {code: allow for code, allow in (load_json(stored['payload']) if stored else {}).items()
+                      if code in COLLABORATION_INTERNAL}
+            visible = {**before['effects'], **changes} if kind == 'department' else changes
+            effects = {**hidden, **visible}
             management=before['management'] if body.management is None else body.management
             if before['management'] and not management:
                 cursor.execute("SELECT COUNT(*) n FROM users WHERE workspace_id=%s AND active=1 AND role='admin'",(actor['workspace_id'],))
@@ -88,7 +96,7 @@ class PermissionService:
             after = resolve(before['inherited'], personal=effects, admin=management)
             if (set(after)-set(before['effective']))-set(authority):
                 raise AuthFailure('grant_forbidden','不能通过恢复继承授予超出自己范围的权限。',403)
-            for code,allow in effects.items():
+            for code,allow in visible.items():
                 if allow and code not in authority and before['effects'].get(code) is not True:
                     raise AuthFailure('grant_forbidden','不能授予超出自己可用范围的权限。',403)
             if kind=='user' and management!=before['management']:
@@ -100,7 +108,7 @@ class PermissionService:
             cursor.execute('''INSERT INTO permission_policies(workspace_id,subject_type,subject_id,payload,revision)
                 VALUES(%s,%s,%s,%s,1) ON DUPLICATE KEY UPDATE payload=VALUES(payload),revision=revision+1''',
                 (actor['workspace_id'],kind,target['subject_id'],json.dumps(effects)))
-            changed=sorted(k for k in set(before['effects'])|set(effects) if before['effects'].get(k)!=effects.get(k))
+            changed=sorted(k for k in set(before['effects'])|set(visible) if before['effects'].get(k)!=visible.get(k))
             if management!=before['management']:changed.append('__management__')
             cursor.execute('INSERT INTO permission_audit(workspace_id,actor_user_id,subject_type,subject_id,changed_permissions) VALUES(%s,%s,%s,%s,%s)',
                 (actor['workspace_id'],actor['id'],kind,target['subject_id'],json.dumps(changed)))

@@ -159,6 +159,13 @@ def register_domain(registry, domain):
         "文件仅限当前账号工作目录，生成或下载文件需用 file.publish 才能提供聊天附件。"
         "服务器按当前员工校验访问权限并自动提供和更新相应身份凭证，不能传入凭证或使用其他员工身份。"
         "连接账号时统一申请全部已接入的用户身份权限，无需选择业务范围；个人业务缺权限应补全飞书授权，不能据此判定本人不是管理员。")
+    if domain == 'sheets':
+        description += (' 飞书电子表格的官方文件用 +workbook-export。xlsx 导整本，csv 需要 sheet-id。'
+                        '填 output-path 才下载；已取得 file_token 时，用 feishu.drive 的 +export-download 续办。'
+                        '工作表和列取自源文件，下载后对真实工作区路径调用 excel.inspect、preview_rows=0 读取表头。')
+    if domain == 'drive':
+        description += (' 飞书电子表格和多维表格可用 +export 导出官方 XLSX，或按 sub-id 导出单表 CSV。'
+                        '已有导出文件 token 用 +export-download 续办。业务列来自源文档，下载后用 excel.inspect 读取实际表头。')
     if domain=='attendance':description+=' 考勤由服务器自动使用企业应用身份，缺应用权限需管理员开通并发布，不能靠补个人授权解决。data 的 user_ids 可省略以查询本人；params.employee_type 默认为 employee_id。查询他人需要 Galaxy 的公司考勤读取权限（当前默认授予 Galaxy 管理员），并核验账号属于当前企业应用；普通员工默认仅本人。平台的超级管理员标记只作身份信息，不代替 Galaxy 权限层。feishu_attendance_forbidden 是本系统拒绝，不是飞书要求超级管理员；提供名单不能改变调用者权限。实际可读人员以应用授权范围及飞书返回为准，不能把部分授权人员称为全公司。员工 ID 来源使用 feishu.authorized-users，先读取 scope 并按分页和部门展开；不依赖个人关键词搜索权限，不用虚构 ID 探测角色。飞书业务错误保留 upstream_code，不据此猜测管理员身份。工作日为八位 YYYYMMDD，最多每次 50 人，返回完整考勤结果和无权限/无效员工列表。'
     if domain=='vc':description+=' 机器人入会使用 action=+meeting-join、options={"meeting-number":"九位会议号"}，会议密码可选 password；这是会中可见的写操作，仅按用户明确要求执行。保存成功返回的 meeting.id，不能把已提交请求视为已入会。退出使用 +meeting-leave、options={"meeting-id":"返回的长数字ID"}；会中事件使用 +meeting-events、options={"meeting-id":"长数字ID","page-all":true}，可传 page-token 增量读取。服务器自动为本账号发起入会的会议使用应用身份，其他会议保留个人身份；不能控制其他账号发起的机器人会议。缺应用权限由管理员在开放平台开通并发布，无需补个人授权。会议结束后改查妙记、录制等产物；事件列表不保证包含完整实时音频或逐字稿。'
     def handler(value):

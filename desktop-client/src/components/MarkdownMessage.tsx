@@ -8,6 +8,7 @@ import './message-results.css'
 import { copyText } from '../clipboard'
 
 const MANUAL_LINK_RE = /^\/api\/v1\/galaxy-cli\/manual\/([a-z][a-z0-9._-]{0,95})(?:\.md)?$/
+const GRAPHEMES_PER_TICK = 3
 
 function createMessageComponents(
   onManualToolLink?: (toolName: string) => boolean,
@@ -65,9 +66,14 @@ export default memo(function MarkdownMessage({
     setVisibleLength(0)
     const characters = new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(content)[Symbol.iterator]()
     const timer = setInterval(() => {
-      const next = characters.next()
-      if (next.done) { clearInterval(timer); return }
-      setVisibleLength(next.value.index + next.value.segment.length)
+      let nextLength = 0
+      for (let i = 0; i < GRAPHEMES_PER_TICK; i++) {
+        const next = characters.next()
+        if (next.done) break
+        nextLength = next.value.index + next.value.segment.length
+      }
+      if (nextLength) setVisibleLength(nextLength)
+      if (!nextLength || nextLength === content.length) clearInterval(timer)
     }, 20)
     return () => clearInterval(timer)
   }, [content, progressive])
@@ -89,7 +95,7 @@ export default memo(function MarkdownMessage({
   }
   return <div className="assistant-response">
     <Streamdown className="message-text markdown-message" mode={revealing ? 'streaming' : 'static'} isAnimating={revealing} skipHtml controls={false}
-      plugins={{ code, cjk }} components={components} shikiTheme={['github-light', 'github-light']}>
+      plugins={{ code, cjk }} components={components} shikiTheme={['github-light', 'github-dark']}>
       {visibleContent}
     </Streamdown>
     {showCopy && !revealing && !!content.trim() && <button type="button" className="copy-response" onClick={() => { void copy() }} aria-label={copied ? '已复制回复' : copyError ? '复制失败，点击重试' : '复制回复'}>

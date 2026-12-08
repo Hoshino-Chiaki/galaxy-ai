@@ -32,6 +32,10 @@ def readonly_youzan(arguments):
 def tool_failed(command, arguments, result):
     parts = list(result.values()) if command == 'youzan.customer-get' and 'customer' in result else [result]
     failed = any(not isinstance(part, dict) or 'error' in part or part.get('code', 0) not in (0, 200) for part in parts)
+    if command.startswith('meituan.'):
+        pending = (result.get('processing') is True and bool(result.get('sections'))
+                   and all(section.get('code') in (0, 100) for section in result['sections'].values()))
+        failed = failed or result.get('ok') is False and not pending
     if command == 'youzan.order-search':
         failed = failed or result.get('success') is False
     if command == 'youzan.business-report':

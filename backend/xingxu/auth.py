@@ -36,12 +36,16 @@ ROLES['admin'].append('ai:prompt:configure')
 ROLES['admin'].append('guanjia:inventory-cost:read')
 ROLES['admin'].append('guanjia:order-cost:read')
 ROLES['admin'].append('guanjia:inventory:read')
+ROLES['admin'].extend(['douyin:app:configure', 'douyin:configure', 'douyin:read', 'douyin:shop:read', 'douyin:order:read', 'douyin:product:read', 'douyin:clue:read'])
 ROLES['admin'].append('users:password:update')
+for role in ROLES.values():role.extend(('meituan:configure', 'meituan:report:read', 'meituan:order:read'))
 for role in ROLES.values():role.extend(['clawbot:configure','clawbot:send', 'jushuitan:configure', 'jushuitan:order:read'])
 for role in ROLES.values():role.extend(['schedule:create','schedule:read','schedule:update','schedule:delete'])
 for role in ROLES.values():role.append('excel:process')
 for role in ROLES.values():role.extend(['notice:read', 'message:read'])
+for role in ROLES.values():role.append('collaboration:read')
 ROLES['admin'].extend(['notice:create', 'notice:update', 'notice:delete', 'message:create'])
+ROLES['admin'].extend(['collaboration:comment:create', 'collaboration:update', 'collaboration:request:create', 'collaboration:progress:read'])
 
 
 
@@ -180,3 +184,7 @@ class AuthService:
     def logout(self, token):
         with self.repository.transaction() as state:
             state["sessions"].pop(digest(token), None)
+
+# 权限点：每项抖音读取工具单独授权，共享密钥不授予工具权限。
+from galaxy_cli.douyin_read import PERMISSIONS as DOUYIN_ADDITIONAL_PERMISSIONS
+ROLES['admin'].extend(DOUYIN_ADDITIONAL_PERMISSIONS.values())

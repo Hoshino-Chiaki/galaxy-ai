@@ -65,6 +65,8 @@ def detail(registry, name, *, action_allowed=None):
         '若网关返回 sandbox_path、metadata_path、format，完整业务响应已存入当前账号缓存，'
         '需按 format 读取该文件后检查上方业务结构。coverage=tool_response 仅代表本次响应保存完整，'
         '不代表平台全部分页完成。只读取必要字段和摘要，避免把原始大表送进上下文。'
+        '处理官方导出时，先查看回执中的实际 columns 或 headers，再读取对应文件、工作表或分卷里的所需列。'
+        '回执只有下载路径时，使用 excel.inspect 的 path 和 preview_rows=0 查看 XLSX、XLS 或 CSV 的实际表头。'
         '达到本次用户要求后结束，不自行新增时间窗口、对比、导出或跨店探测。')
     sections.append('## 调用示例\n\n' + ('\n\n'.join('```sh\n' + example + '\n```' for example in examples)
         if examples else '本工具的业务输入格式见上方操作说明与 Schema；动态 ID、列名和路径必须来自当前真实数据，不能编造。'))

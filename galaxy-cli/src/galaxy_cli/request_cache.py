@@ -13,22 +13,33 @@ from .file_scope import root_directory, child_directory, relative_parts, regular
 from .registry import ToolError
 
 QUOTA = 512 * 1024 * 1024
-TTL = 7 * 24 * 60 * 60
-ENTRY = re.compile(r'[0-9a-f]{32}\.(jsonl|json|csv|bin|meta\.json|tmp)')
+TTL = 3 * 24 * 60 * 60
+BINARY_EXTENSIONS = {'.bin', '.csv', '.xls', '.xlsx', '.zip'}
+ENTRY = re.compile(r'[0-9a-f]{32}\.(jsonl|json|csv|bin|xls|xlsx|zip|meta\.json|tmp)')
 
 
-def prune(directory, now):
+def expired(metadata, context, now=None):
+    now = time.time() if now is None else now
+    if 'created_at' in metadata:
+        return metadata['created_at'] + context.get('cache_retention_seconds', TTL) <= now
+    return metadata.get('expires_at', 0) <= now
+
+
+def prune(directory, now, ttl=TTL):
     """Walk only real directories; expire generated snapshot pairs by mtime."""
     total = 0
     for name in os.listdir(directory):
-        info = os.stat(name, dir_fd=directory, follow_symlinks=False)
+        try:
+            info = os.stat(name, dir_fd=directory, follow_symlinks=False)
+        except FileNotFoundError:
+            continue
         if stat.S_ISDIR(info.st_mode):
             with child_directory(directory, [name]) as child:
-                total += prune(child, now)
+                total += prune(child, now, ttl)
         elif stat.S_ISREG(info.st_mode):
             if info.st_nlink != 1:
                 raise ToolError('path_denied', '缓存中不允许硬链接。', 1)
-            if ENTRY.fullmatch(name) and now - info.st_mtime > TTL:
+            if ENTRY.fullmatch(name) and now - info.st_mtime >= ttl:
                 os.unlink(name, dir_fd=directory)
             else:
                 total += info.st_size
@@ -43,7 +54,7 @@ class CachedDataset:
     Lock covers cleanup and writes, so simultaneous exports cannot exceed quota
     or prune a live snapshot. No completed dataset is evicted just to make room.
     """
-    def __init__(self, context, category, query, *, quota=QUOTA, format='jsonl', cancel=None):
+    def __init__(self, context, category, query, *, quota=QUOTA, format='jsonl', cancel=None, binary_extension='.bin'):
         if (not isinstance(context, dict) or not isinstance(context.get('cache_directory'), str)
                 or not isinstance(context.get('cache_identity'), dict)
                 or not all(isinstance(context['cache_identity'].get(k), str) and context['cache_identity'][k]
@@ -52,7 +63,10 @@ class CachedDataset:
         self.context, self.parts, self.query = context, relative_parts(category), query
         if format not in ('jsonl', 'json', 'csv', 'binary'):
             raise ValueError('Unsupported cache format')
+        if binary_extension not in BINARY_EXTENSIONS or (format != 'binary' and binary_extension != '.bin'):
+            raise ValueError('Unsupported binary cache extension')
         self.format, self.cancel = format, cancel
+        self.extension = binary_extension if format == 'binary' else '.' + format
         self.quota = quota
         self.stack = ExitStack()
 
@@ -74,15 +88,16 @@ class CachedDataset:
                 except BlockingIOError:
                     time.sleep(0.05)
             now = time.time()
-            self.used = prune(root, now)
+            ttl = self.context.get('cache_retention_seconds', TTL)
+            self.used = prune(root, now, ttl)
             self.directory = self.stack.enter_context(child_directory(root, self.parts, create=True))
             self.identifier = uuid.uuid4().hex
-            name = self.identifier + ('.bin' if self.format == 'binary' else '.' + self.format)
+            name = self.identifier + self.extension
             relative = '/'.join([*self.parts, name])
             self.metadata = {'cache_id': self.identifier, 'path': relative, 'filename': name,
                 'sandbox_path': '/account-cache/' + relative,
                 'metadata_path': '/account-cache/' + '/'.join([*self.parts, self.identifier + '.meta.json']),
-                'format': self.format, 'created_at': now, 'expires_at': now + TTL,
+                'format': self.format, 'created_at': now, 'expires_at': now + ttl,
                 'size': 0, 'total': None, 'count': 0, 'pages': 0, 'complete': False}
             self.digest = hashlib.sha256()
             # Reserve manifest overhead as well as data in the account cap.

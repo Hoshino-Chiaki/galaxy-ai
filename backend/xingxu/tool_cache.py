@@ -5,8 +5,9 @@ import json
 import os
 import re
 import threading
+from pathlib import PurePosixPath
 
-from galaxy_cli.file_scope import source_file, regular_file, root_directory, child_directory, relative_parts
+from galaxy_cli.file_scope import source_file, regular_file, root_directory, child_directory, relative_parts, fingerprint
 from galaxy_cli.registry import ToolError
 from galaxy_cli.request_cache import CachedDataset
 
@@ -23,10 +24,18 @@ INLINE.update({'account.version','file.column-list','jushuitan.order-batch'})  #
 INLINE.add('erp.employee-password')  # Password reset returns only a safe acknowledgement.
 INLINE.add('youzan.customer-segment')  # Full definitions or compact job receipts; customer rows stay in private files.
 INLINE.add('youzan.custom-report')  # Fixed choices, live compatibility and bounded ten-row previews.
+INLINE.add('youzan.incentive-export')  # Compact native file metadata with headers, never worksheet data.
 INLINE.add('feishu.product-classify')  # Already writes per-row results to the caller's cache.
 INLINE.update({'gjp.order-cost', 'gjp.order-profit'})  # Already-streamed owner-bound datasets and small summaries.
 INLINE.add('skill.use')  # Instructions must be available immediately, resources stay in private files.
+from galaxy_cli.douyin import PERMISSIONS as DOUYIN_CACHE_COMMANDS
+INLINE.update(DOUYIN_CACHE_COMMANDS)  # Owner-bound streaming receipts, no duplicate cache.
+INLINE.add('message.notice')
+INLINE.update({'collaboration.request-create', 'collaboration.progress-update'})
+INLINE.add('chat.history')  # Bounded personal chat reads.
 INLINE.add('message.send')  # Recipient choices and durable idempotent message receipts are small.
+MEITUAN_EXPORTS = {'meituan.trade-export', 'meituan.order-export'}
+MEITUAN_FILE_EXTENSIONS = {'.csv', '.xls', '.xlsx', '.zip'}
 PRIVATE = re.compile(r'password|secret|cookie|authorization|access_token|refresh_token|credential|csrf|^sid$|^headers$|^session', re.I)
 
 
@@ -38,6 +47,8 @@ def safe_input(value):
 
 
 def cacheable(command, arguments):
+    if command in MEITUAN_EXPORTS:
+        return body_action(arguments) == 'download'
     if command == 'excel.inspect' and '--input' in arguments and 'path' in strict_json(arguments[arguments.index('--input')+1]):
         return True
     if command in INLINE:
@@ -62,6 +73,8 @@ def cache_failure(command, canonical, result, failed, code):
         ack = {k: v for k, v in result.items() if k in ('id', 'action', 'created', 'deleted', 'sent', 'success', 'ok', 'code') and isinstance(v, (str, int, bool))}
         return {**ack, 'operation_completed': True, 'cached': False,
                 'cache_error': {'code': code, 'message': '业务操作已完成，但结果缓存未保存；请回读核对，勿重复提交。'}}
+    if command in MEITUAN_EXPORTS and body_action(canonical) == 'download':
+        raise DispatchDenied(code, '美团报表未能写入本人可读取的缓存。请检查缓存空间，沿用原 task_key 重试 download。') from None
     raise DispatchDenied(code, '查询结果未能保存到本人缓存；请检查缓存空间或稍后重试。') from None
 
 
@@ -86,17 +99,33 @@ def write_result(frame, command, canonical, context, scope, result, failed, canc
     else:
         query['input_omitted'] = True
     category, name = command.split('.', 1)
-    binary = command == 'feishu.file-download' and not failed
+    meituan_file = command in MEITUAN_EXPORTS and body.get('action') == 'download' and not failed
+    binary = (command == 'feishu.file-download' and not failed) or meituan_file
+    descriptor = result['file'] if meituan_file else result
+    extension = '.bin'
+    if meituan_file:
+        extension = PurePosixPath(descriptor['filename']).suffix.lower()
+        if extension not in MEITUAN_FILE_EXTENSIONS:
+            raise ToolError('invalid_export', '美团导出文件格式无效。', 1)
     receipt = None
-    with CachedDataset(frame, category + '/' + name, query, format='binary' if binary else 'json', cancel=cancel) as dataset:
+    with CachedDataset(frame, category + '/' + name, query, format='binary' if binary else 'json',
+                       cancel=cancel, binary_extension=extension) as dataset:
         try:
             if binary:
-                with source_file(files.workspace(user), result['path']) as source:
-                    if regular_file(source).st_size != result['size']:
+                with source_file(files.workspace(user), descriptor['path']) as source:
+                    info = regular_file(source)
+                    if info.st_size != descriptor['size']:
                         raise ToolError('file_changed', '下载文件已变化，未缓存。', 1)
                     while chunk := os.read(source, 512 * 1024):
                         dataset.append(chunk)
-                dataset.metadata['filename'] = result['filename']
+                    if (dataset.metadata['size'] != descriptor['size']
+                            or fingerprint(info) != fingerprint(regular_file(source))):
+                        raise ToolError('file_changed', '下载文件已变化，未缓存。', 1)
+                dataset.metadata['filename'] = descriptor['filename']
+                if meituan_file:
+                    dataset.metadata['file_type'] = extension[1:]
+                    task = result.get('task', {})
+                    dataset.metadata.update({key: task[key] for key in ('begin_date', 'end_date', 'report_type') if key in task})
             else:
                 dataset.append(json.dumps(result, ensure_ascii=False, allow_nan=False, separators=(',', ':')).encode() + b'\n')
             dataset.metadata.update(complete=True, count=1, pages=1, coverage='downloaded_file' if binary else 'tool_response',
@@ -114,7 +143,13 @@ def write_result(frame, command, canonical, context, scope, result, failed, canc
 
 
 async def cache_result(dispatcher, context, command, canonical, scope, result, failed):
+    if (command in ('meituan.today', 'meituan.history') and not failed and result.get('processing') is True
+            and all(section.get('code') == 100 for section in result.get('sections', {}).values())):
+        return {**result, 'pending': True, 'note': '美团数据仍在处理中，请稍后查询，不能视为零数据。'}
     if not enabled(dispatcher.directory) or not cacheable(command, canonical):
+        return result
+    meituan_file = command in MEITUAN_EXPORTS
+    if meituan_file and (failed or result.get('downloaded') is not True):
         return result
     user = dispatcher._check_command(context, command, canonical)
     try:
@@ -142,7 +177,8 @@ async def cache_result(dispatcher, context, command, canonical, scope, result, f
                         'metadata_path': receipt['metadata_path']}
             except (ToolError, KeyError, ValueError, OSError):
                 raise DispatchDenied('invalid_cache_receipt', '批量数据缓存回执无效，请勿将其当作完整数据。') from None
-    frame = {'cache_directory': str(root), 'cache_identity': {'user_id': user['id'], 'workspace_id': user['workspace_id']}}
+    frame = {'cache_directory': str(root), 'cache_retention_seconds': dispatcher.files.retention_seconds('cache'),
+             'cache_identity': {'user_id': user['id'], 'workspace_id': user['workspace_id']}}
     cancel = threading.Event()
     task = asyncio.create_task(asyncio.to_thread(write_result, frame, command, canonical, context, scope, result, failed, cancel, dispatcher.files, user))
     try:
@@ -156,7 +192,7 @@ async def cache_result(dispatcher, context, command, canonical, scope, result, f
         else:
             discard(root, receipt)
         raise
-    except (ToolError, OSError, TypeError, ValueError) as error:
+    except (ToolError, OSError, TypeError, KeyError, ValueError) as error:
         code = error.code if isinstance(error, ToolError) else 'cache_write_failed'
         return cache_failure(command, canonical, result, failed, code)
     try:
@@ -164,15 +200,23 @@ async def cache_result(dispatcher, context, command, canonical, scope, result, f
     except DispatchDenied:
         discard(root, receipt)
         raise
-    if command == 'feishu.file-download' and not failed:
+    if (command == 'feishu.file-download' or meituan_file) and not failed:
         # The complete source is now in cache; don't retain a redundant work copy.
-        parts = relative_parts(result['path'])
-        with root_directory(dispatcher.files.workspace(user)) as descriptor, child_directory(descriptor, parts[:-1]) as parent:
-            try:os.unlink(parts[-1], dir_fd=parent)
-            except OSError:pass
+        parts = relative_parts(result['file']['path'] if meituan_file else result['path'])
+        try:
+            with root_directory(dispatcher.files.workspace(user)) as descriptor, child_directory(descriptor, parts[:-1]) as parent:
+                os.unlink(parts[-1], dir_fd=parent)
+        except (ToolError, OSError):
+            pass
+    if meituan_file:
+        return {**result, 'file': receipt, 'cached': True, 'sandbox_path': receipt['sandbox_path'],
+                'metadata_path': receipt['metadata_path'], 'format': receipt['format'],
+                'read_hint': '使用 file.sandbox_path 直接读取：CSV/XLS/XLSX 可传 excel.inspect，ZIP 用 zipfile。'
+                             '如用户要求附件，再将原文件复制到 /workspace 后调用 file.publish。'}
     cost_summary = ({'summary': result['data']['summary'], 'resume_id': result['data']['resume_id']}
                     if command == 'gjp.inventory-cost' and isinstance(result.get('data', {}).get('summary'), dict) else {})
     return {**receipt, **cost_summary, 'cached': True, 'success': not failed,
+            **({'processing': True, 'complete': False} if command.startswith('meituan.') and result.get('processing') is True else {}),
             **({'partial': True} if result.get('partial') is True else {}),
             **({'error': {'code': 'upstream_failed', 'message': '业务工具返回失败，完整错误见缓存；勿将其视为成功结果。'}} if failed else {}),
             'read_hint': ('二进制文件，按filename的扩展名选择解析库；如需发布，先复制到/workspace再file.publish。' if receipt['format'] == 'binary'

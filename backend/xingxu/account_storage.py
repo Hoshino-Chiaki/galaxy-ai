@@ -13,9 +13,10 @@ from urllib.parse import quote
 
 
 MODE = 'files-v1'
-PERSONAL = {'chats', 'youzan', 'feishu', 'guanjia', 'jushuitan', 'files', 'uploads', 'tool_audit'}
+PERSONAL = {'chats', 'youzan', 'meituan', 'feishu', 'guanjia', 'jushuitan', 'files', 'uploads', 'tool_audit'}
 LOCATIONS = {
     'youzan': 'channels/youzan/connection.json',
+    'meituan': 'channels/meituan/connection.json',
     'feishu': 'channels/feishu/connection.json',
     'guanjia': 'channels/guanjia/connection.json',
     'jushuitan': 'channels/jushuitan/connection.json',
@@ -177,7 +178,7 @@ class AccountRepository:
     append deltas with fsync, instead of repeatedly rewriting an entire conversation.
     """
     def __init__(self, directory, name, fields):
-        expected = {'chats': ('conversations',), 'youzan': ('connections',),
+        expected = {'chats': ('conversations',), 'youzan': ('connections',), 'meituan': ('connections',),
                     'guanjia': ('connections',), 'jushuitan': ('connections',), 'feishu': ('apps', 'connections'),
                     'files': ('files',), 'uploads': ('requests',), 'tool_audit': ('records',)}
         if name not in expected or set(fields) != set(expected[name]):

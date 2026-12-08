@@ -26,13 +26,16 @@
   width: 38px;
   height: 38px;
   border-radius: 11px;
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
+  line-height: 0;
   background: var(--brand-purple-soft);
   color: var(--brand-purple-start);
   border: 1px solid var(--brand-purple-border);
 }
+.skills-page-icon svg { display: block; flex-shrink: 0; }
 
 .skills-topbar-left h1 {
   margin: 0;
@@ -42,7 +45,7 @@
   line-height: 1.25;
 }
 
-.skills-topbar-left span {
+.skills-topbar-left > div > span {
   display: block;
   margin-top: 2px;
   font-size: var(--text-xs);
@@ -333,7 +336,7 @@
 }
 
 .skill-card.disabled {
-  background: #FAF9FE;
+  background: var(--bg-code);
   border-style: dashed;
 }
 

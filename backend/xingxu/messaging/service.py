@@ -60,13 +60,20 @@ class MessageService:
             for kind, permission in PERMISSIONS.items():
                 enabled = permission in actor['permissions']
                 count = 0
+                latest = None
                 if enabled:
-                    cursor.execute('''SELECT COUNT(*) total FROM galaxy_messages m JOIN galaxy_message_recipients r
+                    where = ''' FROM galaxy_messages m JOIN galaxy_message_recipients r
                         ON r.message_id=m.id AND r.workspace_id=m.workspace_id
                         WHERE m.workspace_id=%s AND r.user_id=%s AND m.kind=%s AND m.deleted_at_ms IS NULL
-                        AND r.read_revision<m.revision''', (actor['workspace_id'], actor['id'], kind))
+                        AND r.read_revision<m.revision'''
+                    args = (actor['workspace_id'], actor['id'], kind)
+                    cursor.execute('SELECT COUNT(*) total' + where, args)
                     count = cursor.fetchone()['total']
-                result[kind] = {'enabled': enabled, 'unread': count}
+                    if count:
+                        cursor.execute('SELECT m.id,m.revision,m.updated_at_ms' + where +
+                                       ' AND m.sender_user_id<>%s ORDER BY m.updated_at_ms DESC,m.id DESC LIMIT 1', (*args, actor['id']))
+                        latest = cursor.fetchone()
+                result[kind] = {'enabled': enabled, 'unread': count, 'latest': latest}
             return {**result, 'server_now_ms': int(time.time() * 1000)}
 
     def targets(self, actor, kind, q='', department_id=None, page=1, page_size=50):

@@ -12,7 +12,7 @@ from .order_schema import normalize, order_date
 from ..excel.engine import read_table, require_columns, scalar
 from ..file_scope import source_file, regular_file, fingerprint
 from ..registry import ToolError
-from ..request_cache import CachedDataset
+from ..request_cache import CachedDataset, expired
 
 
 def read_costs(path, frame, credentials):
@@ -25,7 +25,7 @@ def read_costs(path, frame, credentials):
         if (any(metadata.get(k) != v for k, v in frame['cache_identity'].items())
                 or metadata.get('path') != relative or metadata.get('format') != 'jsonl'
                 or not metadata.get('complete') or metadata.get('business_success') is not True
-                or metadata.get('expires_at', 0) < time.time()
+                or expired(metadata, frame)
                 or metadata.get('query', {}).get('tool') != 'gjp.order-cost'
                 or metadata['query'].get('database') != credentials['database']
                 or metadata['query'].get('source_revision') != credentials['source_revision']):

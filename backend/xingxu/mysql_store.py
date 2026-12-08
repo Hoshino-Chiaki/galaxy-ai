@@ -15,6 +15,7 @@ TABLES = {
     'ai': {'providers': 'ai_providers', 'settings': 'ai_settings'},
     'chats': {'conversations': 'chat_conversations'},
     'youzan': {'connections': 'youzan_connections'},
+    'meituan': {'connections': 'meituan_connections'},
     'feishu': {'apps': 'feishu_apps', 'connections': 'feishu_connections'},
     'files': {'files': 'file_assets'},
     'tool_audit': {'records': 'tool_audit'},

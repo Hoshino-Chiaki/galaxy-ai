@@ -1,9 +1,12 @@
 """Shared DSH admission, with cancellable FIFO waiting and visible queue status."""
 from contextlib import asynccontextmanager
+import os
 from .auth import AuthFailure
 
-CONCURRENCY = 3
-MAX_INFLIGHT = 8
+CONCURRENCY = int(os.environ.get('GALAXY_DSH_CONCURRENCY', '3'))
+MAX_INFLIGHT = int(os.environ.get('GALAXY_DSH_MAX_INFLIGHT', '8'))
+if not 1 <= CONCURRENCY <= MAX_INFLIGHT:
+    raise RuntimeError('Invalid DSH concurrency or admission capacity')
 
 
 def refresh(ai):

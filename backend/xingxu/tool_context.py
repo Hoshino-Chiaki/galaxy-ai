@@ -15,6 +15,8 @@ class ExecutionContext:
     verification_inputs: bool = False
     execution: object | None = field(default=None, repr=False, compare=False)
     skill_policy: object | None = field(default=None, repr=False, compare=False)
+    entry_point: str = ''
+    meeting_sources: set[str] = field(default_factory=set, repr=False, compare=False)
 
 
 class DispatchDenied(Exception):

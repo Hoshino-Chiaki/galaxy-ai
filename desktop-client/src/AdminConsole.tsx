@@ -11,7 +11,7 @@ import './console.css'
 type ProviderForm = { id?: string; has_api_key?: boolean; name: string; base_url: string; api_key: string; model: string; max_tokens: number | null; enabled: boolean }
 const blankProvider = (): ProviderForm => ({ name: '', base_url: '', api_key: '', model: '', max_tokens: null, enabled: true })
 
-export default function AdminConsole({ personalOnly = false, canPersonalPrompt = false }: { personalOnly?: boolean; canPersonalPrompt?: boolean }) {
+export default function AdminConsole({ personalOnly = false, canPersonalPrompt = false, isAdmin = true }: { personalOnly?: boolean; canPersonalPrompt?: boolean; isAdmin?: boolean }) {
   const [config, setConfig] = useState<AiSettings | null>(null)
   type AiTab = 'models' | 'prompt' | 'personal' | 'tools' | 'advanced' | 'storage'
   const [aiTab, setAiTab] = useState<AiTab>(personalOnly ? 'personal' : 'models')
@@ -158,7 +158,7 @@ export default function AdminConsole({ personalOnly = false, canPersonalPrompt =
 
         {aiTab === 'advanced' && <AdvancedSettings />}
         {aiTab === 'personal' && canPersonalPrompt && <PersonalPrompt />}
-        {aiTab === 'storage' && <StorageSettings />}
+        {aiTab === 'storage' && <StorageSettings isAdmin={isAdmin} />}
         {aiTab === 'tools' && <ToolsHelp />}
         {aiTab === 'prompt' && <form id="ai-prompt-panel" className="console-section prompt-section" role="tabpanel" aria-labelledby="ai-tab-prompt" onSubmit={savePrompt}>
           <div className="console-section-heading"><h2>全局提示词</h2><span>对所有用户生效</span></div>

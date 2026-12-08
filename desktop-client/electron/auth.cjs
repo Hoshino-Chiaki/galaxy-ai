@@ -226,6 +226,116 @@ const cliToolName = value => {
   }
   return value
 }
+const publishedScope = value => {
+  const scope = value == null ? 'personal' : value
+  if (scope !== 'personal' && scope !== 'shared') throw new Error('无效的托管文件范围。')
+  return scope
+}
+const publishedName = value => {
+  if (
+    typeof value !== 'string'
+    || !value
+    || value.length > 512
+    || value.includes('/')
+    || value.includes('\\')
+    || value === '.'
+    || value === '..'
+    || /[\x00-\x1f\x7f]/.test(value)
+  ) {
+    throw new Error('无效的托管文件名称。')
+  }
+  return value
+}
+const storageSavePayload = value => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('无效的文件存储配置。')
+  const payload = {}
+  if (value.quota_mb !== undefined) payload.quota_mb = positiveInt(value.quota_mb, 0, 2147483647, '每人总容量')
+  if (value.cache_retention_days !== undefined) payload.cache_retention_days = positiveInt(value.cache_retention_days, 0, 2147483647, '缓存文件保留天数')
+  if (value.published_retention_days !== undefined) payload.published_retention_days = positiveInt(value.published_retention_days, 0, 2147483647, '托管文件保留天数')
+  if (Object.keys(payload).length === 0) throw new Error('请至少提供一项存储配置。')
+  return payload
+}
+const meituanSavePayload = value => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('无效的美团闪购配置。')
+  let loginMethod = 'password'
+  const payload = {}
+  if (value.login_method !== undefined) {
+    if (value.login_method !== 'password' && value.login_method !== 'sms') {
+      throw new Error('无效的美团闪购登录方式。')
+    }
+    loginMethod = value.login_method
+    payload.login_method = loginMethod
+  }
+  if (typeof value.account !== 'string' || !value.account.trim() || value.account.length > 160) {
+    throw new Error(loginMethod === 'sms' ? '请输入 11 位大陆手机号。' : '请输入有效的美团闪购账号。')
+  }
+  const account = value.account.trim()
+  if (loginMethod === 'sms' && !/^1[0-9]{10}$/.test(account)) {
+    throw new Error('短信验证码登录请输入 11 位大陆手机号。')
+  }
+  payload.account = account
+  if (loginMethod === 'password' && value.password !== undefined) {
+    if (typeof value.password !== 'string' || !value.password || value.password.length > 256) {
+      throw new Error('请输入有效的美团闪购登录密码（不支持空密码）。')
+    }
+    payload.password = value.password
+  }
+  if (value.prepare_login !== undefined) {
+    if (typeof value.prepare_login !== 'boolean') throw new Error('无效的登录准备参数。')
+    payload.prepare_login = value.prepare_login
+  }
+  if (value.interactive_verification !== undefined) {
+    if (typeof value.interactive_verification !== 'boolean') throw new Error('无效的交互验证参数。')
+    payload.interactive_verification = value.interactive_verification
+  }
+  if (value.accept_terms !== undefined) {
+    if (typeof value.accept_terms !== 'boolean') throw new Error('无效的协议确认参数。')
+    payload.accept_terms = value.accept_terms
+  }
+  return payload
+}
+const meituanRefreshPayload = value => {
+  if (value == null) return {}
+  if (typeof value !== 'object' || Array.isArray(value)) throw new Error('无效的美团闪购刷新参数。')
+  const payload = {}
+  if (value.interactive_verification !== undefined) {
+    if (typeof value.interactive_verification !== 'boolean') throw new Error('无效的交互验证参数。')
+    payload.interactive_verification = value.interactive_verification
+  }
+  if (value.accept_terms !== undefined) {
+    if (typeof value.accept_terms !== 'boolean') throw new Error('无效的协议确认参数。')
+    payload.accept_terms = value.accept_terms
+  }
+  return payload
+}
+const meituanVerificationPayload = value => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('无效的验证参数。')
+  if (typeof value.id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(value.id)) {
+    throw new Error('无效的验证标识。')
+  }
+  if (value.kind === 'send') {
+    return { id: value.id, kind: 'send' }
+  }
+  if (value.kind === 'code') {
+    if (typeof value.code !== 'string' || !/^[0-9]{6}$/.test(value.code)) {
+      throw new Error('请输入 6 位数字短信验证码。')
+    }
+    return { id: value.id, kind: 'code', code: value.code }
+  }
+  throw new Error('无效的验证类型。')
+}
+const collaborationPath = '/api/v1/collaboration/conversations'
+const collaborationRoom = id => collaborationPath + '/' + identifier(id)
+const collaborationMessage = value => collaborationRoom(value.id) + '/messages/' + identifier(value.messageId)
+const collaborationTask = (id, taskId) => collaborationRoom(id) + '/tasks/' + identifier(taskId)
+function collaborationQuery(value) {
+  const params = new URLSearchParams()
+  for (const key of ['q', 'offset', 'state', 'before', 'after', 'category']) {
+    if (value?.[key] != null) params.set(key, String(value[key]))
+  }
+  return '?' + params.toString()
+}
+
 const routes = {
   'usage.mine': () => ['GET', '/api/v1/usage/me'],
   'usage.report': value => ['GET', '/api/v1/usage?' + new URLSearchParams({ start:value.start, end:value.end, ...(value.entry_point ? {entry_point:value.entry_point} : {}) })],
@@ -265,6 +375,11 @@ const routes = {
   'youzan.verification': value => ['POST', '/api/v1/admin/youzan/verification', value],
   'youzan.cancel': () => ['POST', '/api/v1/admin/youzan/cancel'],
   'youzan.renewal': value => ['PUT', '/api/v1/admin/youzan/renewal', value],
+  'meituan.settings': () => ['GET', '/api/v1/admin/meituan'],
+  'meituan.save': value => ['PUT', '/api/v1/admin/meituan', meituanSavePayload(value)],
+  'meituan.refresh': value => ['POST', '/api/v1/admin/meituan/refresh', meituanRefreshPayload(value)],
+  'meituan.verification': value => ['POST', '/api/v1/admin/meituan/verification', meituanVerificationPayload(value)],
+  'meituan.cancel': () => ['POST', '/api/v1/admin/meituan/cancel'],
   'admin.settings': () => ['GET', '/api/v1/admin/ai'],
   'admin.tools': () => ['GET', '/api/v1/admin/ai/tools'],
   'cliManual.catalog': () => ['GET', '/api/v1/galaxy-cli/manual'],
@@ -308,6 +423,19 @@ const routes = {
     if (!Number.isInteger(limit) || limit < 1 || limit > 500) throw new Error('无效的条数限制。')
     return ['GET', `/api/v1/chat/executions/${identifier(value?.request_id)}/events?` + new URLSearchParams({ after: String(after), limit: String(limit) })]
   },
+  'collaboration.inbox': value => ['GET', collaborationPath + collaborationQuery(value)],
+  'collaboration.unread': () => ['GET', collaborationPath + '/unread'],
+  'collaboration.people': value => ['GET', collaborationPath + '/people' + collaborationQuery(value)],
+  'collaboration.progress': value => ['GET', collaborationPath + '/progress/' + identifier(value.person) + collaborationQuery(value)],
+  'collaboration.detail': value => ['GET', collaborationRoom(value.id) + collaborationQuery(value)],
+  'collaboration.read': value => ['PUT', collaborationRoom(value.id) + '/read', { sequence_no: value.sequence_no }],
+  'collaboration.post': value => ['POST', collaborationRoom(value.id) + '/messages', { id: identifier(value.messageId), content: value.content, mention_mode: value.mention_mode }],
+  'collaboration.reply': value => ['POST', collaborationMessage(value) + '/reply'],
+  'collaboration.confirmSummary': value => ['POST', collaborationMessage(value) + '/confirm-summary', { dates: value.dates }],
+  'collaboration.confirmProgress': value => ['POST', collaborationMessage(value) + '/confirm-progress'],
+  'collaboration.updateProgress': ({ id, taskId, ...body }) => ['PUT', collaborationTask(id, taskId) + '/progress', body],
+  'collaboration.updatePriority': ({ id, taskId, ...body }) => ['PUT', collaborationTask(id, taskId) + '/priority', body],
+  'collaboration.editTask': ({ id, taskId, ...body }) => ['PATCH', collaborationTask(id, taskId), body],
   'messages.summary': () => ['GET', '/api/v1/messages/summary'],
   'messages.departments': () => ['GET', '/api/v1/messages/departments'],
   'messages.targets': value => {
@@ -383,9 +511,11 @@ const routes = {
   },
   'skills.delete': value => ['DELETE', `/api/v1/skills/${identifier(value?.id)}`],
   'storage.published': () => ['GET', '/api/v1/storage/published'],
+  'storage.publishedDelete': value => ['DELETE', `/api/v1/storage/published/${publishedScope(value?.scope)}/${encodeURIComponent(publishedName(value?.name))}`],
+  'storage.publishedClear': value => ['DELETE', `/api/v1/storage/published?scope=${publishedScope(value?.scope)}`],
   'storage.delete': value => ['DELETE', `/api/v1/storage/files/${identifier(value.id)}`],
   'admin.storage': () => ['GET', '/api/v1/admin/ai/storage'],
-  'admin.storageSave': value => ['PUT', '/api/v1/admin/ai/storage', value],
+  'admin.storageSave': value => ['PUT', '/api/v1/admin/ai/storage', storageSavePayload(value)],
   'upload.delete': value => ['DELETE', `/api/v1/uploads/${identifier(value.id)}`],
 }
 async function api(action, value, notify = () => {}) {
@@ -451,7 +581,7 @@ async function api(action, value, notify = () => {}) {
         return { ok: true, data: { image: 'data:image/jpeg;base64,' + content.toString('base64') } }
       }
       const route = !personalPrompt && value?.kind === 'published'
-        ? `/api/v1/storage/published/${value.scope === 'shared' ? 'shared' : 'personal'}/${encodeURIComponent(value.name)}/metadata`
+        ? `/api/v1/storage/published/${publishedScope(value.scope)}/${encodeURIComponent(publishedName(value.name))}/metadata`
         : `${apiRoot}/files/${identifier(value?.id)}/metadata`
       const metadata = await request('GET', route, null, captured)
       if (token !== captured) throw Error('账号已切换。')
@@ -493,7 +623,7 @@ async function api(action, value, notify = () => {}) {
       return { ok: true, data }
     }
     const [method, route, body] = routes[action](value)
-    const data = await request(method, route, body, captured, action === 'chat.send' ? 0 : action === 'guanjia.databases' ? 40000 : action === 'guanjia.login' ? 120000 : action === 'jushuitan.login' ? 100000 : action === 'jushuitan.captcha' ? 35000 : action === 'admin.testProvider' ? 140000 : 15000)
+    const data = await request(method, route, body, captured, action === 'chat.send' ? 0 : action === 'guanjia.databases' ? 40000 : action === 'guanjia.login' ? 120000 : action === 'jushuitan.login' ? 100000 : action === 'jushuitan.captcha' ? 35000 : action === 'admin.testProvider' ? 140000 : action === 'collaboration.reply' ? 100000 : 15000)
     if (token !== captured) throw new Error('账号已切换，请重新操作。')
     if (action === 'chat.status' && Number.isFinite(data?.history_response_mb)) {
       responseLimits.historyResponseBytes = Math.max(2, Math.min(64, data.history_response_mb)) * 1024 * 1024
@@ -509,4 +639,30 @@ async function api(action, value, notify = () => {}) {
     }
   }
 }
-module.exports = { invoke, api }
+async function uploadDroppedFiles(filePaths, notify = () => {}) {
+  try {
+    await operations
+    await restoreSession()
+    if (!token) throw new Error('请先登录。')
+    const captured = token
+    const context = {
+      bearer: captured,
+      authority,
+      agent,
+      request,
+      isCurrent: () => token === captured,
+      apiRoot: '/api/v1/storage',
+      notify: progress => { if (token === captured) notify(progress) },
+    }
+    return { ok: true, data: await storageTransfers.uploadPaths(filePaths, context) }
+  } catch (error) {
+    return {
+      ok: false,
+      message: error.message,
+      ...(typeof error.status === 'number' ? { status: error.status } : {}),
+      ...(typeof error.code === 'string' ? { code: error.code } : {}),
+      ...(error.retryable === true ? { retryable: true } : {}),
+    }
+  }
+}
+module.exports = { invoke, api, uploadDroppedFiles }

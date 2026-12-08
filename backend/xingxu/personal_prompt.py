@@ -66,9 +66,9 @@ class PersonalPrompt(FileStorage):
     def usage(self, user, records):
         value = super().usage(user, records)
         path = self.files.files.account_root(user) / 'skills/files/storage.json'
-        other = read_json(path, {'files': {}})['files']
-        value['used_bytes'] += sum(r['size'] for r in other.values() if r['status'] == 'ready')
-        value['reserved_bytes'] += sum(r['size'] for r in other.values()
+        other = [r for r in read_json(path, {'files': {}})['files'].values() if r.get('scope') != 'shared']
+        value['used_bytes'] += sum(r['size'] for r in other if r['status'] == 'ready')
+        value['reserved_bytes'] += sum(r['size'] for r in other
             if r['status'] != 'ready' and r.get('expires_at', 0) > time.time())
         value['available_bytes'] = max(0, QUOTA_BYTES - value['used_bytes'] - value['reserved_bytes'])
         return value

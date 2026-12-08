@@ -3,10 +3,9 @@ import hashlib
 import json
 import os
 import re
-import time
 
 from galaxy_cli.file_scope import root_directory, child_directory, source_file, regular_file
-from galaxy_cli.request_cache import CachedDataset
+from galaxy_cli.request_cache import CachedDataset, expired
 from galaxy_cli.registry import ToolError
 
 
@@ -51,6 +50,7 @@ def cache_events(files, user, conversation_id, item):
     """Store exact original results, once per message/content, without a model call."""
     category = 'dsh/history/' + conversation_id
     frame = {'cache_directory': str(files.cache(user)),
+             'cache_retention_seconds': files.retention_seconds('cache'),
              'cache_identity': {'user_id': user['id'], 'workspace_id': user['workspace_id']}}
     encoded = json.dumps({'tool_events': item['tool_events']}, ensure_ascii=False, allow_nan=False,
                          separators=(',', ':')).encode() + b'\n'
@@ -67,7 +67,8 @@ def cache_events(files, user, conversation_id, item):
             with source_file(frame['cache_directory'], path) as fd:
                 if regular_file(fd).st_size > 16384: continue
                 record = json.loads(os.read(fd, 16385))
-            if (record.get('query') != query or not record.get('complete') or record.get('expires_at', 0) < time.time()
+            if (record.get('query') != query or not record.get('complete')
+                    or expired(record, frame)
                     or record.get('user_id') != user['id'] or record.get('workspace_id') != user['workspace_id']
                     or record.get('path') != category + '/' + name.removesuffix('.meta.json') + '.json'
                     or record.get('sha256') != digest):
